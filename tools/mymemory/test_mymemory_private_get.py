@@ -24,15 +24,15 @@ try:
 
     if response.status_code == 200:
         if not response.text.strip():
-            print("Vastaus on tyhjä – todennäköisesti ei hakutuloksia.")
+            print("The response is empty, probably no search results.")
         else:
             try:
                 data = response.json()
-                print("Hakutulokset:")
+                print("Search results:")
                 print(data)
             except ValueError as e:
-                print("Ei JSONia:", e)
-                print("Raaka vastaus:", response.text)
+                print("Not JSON:", e)
+                print("Raw response:", response.text)
 
 except requests.exceptions.RequestException as error:
     print("HTTP request failed:", error)

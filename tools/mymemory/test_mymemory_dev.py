@@ -35,14 +35,14 @@ try:
     print("HTTP status:", response.status_code)
 
     if response.status_code in (200, 201):
-        print("Space luotu:")
+        print("Space created:")
         print(response.json())
     else:
-        print("Virhe:", response.status_code)
+        print("Error:", response.status_code)
         try:
-            print("Virheen tiedot:", response.json())
+            print("Error details:", response.json())
         except ValueError:
-            print("Virheen teksti:", response.text)
+            print("Error text:", response.text)
 
 except requests.exceptions.RequestException as error:
     print("HTTP request failed:", error)

@@ -41,18 +41,18 @@ try:
 
     if response.status_code in (200, 201):
         if not response.text.strip():
-            print("Vastaus on tyhjä – mutta status oli OK. Muisto tallennettiin todennäköisesti.")
+            print("The response is empty, but the status was OK. The memory was probably saved.")
         else:
             try:
-                print("Muisto luotu:", response.json())
+                print("Memory created:", response.json())
             except ValueError:
-                print("Vastaus ei ole JSONia:", response.text)
+                print("The response is not JSON:", response.text)
     else:
-        print("Virhe:", response.status_code)
+        print("Error:", response.status_code)
         try:
-            print("Virheen tiedot:", response.json())
+            print("Error details:", response.json())
         except ValueError:
-            print("Virheen teksti:", response.text)
+            print("Error text:", response.text)
 
 except requests.exceptions.RequestException as error:
     print("HTTP request failed:", error)

@@ -33,9 +33,9 @@ def try_post(label, path, payload):
         print(f"Status: {r.status_code}")
         body = r.text
         if not body.strip():
-            print("Body: <TYHJÄ>")
+            print("Body: <EMPTY>")
         elif len(body) > 800:
-            print(f"Body (ensimmäiset 800): {body[:800]}...")
+            print(f"Body (first 800): {body[:800]}...")
         else:
             print(f"Body: {body}")
     except requests.exceptions.RequestException as e:
@@ -47,10 +47,10 @@ def try_post(label, path, payload):
 # ----------------------------------------------------------------------
 
 print("=" * 70)
-print("HAKU: perusmuoto ja variaatiot")
+print("SEARCH: basic form and variations")
 print("=" * 70)
 
-try_post("Perus query", "/search", {
+try_post("Basic query", "/search", {
     "query": "dokumentaatio",
 })
 
@@ -59,7 +59,7 @@ try_post("Query + spaceId", "/search", {
     "spaceId": space_uuid,
 })
 
-try_post("Query + spaces-lista", "/search", {
+try_post("Query + spaces list", "/search", {
     "query": "dokumentaatio",
     "spaces": [space_uuid],
 })
@@ -70,12 +70,12 @@ try_post("Query + spaces-lista", "/search", {
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("HAKU: laajemmat hakusanat")
+print("SEARCH: broader search terms")
 print("=" * 70)
 
-for termi in ["mymemory", "api", "note", "surkea", "SHL", "test"]:
-    try_post(f"Query: {termi}", "/search", {
-        "query": termi,
+for term in ["mymemory", "api", "note", "surkea", "SHL", "test"]:
+    try_post(f"Query: {term}", "/search", {
+        "query": term,
         "spaceId": space_uuid,
     })
 
@@ -85,7 +85,7 @@ for termi in ["mymemory", "api", "note", "surkea", "SHL", "test"]:
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("HAKU: lisäparametrit")
+print("SEARCH: additional parameters")
 print("=" * 70)
 
 try_post("Limit + query", "/search", {
@@ -103,6 +103,6 @@ try_post("Scope + query", "/search", {
     "scope": "all",
 })
 
-try_post("Ilman spaceId, laaja haku", "/search", {
+try_post("Without spaceId, broad search", "/search", {
     "query": "mymemory",
 })

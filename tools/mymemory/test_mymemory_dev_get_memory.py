@@ -49,7 +49,7 @@ def try_get(label, url, params=None):
 # Attempt 1: Get the memory directly by ID
 # ----------------------------------------------------------------------
 try_get(
-    "Hae muisto ID:llä",
+    "Get memory by ID",
     f"{BASE_URL}/memories/{memory_id}",
 )
 
@@ -58,7 +58,7 @@ try_get(
 # Attempt 2: Find it with a text search
 # ----------------------------------------------------------------------
 try_get(
-    "Hae tekstihaulla",
+    "Find with text search",
     f"{BASE_URL}/memories/search",
     params={"q": "dokumentaatio", "spaceId": space_uuid},
 )
@@ -68,7 +68,7 @@ try_get(
 # Attempt 3: List all memories in the space
 # ----------------------------------------------------------------------
 try_get(
-    "Listaa spacen muistot",
+    "List memories in the space",
     f"{BASE_URL}/spaces/{space_uuid}/memories",
 )
 
@@ -77,7 +77,7 @@ try_get(
 # Attempt 4: List all memories (without a space filter)
 # ----------------------------------------------------------------------
 try_get(
-    "Listaa kaikki muistot",
+    "List all memories",
     f"{BASE_URL}/memories",
 )
 
@@ -86,7 +86,7 @@ try_get(
 # Attempt 5: /v1/get (same style as /v1/add)
 # ----------------------------------------------------------------------
 try_get(
-    "Hae /get-päätepisteellä",
+    "Get with the /get endpoint",
     f"{BASE_URL}/get",
     params={"spaces": [space_uuid]},
 )

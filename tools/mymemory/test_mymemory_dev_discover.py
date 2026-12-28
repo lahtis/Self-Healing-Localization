@@ -66,11 +66,11 @@ def _print_result(r):
     print(f"Status: {r.status_code}")
     body = r.text
     if not body.strip():
-        print("Body: <TYHJÄ>")
+        print("Body: <EMPTY>")
         return
     # Truncate long responses
     if len(body) > 500:
-        print(f"Body (ensimmäiset 500 merkkiä): {body[:500]}...")
+        print(f"Body (first 500 characters): {body[:500]}...")
     else:
         print(f"Body: {body}")
 
@@ -80,14 +80,14 @@ def _print_result(r):
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("TESTI A: Listan suodatus ja paginointi")
+print("TEST A: List filtering and pagination")
 print("=" * 70)
 
-try_get("Listaa kaikki (oletus)", "/memories")
-try_get("Listaa vain note-tyyppi", "/memories", {"type": "note"})
-try_get("Listaa vain page-tyyppi", "/memories", {"type": "page"})
-try_get("Listaa suuremmalla rajalla", "/memories", {"limit": 100})
-try_get("Listaa type=note&limit=100", "/memories", {"type": "note", "limit": 100})
+try_get("List all (default)", "/memories")
+try_get("List only type note", "/memories", {"type": "note"})
+try_get("List only type page", "/memories", {"type": "page"})
+try_get("List with a higher limit", "/memories", {"limit": 100})
+try_get("List type=note&limit=100", "/memories", {"type": "note", "limit": 100})
 
 
 # ----------------------------------------------------------------------
@@ -95,20 +95,20 @@ try_get("Listaa type=note&limit=100", "/memories", {"type": "note", "limit": 100
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("TESTI B: Haku POST-metodilla")
+print("TEST B: Search with the POST method")
 print("=" * 70)
 
-try_post("Haku POST /memories/search", "/memories/search", {
+try_post("Search POST /memories/search", "/memories/search", {
     "q": "dokumentaatio",
     "spaceId": space_uuid,
 })
 
-try_post("Haku POST /search", "/search", {
+try_post("Search POST /search", "/search", {
     "q": "dokumentaatio",
     "spaceId": space_uuid,
 })
 
-try_post("Haku POST /memories/search ilman spaceId", "/memories/search", {
+try_post("Search POST /memories/search without spaceId", "/memories/search", {
     "q": "dokumentaatio",
 })
 
@@ -118,15 +118,15 @@ try_post("Haku POST /memories/search ilman spaceId", "/memories/search", {
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("TESTI C: Hakuparametrien variaatiot")
+print("TEST C: Search parameter variations")
 print("=" * 70)
 
-try_get("Haku q + space", "/memories/search", {"q": "dokumentaatio", "spaceId": space_uuid})
-try_get("Haku query-parametrilla", "/memories/search", {"query": "dokumentaatio", "spaceId": space_uuid})
-try_get("Haku text-parametrilla", "/memories/search", {"text": "dokumentaatio", "spaceId": space_uuid})
-try_get("Haku spaces-listana", "/memories/search", {"q": "dokumentaatio", "spaces": space_uuid})
-try_get("Haku vain q", "/memories/search", {"q": "dokumentaatio"})
-try_get("Haku spaceId yksin", "/memories/search", {"spaceId": space_uuid})
+try_get("Search q + space", "/memories/search", {"q": "dokumentaatio", "spaceId": space_uuid})
+try_get("Search with the query parameter", "/memories/search", {"query": "dokumentaatio", "spaceId": space_uuid})
+try_get("Search with the text parameter", "/memories/search", {"text": "dokumentaatio", "spaceId": space_uuid})
+try_get("Search with a spaces list", "/memories/search", {"q": "dokumentaatio", "spaces": space_uuid})
+try_get("Search q only", "/memories/search", {"q": "dokumentaatio"})
+try_get("Search spaceId only", "/memories/search", {"spaceId": space_uuid})
 
 
 # ----------------------------------------------------------------------
@@ -134,13 +134,13 @@ try_get("Haku spaceId yksin", "/memories/search", {"spaceId": space_uuid})
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("TESTI D: Space-kohtaiset haut")
+print("TEST D: Space-specific searches")
 print("=" * 70)
 
 try_get("Space + /content", f"/spaces/{space_uuid}/content")
 try_get("Space + /items", f"/spaces/{space_uuid}/items")
-try_get("Space sellaisenaan", f"/spaces/{space_uuid}")
-try_get("Listaa kaikki spacet", "/spaces")
+try_get("Space as is", f"/spaces/{space_uuid}")
+try_get("List all spaces", "/spaces")
 
 
 # ----------------------------------------------------------------------
@@ -148,11 +148,11 @@ try_get("Listaa kaikki spacet", "/spaces")
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("TESTI E: Muiston haku ja metadata")
+print("TEST E: Memory retrieval and metadata")
 print("=" * 70)
 
-try_get("Hae muisto ID:llä", f"/memories/{memory_id}")
-try_get("Hae muisto /content-polulla", f"/memories/{memory_id}/content")
+try_get("Get memory by ID", f"/memories/{memory_id}")
+try_get("Get memory with the /content path", f"/memories/{memory_id}/content")
 
 
 # ----------------------------------------------------------------------
@@ -160,13 +160,13 @@ try_get("Hae muisto /content-polulla", f"/memories/{memory_id}/content")
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
-print("SELVITYS VALMIS")
+print("INVESTIGATION COMPLETE")
 print("=" * 70)
 print(
-    "\nTulkitse tulokset yllä olevista testeistä:\n"
-    "  - Status 200 + runko  → päätepiste toimii\n"
-    "  - Status 200 + tyhjä  → päätepiste on olemassa, mutta parametrit ovat väärät\n"
-    "  - Status 404          → päätepistettä ei ole olemassa\n"
-    "  - Status 401          → API-avain ei kelpaa\n"
-    "  - Status 400          → parametrit ovat väärät\n"
+    "\nInterpret the results of the tests above:\n"
+    "  - Status 200 + body   → the endpoint works\n"
+    "  - Status 200 + empty  → the endpoint exists, but the parameters are wrong\n"
+    "  - Status 404          → the endpoint does not exist\n"
+    "  - Status 401          → the API key is not valid\n"
+    "  - Status 400          → the parameters are wrong\n"
 )
