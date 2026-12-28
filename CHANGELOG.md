@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)  
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `AGENTS.md` with rules for coding agents.
+- Tests for the GUI preload (`tests/test_gui_preload.py`) and for how missing
+  UI texts are translated (`tests/test_ui_text.py`).
+
+### Changed
+
+- Comments, docstrings and the messages printed by the `tools/` scripts are
+  now in English.
+- `sync()` translates missing UI texts when machine translation is enabled.
+  It used to copy the base language text. This calls the providers once for
+  every missing key.
+- `ensure_ui_key()` follows the same rules as `ui_text()`.
+- An unsupported language pair no longer switches the engine to the base
+  language. Existing translations stay visible.
+- `shl-gui` runs its preload in a worker thread and saves after each
+  translated key.
+- Updated the GLFM Lite language database (`languages_top20.json.gz`).
+- README and the guide describe filesystem behavior, and README states the
+  Python 3.10+ requirement.
+
+### Fixed
+
+- `ui_text()` and the GUI preload no longer save the source text as a finished
+  translation when translation fails. The key stays missing and is retried on
+  the next run.
+- A key found in the base language file no longer prevents translation.
+- `en` and `eng` are treated as the same language, so English is no longer
+  translated into English.
+- `fallback_to_base=False` is respected.
+- Fallback lookups no longer create a new `Localizer` for every missing key,
+  which leaked memory.
+- `shl/gui/main.py` is tracked in git, so `shl-gui` works when installed from
+  a clone.
+- The GTK4 install hint and the `shl-gui --cli` argument order are correct.
+
 ## [0.3.6] - 2026-10-24 Clean up 
 
 ### `config.py`
