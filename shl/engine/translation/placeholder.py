@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import re
 import secrets
+from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Pattern
 
@@ -50,6 +51,30 @@ class PlaceholderIntegrityError(ValueError):
 
 class PlaceholderConfigurationError(ValueError):
     """Raised when placeholder configuration is invalid."""
+
+
+# Protects both {name} and {} style placeholders.
+DEFAULT_PLACEHOLDER_PATTERN = r"\{[^{}]*\}"
+
+
+def same_placeholders(
+    original: str,
+    translated: str,
+    pattern: str | Pattern[str] | None = None,
+) -> bool:
+    """
+    Return True when both texts have exactly the same placeholders.
+
+    None may be lost, changed, added or duplicated. Their order may
+    differ. Without a pattern the default syntax is used.
+    """
+    regex = re.compile(pattern or DEFAULT_PLACEHOLDER_PATTERN)
+
+    return Counter(
+        match.group(0) for match in regex.finditer(original)
+    ) == Counter(
+        match.group(0) for match in regex.finditer(translated)
+    )
 
 
 @dataclass(frozen=True)

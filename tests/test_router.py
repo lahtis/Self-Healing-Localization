@@ -490,3 +490,24 @@ def test_translation_without_the_glossary_is_not_reused(monkeypatch) -> None:
     assert calls == [None, "g1", "g2"]
     assert len(set(searched)) == 3
     assert stored == searched
+
+
+def test_memory_search_gets_the_placeholder_syntax(monkeypatch) -> None:
+    received: list[dict] = []
+
+    def search(**kwargs):
+        received.append(kwargs)
+        return "Hei %NAME%"
+
+    monkeypatch.setattr(router._memory_manager, "search_translation", search)
+
+    result = router.translate_text_with_metadata(
+        "Hello %NAME%",
+        target_lang="fi",
+        source_lang="en",
+        use_cache=False,
+        placeholder_pattern=r"%[A-Z]+%",
+    )
+
+    assert result.source == "translation_memory"
+    assert received[0]["placeholder_pattern"] == r"%[A-Z]+%"

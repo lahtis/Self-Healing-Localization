@@ -657,6 +657,7 @@ def translate_text_with_metadata(
         target_lang=target_lang,
         style_id=style_id,
         glossary=glossary,
+        placeholder_pattern=request.placeholder_pattern,
     )
 
     if memory_translation is not None:

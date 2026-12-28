@@ -1,5 +1,7 @@
 """Tests for searching the translation memory. No network is used."""
 
+import io
+import json
 from unittest.mock import MagicMock
 
 import pytest
@@ -8,7 +10,11 @@ from shl.engine.translation.memory.memory_manager import (
     MemoryManager,
     StoredTranslation,
 )
-from shl.engine.translation.memory.private_mymemory import MyMemoryHTTPError
+from shl.engine.translation.memory import private_mymemory
+from shl.engine.translation.memory.private_mymemory import (
+    MyMemoryHTTPError,
+    PrivateMyMemoryBackend,
+)
 
 
 @pytest.fixture
@@ -161,3 +167,65 @@ def test_exact_search_asks_for_enough_results(manager, backend):
     manager.search_translation("Save", "en", "fi")
 
     assert backend.search.call_args.kwargs["limit"] == 100
+
+
+@pytest.mark.parametrize(
+    "translated",
+    ["Hei {nimi}", "Hei", "Hei {name} {name}"],
+)
+def test_stored_translation_with_wrong_placeholders_is_skipped(
+    manager, translated
+):
+    _store(manager, "Hello {name}", translated)
+
+    assert manager.search_translation("Hello {name}", "en", "fi") is None
+
+
+def test_next_intact_translation_is_used_instead(manager):
+    _store(manager, "{a} of {b}", "{a}/{c}")
+    _store(manager, "{a} of {b}", "{b}:sta {a}")
+
+    assert manager.search_translation("{a} of {b}", "en", "fi") == "{b}:sta {a}"
+
+
+def test_placeholders_are_checked_with_the_syntax_of_the_request(manager):
+    _store(manager, "Hello %NAME%", "Hei %NIMI%")
+
+    def search(pattern):
+        return manager.search_translation(
+            "Hello %NAME%", "en", "fi", placeholder_pattern=pattern
+        )
+
+    assert search(None) == "Hei %NIMI%"
+    assert search(r"%[A-Z]+%") is None
+
+
+def test_broken_translation_can_still_be_found_and_deleted(manager, backend):
+    _store(manager, "Hello {name}", "Hei")
+
+    assert len(manager.find_translations("hello")) == 1
+    assert manager.delete_translation("Hello {name}", "en", "fi") == 1
+
+
+@pytest.mark.parametrize("length, fits", [(5_000, True), (50_000, False)])
+def test_response_size_limit(monkeypatch, length, fits):
+    """A hundred long texts fit, but the size is still limited."""
+    results = [{"uuid": str(i), "content": "x" * length} for i in range(100)]
+
+    class Response(io.BytesIO):
+        status = 200
+
+    monkeypatch.setattr(
+        private_mymemory,
+        "urlopen",
+        lambda request, timeout: Response(
+            json.dumps({"results": results}).encode()
+        ),
+    )
+    backend = PrivateMyMemoryBackend(api_key="test-key", space_uuid="space-1")
+
+    if fits:
+        assert backend.search("x", "space-1", limit=100) == results
+    else:
+        with pytest.raises(MyMemoryHTTPError):
+            backend.search("x", "space-1", limit=100)

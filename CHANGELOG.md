@@ -34,11 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A translation from the translation memory is used only if its placeholders
+  match the source text. Otherwise the text is translated again.
 - Texts with several lines are read correctly from the translation memory. Only
   the first line of each text was read, so a cut or wrong translation could be
   returned.
 - The translation memory checks up to 100 search results for an exact match
-  instead of 10.
+  instead of 10, and accepts responses of up to 2 MB, so that long texts do not
+  make the search fail.
 - `glossary_id` reaches DeepL. It was ignored, and only
   `glossary={"id": ...}` worked. If both are set, `glossary_id` is used.
 - The translation cache and memory keep translations made with different

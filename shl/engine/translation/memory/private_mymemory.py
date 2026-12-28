@@ -23,7 +23,6 @@ from urllib.request import Request
 
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
-    MAX_RESPONSE_BYTES,
     SafeHTTPError,
     read_limited_response,
 )
@@ -33,6 +32,11 @@ from shl.utils.env_loader import get_env_value
 
 from ...errors.parser import ErrorParser
 from ...errors.providers import MYMEMORY_DEV
+
+
+# A search returns up to 100 whole texts, which does not fit in the
+# default 64 KB limit of the safe HTTP layer.
+MAX_MEMORY_RESPONSE_BYTES = 2 * 1024 * 1024
 
 
 class MyMemoryError(Exception):
@@ -466,7 +470,7 @@ class PrivateMyMemoryBackend:
                 status_code = response.status
                 response_body = read_limited_response(
                     response,
-                    MAX_RESPONSE_BYTES,
+                    MAX_MEMORY_RESPONSE_BYTES,
                 )
 
         except SafeHTTPError as error:
