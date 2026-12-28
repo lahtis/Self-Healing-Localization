@@ -9,7 +9,7 @@
     "Detection": "Detektion",
     "Memory": "Minne",
     "Provider": "Leverantör",
-    "Enabled": "Kompatibel",
+    "Enabled": "Aktiverad",
     "Priority": "Prioritet",
     "Timeout": "Tidsgräns",
     "Retry": "Försök igen",
@@ -22,7 +22,7 @@
     "Source": "Källa",
     "Capability": "Kapacitet",
     "Allow": "Tillåt",
-    "Deny": "Förneka",
+    "Deny": "Neka",
     "No": "Nej",
     "Yes": "Ja"
 }

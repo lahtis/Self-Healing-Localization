@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Wrong translations in the Finnish, Swedish, Norwegian and Danish texts of the
+  Policy Editor, including a new Finnish translation of the help page.
 - The Norwegian "View" in the Policy Editor is "Vis" instead of the Swedish
   "Visa".
 - A translation from the translation memory is used only if its placeholders
