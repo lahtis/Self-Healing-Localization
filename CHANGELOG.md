@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The engine uses GLFM's nearest languages as fallback languages. A missing UI
+  text that cannot be translated is shown in the nearest related language that
+  has it, before the base language. Only languages with the same language group
+  and script, and nearer than the base language, are used.
+- `LanguageValidator.get_nearest_languages()`.
+
+### Changed
+
+- `sync()` copies missing texts only from the base language, so a text in a
+  fallback language is never saved as a translation.
+- Empty texts in a fallback language are skipped.
+- Looking up a language by its ISO 639-3 code no longer scans the whole GLFM
+  database.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

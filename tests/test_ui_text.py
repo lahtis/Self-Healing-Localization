@@ -218,3 +218,62 @@ def test_sync_copies_base_texts_when_translation_is_disabled(
 
     assert translator.calls == []
     assert _read(tmp_path, "fin") == {"greeting": "Hello"}
+
+
+def test_missing_text_comes_from_the_nearest_language(
+    make_engine, translator, tmp_path
+):
+    """Shown, not saved, so it can still be translated later."""
+    _write(tmp_path, "eng", {"greeting": "Hello"})
+    _write(tmp_path, "est", {"greeting": "Tere"})
+    _write(tmp_path, "krl", {"greeting": "Terveh"})
+    engine = make_engine(m_translation_enabled=False)
+
+    assert engine.ui_text("greeting", "Hello") == "Terveh"
+    assert _read(tmp_path, "fin") == {}
+
+
+def test_translation_goes_before_the_nearest_language(
+    make_engine, translator, tmp_path
+):
+    _write(tmp_path, "est", {"greeting": "Tere"})
+
+    assert make_engine().ui_text("greeting", "Hello") == "fi:Hello"
+
+
+def test_empty_text_in_a_nearest_language_is_skipped(
+    make_engine, translator, tmp_path
+):
+    _write(tmp_path, "est", {"greeting": ""})
+    _write(tmp_path, "eng", {"greeting": "Hello"})
+    engine = make_engine(m_translation_enabled=False)
+
+    assert engine.ui_text("greeting") == "Hello"
+
+
+def test_base_language_does_not_use_nearest_languages(
+    make_engine, translator, tmp_path
+):
+    _write(tmp_path, "swe", {"save": "Spara"})
+    engine = make_engine(lang="en")
+
+    assert engine.glfm_fallback == []
+    assert engine.ui_text("save", "Save") == "Save"
+
+
+def test_nearest_languages_follow_the_active_language(make_engine):
+    engine = make_engine(lang="fi")
+    assert "est" in engine.glfm_fallback
+
+    engine.set_language("sv")
+    assert "est" not in engine.glfm_fallback
+    assert "nob" in engine.glfm_fallback
+
+
+def test_sync_does_not_copy_nearest_languages_without_translation(
+    make_engine, translator, tmp_path
+):
+    _write(tmp_path, "est", {"greeting": "Tere"})
+    make_engine(m_translation_enabled=False).sync()
+
+    assert _read(tmp_path, "fin") == {}

@@ -213,7 +213,11 @@ class LocalizationEngine:
         self.lang_code = self.base_lang
 
     def _build_fallback_chain(self) -> None:
-        """Build the GLFM localization fallback chain."""
+        """Build the GLFM localization fallback chain.
+
+        The language's own GLFM fallback comes first, then its nearest
+        languages.
+        """
 
         self.glfm_fallback = []
 
@@ -221,7 +225,13 @@ class LocalizationEngine:
             return
 
         try:
-            fallback = self.validator.get_fallback(self.lang_code)
+            languages = [
+                self.validator.get_fallback(self.lang_code),
+                *self.validator.get_nearest_languages(
+                    self.lang_code,
+                    self.base_lang,
+                ),
+            ]
         except Exception as error:
             logger.warning(
                 "Unable to build GLFM fallback for '%s': %s",
@@ -230,13 +240,7 @@ class LocalizationEngine:
             )
             return
 
-        if not fallback:
-            return
-
-        if isinstance(fallback, str):
-            fallback = [fallback]
-
-        for language in fallback:
+        for language in filter(None, languages):
             normalized = normalize_full_tag(language)
 
             if normalized == self.lang_code:
@@ -336,6 +340,8 @@ class LocalizationEngine:
             GLFM fallback languages
             base language
 
+        Empty texts in a fallback language are skipped.
+
         This is localization fallback, not translation-provider fallback.
         """
 
@@ -354,7 +360,7 @@ class LocalizationEngine:
                 fallback=False,
             )
 
-            if value is not None:
+            if value:
                 return value
 
         return None
@@ -621,17 +627,16 @@ class LocalizationEngine:
                 self.template_localizer.set_template(key, value)
 
     def sync(self) -> None:
-        """Synchronize missing keys from fallback languages and base.
+        """Synchronize missing keys from the base language.
+
+        Texts of the GLFM fallback languages are only shown, never
+        copied: a saved copy would pass for a real translation.
 
         With machine translation enabled this calls the providers once
         for every missing UI key, including keys that failed earlier.
         """
 
         self._failed_translations.clear()
-
-        for language in self.glfm_fallback:
-            if language != self.lang_code:
-                self._sync_from_lang(language)
 
         if self.base_lang != self.lang_code:
             self._sync_from_lang(self.base_lang)

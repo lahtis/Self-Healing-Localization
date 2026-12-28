@@ -631,7 +631,7 @@ def test_engine_get_stats():
     assert "base_lang" in stats
     assert stats["base_lang"] == "en"
     assert "glfm_fallback" in stats
-    assert stats["glfm_fallback"] == []
+    assert "est" in stats["glfm_fallback"]
     assert "ui_keys" in stats
     assert "template_keys" in stats
     assert "glfm_loaded" in stats

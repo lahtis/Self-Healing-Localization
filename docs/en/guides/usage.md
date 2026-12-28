@@ -81,6 +81,20 @@ stats = engine.get_stats()
 print(stats["glfm_loaded"])    # True if GLFM data is available
 print(stats["glfm_lite"])      # True when GLFM Lite is active, False if Full
 print(stats["lang_code"])      # fi
-print(stats["glfm_fallback"])  # en or another GLFM fallback language
+print(stats["glfm_fallback"])  # e.g. ["izh", "vep", "krl", ...] for Finnish
 ```
+
+### 4. Nearest Languages as Fallback
+When a UI text is missing and cannot be translated, the engine looks for it in
+this order:
+
+1. The language's nearest languages in GLFM, nearest first
+2. The base language
+3. The default text given in the code
+
+Only languages with the same language group and script are used, and only those
+nearer than the base language. A language takes part when your `locales` folder
+has a file for it: with `est.json` present, a Finnish user can see an Estonian
+text. The text is shown but never saved to the Finnish file. Set
+`fallback_to_base` to `False` in `config` to turn off steps 1 and 2.
 

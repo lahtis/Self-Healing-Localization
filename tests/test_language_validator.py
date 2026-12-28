@@ -440,5 +440,52 @@ def test_validator_integration_real_glfm():
 # Run tests
 # ---------------------------------------------------------------------------
 
+
+def _record(iso, group="", script="Latn", nearest=()):
+    return {
+        "iso639_3": iso,
+        "iso639_5": group,
+        "default_script": script,
+        "nearest_languages": [{"lang": lang} for lang in nearest],
+    }
+
+
+@pytest.fixture
+def nearest_validator(tmp_path):
+    """Finnish-like data: ranking, a stranger, a script and a macrolanguage."""
+    path = tmp_path / "nearest.json"
+    path.write_text(
+        json.dumps(
+            {
+                "fin": _record(
+                    "fin", "urj", nearest=["krl", "mkd", "koi", "est", "eng", "hun"]
+                ),
+                "krl": _record("krl", "urj"),
+                "mkd": _record("mkd", "zls"),
+                "koi": _record("koi", "urj", script="Cyrl"),
+                "est": _record("est", nearest=["krl"]),
+                "hun": _record("hun", "urj"),
+                "eng": _record("eng", "gmw", nearest=["krl"]),
+            }
+        ),
+        encoding="utf-8",
+    )
+    return LanguageValidator(glfm_path=str(path))
+
+
+def test_nearest_languages_are_related_and_share_the_script(nearest_validator):
+    """est has no group of its own and gets it from its nearest language."""
+    assert nearest_validator.get_nearest_languages("fin") == ["krl", "est", "hun"]
+
+
+def test_nearest_languages_stop_at_the_base_language(nearest_validator):
+    assert nearest_validator.get_nearest_languages("fin", "eng") == ["krl", "est"]
+
+
+def test_nearest_languages_empty_for_base_and_unknown(nearest_validator):
+    assert nearest_validator.get_nearest_languages("eng", "eng") == []
+    assert nearest_validator.get_nearest_languages("xxx") == []
+
+
 if __name__ == "__main__":
     pytest.main(["-v", __file__])

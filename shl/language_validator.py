@@ -202,6 +202,7 @@ class LanguageValidator:
         # names such as "En", which can collide with "en".
         is_language_identifier = (
             normalized in self._iso1_index
+            or normalized in self.languages
             or any(
                 isinstance(info, dict)
                 and isinstance(info.get("iso639_3"), str)
@@ -239,6 +240,10 @@ class LanguageValidator:
         # ------------------------------------------------------------------
         # 2. Direct GLFM language ID lookup
         # ------------------------------------------------------------------
+        info = self.languages.get(normalized)
+        if isinstance(info, dict):
+            return info
+
         for lang_id, info in self.languages.items():
             if not isinstance(info, dict):
                 continue
@@ -438,6 +443,80 @@ class LanguageValidator:
         if info:
             return info.get('family') or None
         return None
+
+    def _language_group(self, info: Dict[str, Any]) -> str:
+        """
+        Return the ISO 639-5 group of a language, or its family.
+
+        Macrolanguages such as Estonian (est) have neither in GLFM, so
+        they get the group of their nearest language that has one.
+        """
+        relatives = (
+            self.languages.get(nearest.get('lang')) or {}
+            for nearest in info.get('nearest_languages') or []
+        )
+
+        for record in (info, *relatives):
+            group = record.get('iso639_5') or record.get('family')
+            if group:
+                return group
+
+        return ''
+
+    def get_nearest_languages(
+        self,
+        lang_code: str,
+        base_language: Optional[str] = None,
+    ) -> List[str]:
+        """
+        Get the nearest languages whose texts can stand in for a language.
+
+        GLFM distances compare grammar, so an unrelated language can rank
+        high: Macedonian is among the 20 nearest to Finnish. Only
+        languages with the same language group and default script are
+        returned.
+
+        Args:
+            lang_code: Language to find neighbors for
+            base_language: If given, only languages nearer than this one
+                        are returned, and none for the language itself
+
+        Returns:
+            List of GLFM language codes (ISO 639-3), nearest first
+        """
+        info = self.get_language_info(lang_code)
+        if not info:
+            return []
+
+        base_info = (
+            self.get_language_info(base_language) if base_language else None
+        )
+        base_id = base_info.get('iso639_3') if base_info else None
+
+        if base_id and base_id == info.get('iso639_3'):
+            return []
+
+        group = self._language_group(info)
+        script = info.get('default_script')
+        languages: List[str] = []
+
+        for nearest in (info.get('nearest_languages') or [])[:self._max_nearest]:
+            lang = nearest.get('lang')
+
+            if base_id and lang == base_id:
+                break
+
+            candidate = self.languages.get(lang)
+
+            if (
+                candidate
+                and group
+                and self._language_group(candidate) == group
+                and candidate.get('default_script') == script
+            ):
+                languages.append(lang)
+
+        return languages
 
     def get_fallback_chain(
         self,
