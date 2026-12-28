@@ -14,7 +14,7 @@ headers = {
     "Accept": "application/json",
 }
 
-# Vaihtoehto 1: /v1/add + spaces-lista (Spaces-sivun mukaan)
+# Option 1: /v1/add + spaces list (per the Spaces page)
 payload = {
     "content": (
         "MyMemory.dev API:n dokumentaatio on surkea – sitä ei käytännössä ole. "
@@ -23,12 +23,12 @@ payload = {
         "Muistojen luonti: POST /v1/add, kentät content, type, spaces."
     ),
     "type": "note",
-    "spaces": [space_uuid],   # ← lista, ei spaceId
+    "spaces": [space_uuid],   # ← a list, not spaceId
 }
 
 try:
     response = requests.post(
-        f"{BASE_URL}/add",     # ← Vaihdettu /memories → /add
+        f"{BASE_URL}/add",     # ← Changed from /memories to /add
         headers=headers,
         json=payload,
         timeout=30,

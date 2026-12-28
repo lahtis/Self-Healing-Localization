@@ -13,21 +13,21 @@ headers = {
     "Accept": "application/json",
 }
 
-# Dokumentaation mukaiset kenttänimet
+# Field names as documented
 payload = {
     "spaceName": "SHL Test Space",
     "isPublic": False,
 }
 
-# MyMemory.dev – todistetusti toimiva space-luonti (2026-09-12)
-# HUOM: /create-pääte on pakollinen, muuten 404.
-# HUOM: kentät ovat spaceName ja isPublic, ei name/description.
-# HUOM: API-avain Authorization-otsikossa, ei URL-parametrina.
+# MyMemory.dev – space creation verified to work (2026-09-12)
+# NOTE: the /create suffix is required, otherwise 404.
+# NOTE: the fields are spaceName and isPublic, not name/description.
+# NOTE: the API key goes in the Authorization header, not in a URL parameter.
 
 
 try:
     response = requests.post(
-        f"{BASE_URL}/spaces/create",   # ← Oikea päätepiste
+        f"{BASE_URL}/spaces/create",   # ← Correct endpoint
         headers=headers,
         json=payload,
         timeout=30,

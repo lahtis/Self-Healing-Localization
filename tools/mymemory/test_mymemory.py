@@ -2,7 +2,7 @@ import os
 from urllib.request import Request, urlopen
 from urllib.parse import quote
 
-# Lataa .env ensin
+# Load .env first
 if os.path.exists(".env"):
     with open(".env") as f:
         for line in f:

@@ -1,8 +1,8 @@
 """SHL's own preload hook.
 
-Rekisteröityy mihin tahansa sovellukseen, joka lukee
-`shl.preloaders`-entry point -ryhmää. Saa `manager`-olion
-parametrina eikä importtaa sovellusta.
+Registers with any application that reads the `shl.preloaders`
+entry point group. Receives the `manager` object as a parameter
+and does not import the application.
 """
 
 

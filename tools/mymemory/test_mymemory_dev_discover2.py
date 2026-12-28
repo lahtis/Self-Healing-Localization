@@ -1,8 +1,8 @@
 """
-MyMemory.dev – haku POST /v1/search -päätepisteellä.
+MyMemory.dev – search with the POST /v1/search endpoint.
 
-Zod-virhe paljasti, että API odottaa kenttää "query" (ei "q").
-Tämä testi kokeilee oikeaa muotoa ja sen variaatioita.
+A Zod error revealed that the API expects the field "query" (not "q").
+This test tries the correct form and its variations.
 """
 
 import requests
@@ -43,7 +43,7 @@ def try_post(label, path, payload):
 
 
 # ----------------------------------------------------------------------
-# Perusmuoto Zod-virheen perusteella
+# Basic form based on the Zod error
 # ----------------------------------------------------------------------
 
 print("=" * 70)
@@ -66,7 +66,7 @@ try_post("Query + spaces-lista", "/search", {
 
 
 # ----------------------------------------------------------------------
-# Kokeile löytää omat muistot laajemmilla hakusanoilla
+# Try to find own memories with broader search terms
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
@@ -81,7 +81,7 @@ for termi in ["mymemory", "api", "note", "surkea", "SHL", "test"]:
 
 
 # ----------------------------------------------------------------------
-# Kokeile lisäparametreja, joita API saattaa tukea
+# Try additional parameters the API may support
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)

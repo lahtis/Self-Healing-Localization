@@ -1,11 +1,11 @@
 """
-MyMemory.dev – dokumentaation puutteen selvitystyökalu.
+MyMemory.dev – tool for investigating gaps in the documentation.
 
-Kokeilee järjestelmällisesti eri päätepisteitä, parametreja ja
-HTTP-metodeja selvittääkseen, miten API todella toimii.
+Systematically tries different endpoints, parameters and HTTP methods
+to find out how the API actually works.
 
-Jokainen testi on itsenäinen – yhden epäonnistuminen ei kaada muita.
-Tulokset tulostetaan selkeästi, jotta nähdään mikä toimii ja mikä ei.
+Each test is independent – one failure does not stop the others.
+Results are printed clearly to show what works and what does not.
 """
 
 import requests
@@ -31,11 +31,11 @@ json_headers = {
 
 
 # ----------------------------------------------------------------------
-# Apufunktiot
+# Helpers
 # ----------------------------------------------------------------------
 
 def try_get(label, path, params=None):
-    """GET-kutsu ja tulostus."""
+    """Send a GET request and print the result."""
     url = f"{BASE_URL}{path}"
     print(f"\n=== GET {label} ===")
     print(f"URL: {url}")
@@ -49,7 +49,7 @@ def try_get(label, path, params=None):
 
 
 def try_post(label, path, payload):
-    """POST-kutsu ja tulostus."""
+    """Send a POST request and print the result."""
     url = f"{BASE_URL}{path}"
     print(f"\n=== POST {label} ===")
     print(f"URL: {url}")
@@ -62,13 +62,13 @@ def try_post(label, path, payload):
 
 
 def _print_result(r):
-    """Tulostaa tuloksen yhdenmukaisesti."""
+    """Print the result in a consistent format."""
     print(f"Status: {r.status_code}")
     body = r.text
     if not body.strip():
         print("Body: <TYHJÄ>")
         return
-    # Lyhennä pitkät vastaukset
+    # Truncate long responses
     if len(body) > 500:
         print(f"Body (ensimmäiset 500 merkkiä): {body[:500]}...")
     else:
@@ -76,7 +76,7 @@ def _print_result(r):
 
 
 # ----------------------------------------------------------------------
-# TESTI A: Listan suodatus ja paginointi
+# TEST A: List filtering and pagination
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
@@ -91,7 +91,7 @@ try_get("Listaa type=note&limit=100", "/memories", {"type": "note", "limit": 100
 
 
 # ----------------------------------------------------------------------
-# TESTI B: Haku POST-metodilla
+# TEST B: Search with the POST method
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
@@ -114,7 +114,7 @@ try_post("Haku POST /memories/search ilman spaceId", "/memories/search", {
 
 
 # ----------------------------------------------------------------------
-# TESTI C: Hakuparametrien variaatiot GET-metodilla
+# TEST C: Search parameter variations with the GET method
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
@@ -130,7 +130,7 @@ try_get("Haku spaceId yksin", "/memories/search", {"spaceId": space_uuid})
 
 
 # ----------------------------------------------------------------------
-# TESTI D: Space-kohtaiset haut
+# TEST D: Space-specific searches
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
@@ -144,7 +144,7 @@ try_get("Listaa kaikki spacet", "/spaces")
 
 
 # ----------------------------------------------------------------------
-# TESTI E: Muiston päivitys ja metadata
+# TEST E: Memory update and metadata
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)
@@ -156,7 +156,7 @@ try_get("Hae muisto /content-polulla", f"/memories/{memory_id}/content")
 
 
 # ----------------------------------------------------------------------
-# Yhteenveto
+# Summary
 # ----------------------------------------------------------------------
 
 print("\n" + "=" * 70)

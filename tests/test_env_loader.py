@@ -25,18 +25,18 @@ def test_mask_api_key():
     assert mask_api_key("") == "(not set)"
     assert mask_api_key("short") == "*****"
     
-    # "my-secret-key-12345" pituus 19
-    # 4 ekaa: "my-s", 4 vikaa: "2345", 11 tähteä
+    # "my-secret-key-12345" length 19
+    # first 4: "my-s", last 4: "2345", 11 asterisks
     assert mask_api_key("my-secret-key-12345") == "my-s***********2345"
     
-    # "abcdefghijklmnopqrstuvwxyz" pituus 26
-    # 4 ekaa: "abcd", 4 vikaa: "wxyz", 18 tähteä
+    # "abcdefghijklmnopqrstuvwxyz" length 26
+    # first 4: "abcd", last 4: "wxyz", 18 asterisks
     assert mask_api_key("abcdefghijklmnopqrstuvwxyz") == "abcd******************wxyz"
 
 
 def test_mask_api_key_with_spaces():
     """Test API key masking with spaces."""
-    # "  my-key  " -> strip -> "my-key" (pituus 6)
+    # "  my-key  " -> strip -> "my-key" (length 6)
     assert mask_api_key("  my-key  ") == "******"
 
 def test_get_env_file_path():
@@ -69,8 +69,8 @@ def test_get_env_value_masked():
     
     masked = get_env_value_masked("TEST_SHL_SECRET")
     
-    # "super-secret-key-12345" pituus 22
-    # 4 ekaa: "supe", 4 vikaa: "2345", 14 tähteä
+    # "super-secret-key-12345" length 22
+    # first 4: "supe", last 4: "2345", 14 asterisks
     assert masked == "supe**************2345"
     
     # Clean up

@@ -24,19 +24,19 @@ class UsageTracker:
     """
 
     def __init__(self, config: Dict[str, Any] = None):
-        # Oletusasetukset: seuranta päällä, oletusbudjetti per provider (esim. 100 000 merkkiä)
+        # Defaults: tracking enabled, default budget per provider (e.g. 100,000 characters)
         self.config = config or {}
         self.enabled = self.config.get("enabled", True)
         self.default_max_chars = self.config.get("max_chars", 100000)
         
-        # Provider-kohtaiset maksimit voidaan määritellä erikseen
+        # Provider-specific maximums can be defined separately
         self.provider_max_chars = self.config.get("provider_max_chars", {})
 
-        # Lataa olemassa olevat tilastot levyltä
+        # Load existing statistics from disk
         self.stats = self._load_stats()
 
     def _load_stats(self) -> Dict[str, Any]:
-        """Lataa tallennetut käyttötilastot tiedostosta."""
+        """Load saved usage statistics from the file."""
         if USAGE_CACHE_FILE.exists():
             try:
                 with USAGE_CACHE_FILE.open("r", encoding="utf-8") as f:
@@ -47,7 +47,7 @@ class UsageTracker:
         return {"providers": {}}
 
     def _save_stats(self) -> None:
-        """Tallentaa tilastot levylle."""
+        """Save statistics to disk."""
         if not self.enabled:
             return
         try:
@@ -59,8 +59,8 @@ class UsageTracker:
 
     def track_and_consume(self, provider_name: str, text: str) -> int:
         """
-        Laskee tekstin merkit, tarkistaa budjetin, vähentää sen jäljellä olevasta
-        ja päivittää tilastot. Palauttaa käytettyjen merkkien määrän.
+        Count the characters in the text, check the budget, deduct them from
+        what remains and update the statistics. Return the characters used.
         """
         if not self.enabled:
             return len(text)
@@ -75,12 +75,12 @@ class UsageTracker:
             "requests_count": 0
         })
 
-        # Määritä maksimi tälle providerille
+        # Determine the maximum for this provider
         max_chars = self.provider_max_chars.get(provider_name, self.default_max_chars)
         current_used = prov_stat["used_chars"]
         remaining = max_chars - current_used
 
-        # Tarkistetaan riittääkö budjetti
+        # Check whether the budget is sufficient
         if char_count > remaining:
             raise ValueError(
                 f"Translation quota exceeded for provider '{provider_name}'. "
@@ -88,7 +88,7 @@ class UsageTracker:
                 f"(Max quota: {max_chars}, Total used: {current_used})."
             )
 
-        # Päivitetään tilastot
+        # Update statistics
         prov_stat["used_chars"] += char_count
         prov_stat["requests_count"] += 1
 
@@ -98,7 +98,7 @@ class UsageTracker:
         return char_count
 
     def get_provider_stats(self, provider_name: str) -> Dict[str, Any]:
-        """Palauttaa tietyn providerin statistiikan (käytetyt, maksimi, jäljellä)."""
+        """Return statistics for one provider (used, maximum, remaining)."""
         providers_stats = self.stats.get("providers", {})
         prov_stat = providers_stats.get(provider_name, {"used_chars": 0, "requests_count": 0})
         
@@ -117,11 +117,11 @@ class UsageTracker:
         }
 
     def get_all_stats(self) -> Dict[str, Any]:
-        """Palauttaa kaikkien providerien statistiikan kerralla."""
+        """Return statistics for all providers at once."""
         providers_stats = self.stats.get("providers", {})
         all_res = {}
         
-        # Kerätään kaikkien tiedossa olevien tai konfiguroitujen providerien tiedot
+        # Collect data for all known or configured providers
         all_providers = set(list(providers_stats.keys()) + list(self.provider_max_chars.keys()))
         for prov in all_providers:
             all_res[prov] = self.get_provider_stats(prov)
@@ -132,7 +132,7 @@ class UsageTracker:
         }
 
     def reset_quota(self, provider_name: Optional[str] = None) -> None:
-        """Nollaa laskurin joko tietyltä providerilta tai kaikilta."""
+        """Reset the counter for one provider or for all of them."""
         if provider_name:
             if provider_name in self.stats.get("providers", {}):
                 self.stats["providers"][provider_name] = {"used_chars": 0, "requests_count": 0}

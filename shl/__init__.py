@@ -26,18 +26,18 @@ from shl.utils.lang_utils import (
     split_tag
 )
 
-# Uusi translation-moduuli
+# Translation module
 from shl.engine.translation import (
-    # Pääfunktiot
+    # Main functions
     translate_text,
     get_best_provider,
     get_supported_languages,
-    # Välimuisti
+    # Cache
     TranslationCache,
     # Metadata
     TranslationRequest,
     TranslationResult,
-    # Apufunktiot
+    # Helpers
     clear_unavailable_cache,
     get_unavailable_cache_stats,
     # Provider Adapters
@@ -49,7 +49,7 @@ from shl.engine.translation import (
     MicrosoftTranslatorAdapter,
     YandexAdapter,
     LocalTranslatorAdapter,
-    # Poikkeukset
+    # Exceptions
     TranslationError,
     RateLimitExceededError,
     ServiceUnavailableError,
@@ -59,7 +59,7 @@ from shl.engine.translation import (
 )
 
 __all__ = [
-    # Versio
+    # Version
     "__version__",
     "__author__",
     "__license__",
@@ -80,7 +80,7 @@ __all__ = [
     "has_region",
     "get_parent",
     "split_tag",
-    # Translation - pääfunktiot
+    # Translation - main functions
     "translate_text",
     "get_best_provider",
     # Translation - cache
@@ -88,10 +88,10 @@ __all__ = [
     # Translation - metadata
     "TranslationRequest",
     "TranslationResult",
-    # Translation - apufunktiot
+    # Translation - helpers
     "clear_unavailable_cache",
     "get_unavailable_cache_stats",
-    # Translation - providerit
+    # Translation - providers
     "MyMemoryAdapter",
     "LibreTranslateAdapter",
     "DeepLAdapter",
@@ -100,7 +100,7 @@ __all__ = [
     "MicrosoftTranslatorAdapter",
     "YandexAdapter",
     "LocalTranslatorAdapter",
-    # Translation - poikkeukset
+    # Translation - exceptions
     "TranslationError",
     "RateLimitExceededError",
     "ServiceUnavailableError",

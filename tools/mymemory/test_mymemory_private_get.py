@@ -20,7 +20,7 @@ try:
     print("HTTP status:", response.status_code)
     print("Content-Type:", response.headers.get("Content-Type"))
     print("Content-Length:", response.headers.get("Content-Length"))
-    print("Raw body (repr):", repr(response.text))   # ← tärkein debug
+    print("Raw body (repr):", repr(response.text))   # ← most important debug output
 
     if response.status_code == 200:
         if not response.text.strip():

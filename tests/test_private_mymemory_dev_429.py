@@ -5,7 +5,7 @@ from shl.engine.translation.memory.private_mymemory import (
 
 backend = PrivateMyMemoryBackend()
 
-# Simuloi 429-vastaus
+# Simulate a 429 response
 try:
     backend._raise_http_error(
         status_code=429,
@@ -13,4 +13,4 @@ try:
     )
 except MyMemoryRateLimitError as e:
     print(f"OK: {type(e).__name__}: {e}")
-    # Odotettu: "MyMemoryRateLimitError: Too many requests, retry after 60s"
+    # Expected: "MyMemoryRateLimitError: Too many requests, retry after 60s"

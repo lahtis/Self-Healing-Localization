@@ -25,8 +25,8 @@ from typing import Any, Dict, Optional
 logger = logging.getLogger(__name__)
 
 
-# glfm_load_database.py sijaitsee shl/utils-kansiossa.
-# Varsinaiset tietokannat sijaitsevat shl/data-kansiossa.
+# glfm_load_database.py is located in shl/utils.
+# The databases themselves are located in shl/data.
 DATA_DIR = (
     Path(__file__).resolve().parent.parent
     / "data"
@@ -41,8 +41,8 @@ FULL_DB_PATH = (
 )
 
 
-# Cache avaimella, jotta eri tietokannat eivät sekoitu keskenään.
-# Tämä on tärkeää testien custom-tietokantojen kanssa.
+# Cache by key so different databases do not get mixed up.
+# This matters for the custom databases used in tests.
 _glfm_cache: Dict[
     str,
     Dict[str, Any],

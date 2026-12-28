@@ -20,8 +20,8 @@ class PreloaderManager:
     Parameters
     ----------
     entry_point_group : str | None
-        Entry point -ryhmän nimi, esim. ``"shl.preloaders"``.
-        Jos ``None``, entry pointteja ei ladata.
+        Entry point group name, e.g. ``"shl.preloaders"``.
+        If ``None``, entry points are not loaded.
     """
 
     def __init__(self, entry_point_group=None):
@@ -64,7 +64,7 @@ class PreloaderManager:
     def _make_file_runner(name, path):
         def runner(manager):
             spec = importlib.util.spec_from_file_location(
-                f"shl_preloaders.{name}", path    # ← korjattu
+                f"shl_preloaders.{name}", path
             )
             if spec is None or spec.loader is None:
                 raise ImportError(f"cannot load {path}")

@@ -1,10 +1,11 @@
 """
-Testi: MyMemory.dev – muiston hakeminen.
+Test: MyMemory.dev – retrieving a memory.
 
-Yrittää hakea aiemmin tallennetun muiston (id: add-124-oanTc7pWNB)
-usealla eri päätepisteellä, koska dokumentaatio ei kerro oikeaa tapaa.
+Tries to retrieve a previously stored memory (id: add-124-oanTc7pWNB)
+through several endpoints, because the documentation does not say which
+one is correct.
 
-Tulostaa jokaisen yrityksen tuloksen, jotta näet mikä toimii.
+Prints the result of every attempt so you can see what works.
 """
 
 import requests
@@ -13,7 +14,7 @@ from shl.utils.env_loader import get_env_value
 BASE_URL = "https://api.mymemory.dev/v1"
 api_key = get_env_value("MYMEMORY_DEV_API_KEY")
 space_uuid = "4G9yjBCS1m"
-memory_id = "add-124-oanTc7pWNB"   # äsken tallennettu muisto
+memory_id = "add-124-oanTc7pWNB"   # the memory stored just before
 
 if not api_key:
     raise RuntimeError("MYMEMORY_DEV_API_KEY is not configured.")
@@ -25,7 +26,7 @@ headers = {
 
 
 def try_get(label, url, params=None):
-    """Apufunktio: tekee GET-kutsun ja tulostaa tuloksen."""
+    """Send a GET request and print the result."""
     print(f"\n--- {label} ---")
     print(f"URL: {url}")
     if params:
@@ -45,7 +46,7 @@ def try_get(label, url, params=None):
 
 
 # ----------------------------------------------------------------------
-# Yritys 1: Hae muisto suoraan ID:llä
+# Attempt 1: Get the memory directly by ID
 # ----------------------------------------------------------------------
 try_get(
     "Hae muisto ID:llä",
@@ -54,7 +55,7 @@ try_get(
 
 
 # ----------------------------------------------------------------------
-# Yritys 2: Hae tekstihaulla
+# Attempt 2: Find it with a text search
 # ----------------------------------------------------------------------
 try_get(
     "Hae tekstihaulla",
@@ -64,7 +65,7 @@ try_get(
 
 
 # ----------------------------------------------------------------------
-# Yritys 3: Listaa kaikki muistot spacesta
+# Attempt 3: List all memories in the space
 # ----------------------------------------------------------------------
 try_get(
     "Listaa spacen muistot",
@@ -73,7 +74,7 @@ try_get(
 
 
 # ----------------------------------------------------------------------
-# Yritys 4: Listaa kaikki muistot (ilman space-rajausta)
+# Attempt 4: List all memories (without a space filter)
 # ----------------------------------------------------------------------
 try_get(
     "Listaa kaikki muistot",
@@ -82,7 +83,7 @@ try_get(
 
 
 # ----------------------------------------------------------------------
-# Yritys 5: /v1/get (sama tyyli kuin /v1/add)
+# Attempt 5: /v1/get (same style as /v1/add)
 # ----------------------------------------------------------------------
 try_get(
     "Hae /get-päätepisteellä",

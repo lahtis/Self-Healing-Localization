@@ -50,11 +50,11 @@ class Localizer:
 
         self._parser = LanguageParser()
 
-        # Kanoninen ISO 639-3 -identiteetti
+        # Canonical ISO 639-3 identity
         self.lang_code = self._parser.normalize(lang_code)      # fin
         self.base_lang = self._parser.normalize(base_lang)      # eng
 
-        # Tiedostonimet – ISO 639-3
+        # File names use ISO 639-3
         self.lang_tag = self.lang_code                          # fin
         self.base_lang_tag = self.base_lang                     # eng
 
@@ -321,8 +321,8 @@ class Localizer:
         if legacy_texts is not None:
             return legacy_texts
 
-        # Älä kopioi base_file → lang_file.
-        # Luo tyhjä tiedosto, jotta engine.ui_text() voi kääntää
+        # Do not copy base_file → lang_file.
+        # Create an empty file so engine.ui_text() can translate
         # base_lang → lang_code.
         self._save_texts({}, self.lang_file)
         return {}
