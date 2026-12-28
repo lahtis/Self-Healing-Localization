@@ -22,6 +22,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from shl.language_parser import LanguageParser
+from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
     base_language,
     normalize_full_tag,
@@ -36,7 +37,7 @@ class Localizer:
     def __init__(
         self,
         lang_code: Optional[str] = None,
-        base_lang: str = "en",
+        base_lang: str = DEFAULT_LANGUAGE,
         folder: str = "locales",
     ):
         self.folder = folder

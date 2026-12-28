@@ -8,6 +8,8 @@ import logging
 import re
 from typing import Any, Dict, Optional, Tuple
 
+from shl.utils.defaults import DEFAULT_LANGUAGE
+
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +71,7 @@ def parse_bcp47(
 
 def normalize_full_tag(
     lang_code: str,
-    default: str = "en",
+    default: str = DEFAULT_LANGUAGE,
 ) -> str:
     """
     Normalize a full language tag for file names and GLFM lookup.
@@ -113,7 +115,7 @@ def normalize_full_tag(
 
 def base_language(
     lang_code: str,
-    default: str = "en",
+    default: str = DEFAULT_LANGUAGE,
 ) -> str:
     """
     Return only the base language subtag.
@@ -149,7 +151,7 @@ def has_region(
 
 def get_parent(
     lang_code: str,
-    default: str = "en",
+    default: str = DEFAULT_LANGUAGE,
 ) -> str:
     """
     Return the parent tag without its region.
@@ -248,64 +250,10 @@ def is_valid(
 
 def normalize_language(
     lang_code: str,
-    default: str = "en",
+    default: str = DEFAULT_LANGUAGE,
 ) -> str:
     """Alias for normalize_full_tag()."""
     return normalize_full_tag(
         lang_code,
         default,
     )
-
-
-if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.DEBUG
-    )
-
-    print("=== lang_utils Tests ===")
-    print()
-
-    test_tags = [
-        "fi",
-        "fi-FI",
-        "zh-Hant-TW",
-        "zh_TW",
-        "EN-US",
-        "sr-Latn-RS",
-        "es-419",
-        "invalid",
-        "",
-        None,
-    ]
-
-    for tag in test_tags:
-        print(f"Input: {tag!r}")
-        print(
-            "  parse_bcp47: "
-            f"{parse_bcp47(tag)!r}"
-        )
-        print(
-            "  normalize_full_tag: "
-            f"{normalize_full_tag(tag)!r}"
-        )
-        print(
-            "  base_language: "
-            f"{base_language(tag)!r}"
-        )
-        print(
-            "  has_region: "
-            f"{has_region(tag)!r}"
-        )
-        print(
-            "  get_parent: "
-            f"{get_parent(tag)!r}"
-        )
-        print(
-            "  split_tag: "
-            f"{split_tag(tag)!r}"
-        )
-        print(
-            "  is_valid: "
-            f"{is_valid(tag)!r}"
-        )
-        print()

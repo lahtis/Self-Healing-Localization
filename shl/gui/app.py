@@ -18,6 +18,7 @@ from shl.gui.paths import Paths
 from shl.gui.preload import preload
 from shl.gui.splash import SplashWindow
 from shl.gui.window import MainWindow
+from shl.utils.defaults import DEFAULT_LANGUAGE
 
 logger = logging.getLogger(__name__)
 
@@ -42,14 +43,14 @@ class ShlGuiApp(Gtk.Application):
         """Parse minimal CLI args: app_name, lang_code, source_path."""
         args = [a for a in self.argv[1:] if not a.startswith("-")]
         self.app_name = args[0] if len(args) > 0 else "shl-gui"
-        self.lang_code = args[1] if len(args) > 1 else "en"
+        self.lang_code = args[1] if len(args) > 1 else DEFAULT_LANGUAGE
         self.source_path = Path(args[2]) if len(args) > 2 else Path.cwd()
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
         Paths.ensure_all(self.app_name)
         self.config = AppConfig(self.app_name)
-        if self.lang_code == "en":
+        if self.lang_code == DEFAULT_LANGUAGE:
             self.lang_code = self.config.language
         self.localizer = GuiLocalizer(self.app_name, self.lang_code)
 

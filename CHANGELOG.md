@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The code has no fixed language codes or language lists, and a test keeps it so.
+  The default language is in `shl/data/defaults.json`. The languages of Google
+  and Yandex come from the services and need an API key. Google, Yandex, Papago
+  and MyMemory decide themselves which language pairs they support.
+- The language cache of an older version is completed when a provider is missing,
+  and a provider that does not answer keeps its earlier languages.
 - The Local provider does not need an API key. The default address of
   LibreTranslate is `http://localhost:5000`.
 - `sync()` copies missing texts only from the base language, so a text in a
@@ -37,8 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
-  that has Norwegian. GLFM tells that they are the same written language. DeepL and LibreTranslate Community refused `no` and `nor`,
-  and Yandex refused `nb`.
+  that has Norwegian. GLFM tells that they are the same written language. DeepL
+  and LibreTranslate Community refused `no` and `nor`, and Yandex refused `nb`.
 - Microsoft, Google and Yandex get their own language codes instead of ISO 639-3
   codes such as `fin`.
 - The Local provider works: the language codes come from the running service.

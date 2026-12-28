@@ -62,6 +62,20 @@ LOCAL_CACHE_FILE = Path.home() / ".cache" / "shl" / "local_languages_cache.json"
 PM_FILE = SHL_DIR / "data" / "papago_mymemory.json"
 
 
+# Every provider that the cache has an entry for.
+PROVIDERS = (
+    "microsoft_translator",
+    "libretranslate",
+    "libretranslate_community",
+    "deepl",
+    "yandex",
+    "google",
+    "papago",
+    "mymemory_iso_639_1",
+    "local",
+)
+
+
 # ---------------------------------------------------------------------------
 # LOCAL PROVIDER
 # ---------------------------------------------------------------------------
@@ -146,7 +160,11 @@ def load_cache() -> dict:
                 data = json.load(file)
 
             if isinstance(data, dict) and "providers" in data:
-                return data
+                if set(PROVIDERS) <= set(data["providers"]):
+                    return data
+
+                # Written by an older version that knew fewer providers.
+                return _regenerate_cache(data)
 
             logger.warning(
                 "Cache file %s has unexpected structure; regenerating.",
@@ -189,14 +207,19 @@ def load_cache() -> dict:
                 continue
 
     # No valid cache or backup; regenerate
+    return _regenerate_cache({"providers": {}})
+
+
+def _regenerate_cache(previous: dict) -> dict:
+    """Generate the cache, or return the previous one if that fails."""
     try:
-        return generate_cache()
+        return generate_cache(previous["providers"])
     except (OSError, SafeHTTPError) as exc:
         logger.error(
-            "Cache regeneration failed (%s); using empty cache",
+            "Cache regeneration failed (%s); using the previous data",
             exc,
         )
-        return {"providers": {}}
+        return previous
 
 
 def fetch_json(
@@ -270,11 +293,12 @@ def fetch_json(
     return parsed
 
 
-def generate_cache() -> dict:
+def generate_cache(previous: dict | None = None) -> dict:
     """Generate the provider language cache with current data.
 
     Every provider is fetched in isolation; a failure in one does
-    not affect the others.
+    not affect the others. A provider that gives no languages keeps
+    the ones it has in previous.
     """
 
     try:
@@ -343,6 +367,11 @@ def generate_cache() -> dict:
     except (OSError, SafeHTTPError):
         deepl = []
 
+    try:
+        google = fetch_google()
+    except (OSError, SafeHTTPError):
+        google = []
+
     papago_mymemory = load_papago_mymemory()
 
     # Local provider reads its languages from local_languages_cache.json.
@@ -361,6 +390,7 @@ def generate_cache() -> dict:
 
             "deepl": deepl,
             "yandex": yandex,
+            "google": google,
 
             "papago": sorted(
                 code.lower()
@@ -379,6 +409,12 @@ def generate_cache() -> dict:
         },
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
+
+    providers = cache["providers"]
+
+    for name, languages in (previous or {}).items():
+        if not providers.get(name):
+            providers[name] = languages
 
     CACHE_FILE.parent.mkdir(
         parents=True,
@@ -494,6 +530,36 @@ def fetch_deepl() -> list:
 
 
 # ---------------------------------------------------------------------------
+# GOOGLE
+# ---------------------------------------------------------------------------
+
+def fetch_google() -> list:
+    """Fetch supported Google languages. Needs an API key."""
+
+    api_key = get_env_value("GOOGLE_API_KEY")
+
+    if not api_key:
+        return []
+
+    response = fetch_json(
+        "https://translation.googleapis.com/language/translate/v2/languages",
+        headers={
+            "User-Agent": "SHL-Client",
+            "X-Goog-Api-Key": api_key.strip(),
+        },
+    )
+
+    data = response.get("data") if isinstance(response, dict) else None
+    languages = data.get("languages") if isinstance(data, dict) else None
+
+    return sorted(
+        language["language"]
+        for language in languages or []
+        if isinstance(language, dict) and language.get("language")
+    )
+
+
+# ---------------------------------------------------------------------------
 # MICROSOFT
 # ---------------------------------------------------------------------------
 
@@ -606,13 +672,13 @@ def fetch_libretranslate_community(
 # ---------------------------------------------------------------------------
 
 def fetch_yandex_translator() -> dict:
-    """Fetch supported Yandex languages or use the static fallback."""
+    """Fetch supported Yandex languages. Needs an API key."""
 
     api_key = get_env_value("YANDEX_API_KEY")
     folder_id = get_config_value("providers.yandex.folder_id")
 
     if not api_key:
-        return get_fallback_yandex_languages()
+        return {}
 
     data = {}
 
@@ -645,26 +711,7 @@ def fetch_yandex_translator() -> dict:
     except (OSError, SafeHTTPError):
         pass
 
-    return get_fallback_yandex_languages()
-
-
-def get_fallback_yandex_languages() -> dict:
-    """Return the fallback list of supported Yandex languages."""
-
-    codes = [
-        "af", "am", "ar", "az", "ba", "be", "bg", "bn", "bs", "ca",
-        "ceb", "cs", "cy", "da", "de", "el", "en", "eo", "es", "et",
-        "eu", "fa", "fi", "fr", "ga", "gd", "gl", "gu", "he", "hi",
-        "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jv", "ka",
-        "kk", "km", "kn", "ko", "ky", "la", "lb", "lo", "lt", "lv",
-        "mg", "mhr", "mi", "mk", "ml", "mn", "mr", "mrj", "ms", "mt",
-        "my", "ne", "nl", "no", "pa", "pap", "pl", "pt", "ro", "ru",
-        "sah", "si", "sk", "sl", "sq", "sr", "su", "sv", "sw", "ta",
-        "te", "tg", "th", "tl", "tr", "tt", "udm", "uk", "ur", "uz",
-        "vi", "xh", "yi", "zh",
-    ]
-
-    return {code: code for code in codes}
+    return {}
 
 
 # ---------------------------------------------------------------------------

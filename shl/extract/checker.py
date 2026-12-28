@@ -27,6 +27,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
 
+from shl.language_parser import LanguageParser
+from shl.utils.defaults import DEFAULT_LANGUAGE
+
 logger = logging.getLogger(__name__)
 
 
@@ -98,7 +101,7 @@ def _load_locale(
 def check_locales(
     source_keys: Mapping[str, str],
     locales_dir: Path,
-    base_language: str = "eng",
+    base_language: str | None = None,
 ) -> CheckReport:
     """
     Compare source-extracted keys against locale files.
@@ -106,12 +109,17 @@ def check_locales(
     Args:
         source_keys:  keys extracted from source (key -> default)
         locales_dir:  directory containing <lang>.json files
-        base_language: which locale is treated as the base
+        base_language: which locale is treated as the base; by
+                       default the base language of the library
 
     Returns:
         CheckReport with missing, stale, conflicting keys and
         per-language coverage statistics.
     """
+    if base_language is None:
+        # Locale files are named by ISO 639-3 codes.
+        base_language = LanguageParser().normalize(DEFAULT_LANGUAGE)
+
     report = CheckReport()
 
     if not locales_dir.is_dir():

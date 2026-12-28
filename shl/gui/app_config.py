@@ -2,6 +2,7 @@
 import json
 from typing import Any, Dict
 
+from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.gui.paths import Paths
 
 
@@ -9,8 +10,8 @@ class AppConfig:
     """Application-specific settings (language, theme, etc.)."""
 
     DEFAULT_DATA: Dict[str, Any] = {
-        "language": "en",
-        "base_lang": "en",
+        "language": DEFAULT_LANGUAGE,
+        "base_lang": DEFAULT_LANGUAGE,
     }
 
     def __init__(self, app_name: str):
@@ -54,7 +55,7 @@ class AppConfig:
 
     @property
     def language(self) -> str:
-        return self.get("language", "en")
+        return self.get("language", DEFAULT_LANGUAGE)
 
     @language.setter
     def language(self, value: str) -> None:
@@ -62,4 +63,4 @@ class AppConfig:
 
     @property
     def base_lang(self) -> str:
-        return self.get("base_lang", "en")
+        return self.get("base_lang", DEFAULT_LANGUAGE)

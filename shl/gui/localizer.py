@@ -9,12 +9,13 @@ import os
 from typing import Dict, Optional
 
 from shl.gui.paths import Paths
+from shl.utils.defaults import DEFAULT_LANGUAGE
 
 
 class GuiLocalizer:
     """Pure reader. No save, no translate. gettext-style L()."""
 
-    def __init__(self, app_name: str, lang_code: str = "en"):
+    def __init__(self, app_name: str, lang_code: str = DEFAULT_LANGUAGE):
         self.app_name = app_name
         self.lang_code = lang_code
         self.locales_dir = Paths.app_locales_dir(app_name)

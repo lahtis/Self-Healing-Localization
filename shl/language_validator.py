@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 
+from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
     base_language as extract_base_language,
     normalize_full_tag,
@@ -39,7 +40,7 @@ class LanguageValidator:
     def __init__(
         self,
         glfm_path: Optional[str] = None,
-        base_language: str = "en",
+        base_language: str = DEFAULT_LANGUAGE,
         use_lite: bool = True,
     ):
         """
@@ -546,7 +547,7 @@ class LanguageValidator:
             List of language codes from most specific to most general
         """
         if not lang_code or not isinstance(lang_code, str):
-            return [base_language or self.base_language or "en"]
+            return [base_language or self.base_language or DEFAULT_LANGUAGE]
 
         chain = []
         seen = set()
@@ -601,9 +602,9 @@ class LanguageValidator:
                 chain.append(fallback_base)
                 seen.add(fallback_base)
 
-        # 7. English (absolute last resort)
-        if 'en' not in seen:
-            chain.append('en')
+        # 7. The library's own base language (absolute last resort)
+        if DEFAULT_LANGUAGE not in seen:
+            chain.append(DEFAULT_LANGUAGE)
 
         return chain
 

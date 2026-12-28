@@ -5,6 +5,7 @@ from pathlib import Path
 from shl.gui.app_config import AppConfig
 from shl.gui.paths import Paths
 from shl.gui.preload import preload
+from shl.utils.defaults import DEFAULT_LANGUAGE
 
 
 def run_cli(argv=None):
@@ -14,7 +15,7 @@ def run_cli(argv=None):
 
     args = [a for a in argv[1:] if not a.startswith("-")]
     app_name = args[0] if len(args) > 0 else "shl-gui"
-    lang_code = args[1] if len(args) > 1 else "en"
+    lang_code = args[1] if len(args) > 1 else DEFAULT_LANGUAGE
     source_path = Path(args[2]) if len(args) > 2 else Path.cwd()
 
     Paths.ensure_all(app_name)

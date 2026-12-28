@@ -134,8 +134,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     check.add_argument(
         "--base",
-        default="eng",
-        help="Base language for missing/stale checks (default: eng).",
+        default=None,
+        help=(
+            "Base language for missing/stale checks "
+            "(default: the base language of the library)."
+        ),
     )
 
     check.add_argument(

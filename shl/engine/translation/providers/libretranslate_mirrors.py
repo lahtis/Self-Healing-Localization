@@ -28,6 +28,7 @@ from shl.utils.safe_http_common import (
 )
 
 from shl._version import __version__ as SHL_VERSION
+from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import base_language
 
 
@@ -313,7 +314,7 @@ class LibreTranslateMirrorManager:
     def get_mirror_for_language(
         self,
         target_lang: str,
-        source_lang: str = "en",
+        source_lang: str = DEFAULT_LANGUAGE,
     ) -> LibreTranslateMirror | None:
         """Return the highest-priority mirror that supports the pair."""
         target = base_language(target_lang)

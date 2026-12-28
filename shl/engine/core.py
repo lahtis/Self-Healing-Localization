@@ -42,6 +42,7 @@ from shl.engine.preload import (
 from shl.extract.scanner import scan_tree, merge_keys
 
 from shl.language_validator import LanguageValidator
+from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import base_language, normalize_full_tag
 from shl.utils.env_loader import get_env_value, load_shl_env
 
@@ -78,7 +79,7 @@ class LocalizationEngine:
     def __init__(
         self,
         lang_code: str | None = None,
-        base_lang: str = "en",
+        base_lang: str = DEFAULT_LANGUAGE,
         ui_folder: str = "locales",
         template_folder: str = "prompts",
         config: dict[str, Any] | None = None,
@@ -198,7 +199,7 @@ class LocalizationEngine:
         if not language:
             language = self.config.get("default_language")
 
-        return normalize_full_tag(language or "en")
+        return normalize_full_tag(language or DEFAULT_LANGUAGE)
 
     def _validate_language(self) -> None:
         """Validate the active language against GLFM when available."""

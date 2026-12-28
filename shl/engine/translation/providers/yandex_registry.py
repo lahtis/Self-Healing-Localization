@@ -4,13 +4,11 @@ Author: Tuomas Lähteenmäki
 Version: 0.3.0
 License: MIT
 Description:
-    Manages localized language validation and runtime learning for
-    unsupported Yandex Cloud Translate language pairs to avoid wasteful
+    Runtime learning of unsupported Yandex Cloud Translate language pairs to avoid wasteful
     network API calls.
 
-    The supported-language set lives in yandex_languages.py as the
-    single source of truth; this module only adds runtime blacklist
-    tracking on top.
+    The languages are not listed here. Yandex itself knows which ones it
+    has.
 
     This module performs no HTTP calls. It only tracks which pairs
     Yandex has rejected at runtime.
@@ -19,25 +17,16 @@ Description:
 import logging
 import time
 
-from .yandex_languages import YANDEX_SUPPORTED_LANGUAGES_RAW
-
 
 logger = logging.getLogger(__name__)
-
-
-# Normalize the shared language set once at import time.
-YANDEX_SUPPORTED_LANGUAGES = frozenset(
-    code.lower() for code in YANDEX_SUPPORTED_LANGUAGES_RAW
-)
 
 
 class YandexRegistry:
     """Runtime language pair support tracking and blacklisting for
     Yandex Cloud Translate.
 
-    A pair is considered supported if both language codes appear in
-    the shared Yandex language set and the pair is not currently
-    blacklisted by a prior runtime failure.
+    A pair is considered supported unless it is currently blacklisted
+    by a prior runtime failure. The service itself knows its languages.
     """
 
     def __init__(self, cache_ttl: float = 86400.0):
@@ -53,8 +42,8 @@ class YandexRegistry:
         source_lang: str,
         target_lang: str,
     ) -> bool:
-        """Validate a pair using local Yandex language codes and the
-        runtime blacklist. Zero network overhead.
+        """Check a pair against the runtime blacklist. Zero network
+        overhead.
         """
 
         src = source_lang.strip().lower()
@@ -62,7 +51,6 @@ class YandexRegistry:
         pair = (src, tgt)
         now = time.time()
 
-        # 1. Check the runtime blacklist.
         if pair in self._unsupported_pairs_cache:
             expiry = self._unsupported_pairs_cache[pair]
 
@@ -76,11 +64,7 @@ class YandexRegistry:
             # TTL expired; allow the pair to be tested again.
             del self._unsupported_pairs_cache[pair]
 
-        # 2. Local Yandex language support validation.
-        return (
-            src in YANDEX_SUPPORTED_LANGUAGES
-            and tgt in YANDEX_SUPPORTED_LANGUAGES
-        )
+        return True
 
     def mark_pair_unsupported(
         self,

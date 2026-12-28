@@ -366,14 +366,8 @@ if __name__ == "__main__":
         print()
         print("Testing find_language():")
 
-        test_codes = [
-            "fi",
-            "en",
-            "zh",
-            "es",
-            "de",
-            "qxl",
-        ]
+        # Language codes to look up are given on the command line.
+        test_codes = sys.argv[1:]
 
         for code in test_codes:
             info = find_language(code)

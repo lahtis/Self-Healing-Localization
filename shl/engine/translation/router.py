@@ -8,7 +8,7 @@ License: MIT
 import time
 import logging
 from dataclasses import replace
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from .provider_cache import load_cache
 from .cache import TranslationCache
@@ -39,25 +39,20 @@ from .providers.deepl import DeepLAdapter
 from .providers.deepl_registry import DeepLRegistry
 
 from .providers.googlev2 import GoogleV2Adapter
-from .providers.google_registry import (
-    STANDARD_ISO_CODES as GOOGLE_LANGUAGE_CODES,
-    GoogleRegistry,
-)
+from .providers.google_registry import GoogleRegistry
 
 from .providers.papago import PapagoAdapter
 from .providers.papago_registry import PapagoRegistry
 
 from .providers.yandex import YandexAdapter
-from .providers.yandex_registry import (
-    YANDEX_SUPPORTED_LANGUAGES,
-    YandexRegistry,
-)
+from .providers.yandex_registry import YandexRegistry
 
 from .providers.local_translator import LocalTranslatorAdapter
 from .providers.local_translator_registry import LocalRegistry
 
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
+from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value
 from shl.language_parser import LanguageParser
 from shl.engine.language_detection.detection_router import detect_language
@@ -225,26 +220,37 @@ def _require_provider_codes(
 
 def _with_native_codes(
     request: TranslationRequest,
-    codes: Iterable[str],
+    provider_name: str,
 ) -> TranslationRequest:
     """
     Return the request with the language codes that a provider uses.
 
     A code that the provider knows, or that has no match, is kept. So is
     a variant such as "zh-Hant", because a match could lose the script or
-    the region.
+    the region. Without the provider's own list the ISO 639-1 code from
+    GLFM is used.
     """
-    native = sorted(codes)
+    providers = language_parser.load_provider_cache().get("providers", {})
+    native = list(providers.get(provider_name) or [])
     known = {code.lower() for code in native}
 
     def convert(language: str) -> str:
         if not language or language.lower() in known:
             return language
 
-        if not language_parser.is_default_variant(language):
+        try:
+            if not language_parser.is_default_variant(language):
+                return language
+
+            if native:
+                code = language_parser.match_code(language, native)
+            else:
+                code = language_parser.get_iso639_1(language)
+        except ValueError:
+            # Not in GLFM; the provider decides.
             return language
 
-        return language_parser.match_code(language, native) or language
+        return code or language
 
     return replace(
         request,
@@ -350,7 +356,7 @@ def _has_any_paid_key() -> bool:
 
 def get_provider_priority(
     target_lang: str,
-    source_lang: str = "en",
+    source_lang: str = DEFAULT_LANGUAGE,
     deepl_key: Optional[str] = None,
     google_api_key: Optional[str] = None,
     papago_client_id: Optional[str] = None,
@@ -569,7 +575,7 @@ def get_provider_retry_delay(
 
 def get_best_provider(
     target_lang: str,
-    source_lang: str = "en",
+    source_lang: str = DEFAULT_LANGUAGE,
     deepl_key: Optional[str] = None,
     google_api_key: Optional[str] = None,
     papago_client_id: Optional[str] = None,
@@ -660,7 +666,7 @@ def get_unavailable_cache_stats() -> Dict[str, Any]:
 def translate_text_with_metadata(
     text: str,
     target_lang: str,
-    source_lang: str = "en",
+    source_lang: str = DEFAULT_LANGUAGE,
     use_cache: bool = True,
     mymemory_email: Optional[str] = None,
     deepl_key: Optional[str] = None,
@@ -829,12 +835,7 @@ def translate_text_with_metadata(
                         api_key=ms_key,
                     )
                     translated = _translate_with_processor(
-                        _with_native_codes(
-                            request,
-                            language_parser.load_provider_cache()
-                            .get("providers", {})
-                            .get("microsoft_translator", {}),
-                        ),
+                        _with_native_codes(request, service),
                         adapter.translate,
                         get_provider_html_policy(service),
                     )
@@ -845,13 +846,15 @@ def translate_text_with_metadata(
                         registry=_mymemory_registry,
                     )
 
-                    source_provider_lang = language_parser.get_provider_code(
-                        request.source_lang,
-                        "mymemory_iso_639_1",
-                    )
-                    target_provider_lang = language_parser.get_provider_code(
-                        request.target_lang,
-                        "mymemory_iso_639_1",
+                    source_provider_lang, target_provider_lang = (
+                        _require_provider_codes(
+                            request,
+                            lambda language: language_parser.get_provider_code(
+                                language,
+                                "mymemory_iso_639_1",
+                            ),
+                            service,
+                        )
                     )
 
                     provider_request = replace(
@@ -903,10 +906,7 @@ def translate_text_with_metadata(
                         else GoogleV2Adapter()
                     )
                     translated = _translate_with_processor(
-                        _with_native_codes(
-                            request,
-                            GOOGLE_LANGUAGE_CODES,
-                        ),
+                        _with_native_codes(request, service),
                         adapter.translate,
                         get_provider_html_policy(service),
                     )
@@ -924,13 +924,15 @@ def translate_text_with_metadata(
                         else PapagoAdapter()
                     )
 
-                    source_provider_lang = language_parser.get_provider_code(
-                        request.source_lang,
-                        service,
-                    )
-                    target_provider_lang = language_parser.get_provider_code(
-                        request.target_lang,
-                        service,
+                    source_provider_lang, target_provider_lang = (
+                        _require_provider_codes(
+                            request,
+                            lambda language: language_parser.get_provider_code(
+                                language,
+                                "papago",
+                            ),
+                            service,
+                        )
                     )
 
                     provider_request = replace(
@@ -954,10 +956,7 @@ def translate_text_with_metadata(
                         else YandexAdapter()
                     )
                     translated = _translate_with_processor(
-                        _with_native_codes(
-                            request,
-                            YANDEX_SUPPORTED_LANGUAGES,
-                        ),
+                        _with_native_codes(request, service),
                         adapter.translate,
                         get_provider_html_policy(service),
                     )
@@ -1284,7 +1283,7 @@ def _accept_unchanged_translation(
 def translate_text(
     text: str,
     target_lang: str,
-    source_lang: str = "en",
+    source_lang: str = DEFAULT_LANGUAGE,
     use_cache: bool = True,
     mymemory_email: Optional[str] = None,
     deepl_key: Optional[str] = None,

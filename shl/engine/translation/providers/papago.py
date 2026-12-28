@@ -61,43 +61,6 @@ class PapagoAdapter(TranslationProvider):
     - security checks for suspicious output
     """
 
-    # Statically supported language pairs.
-    SUPPORTED_PAIRS: set[tuple[str, str]] = {
-        # Korean
-        ("ko", "en"), ("en", "ko"),
-        ("ko", "ja"), ("ja", "ko"),
-        ("ko", "zh-cn"), ("zh-cn", "ko"),
-        ("ko", "zh-tw"), ("zh-tw", "ko"),
-        ("ko", "vi"), ("vi", "ko"),
-        ("ko", "th"), ("th", "ko"),
-        ("ko", "id"), ("id", "ko"),
-        ("ko", "fr"), ("fr", "ko"),
-        ("ko", "es"), ("es", "ko"),
-        ("ko", "ru"), ("ru", "ko"),
-        ("ko", "de"), ("de", "ko"),
-        ("ko", "it"), ("it", "ko"),
-        # English
-        ("en", "ja"), ("ja", "en"),
-        ("en", "zh-cn"), ("zh-cn", "en"),
-        ("en", "zh-tw"), ("zh-tw", "en"),
-        ("en", "vi"), ("vi", "en"),
-        ("en", "th"), ("th", "en"),
-        ("en", "id"), ("id", "en"),
-        ("en", "fr"), ("fr", "en"),
-        ("en", "es"), ("es", "en"),
-        ("en", "ru"), ("ru", "en"),
-        ("en", "de"), ("de", "en"),
-        # Japanese
-        ("ja", "zh-cn"), ("zh-cn", "ja"),
-        ("ja", "zh-tw"), ("zh-tw", "ja"),
-        ("ja", "vi"), ("vi", "ja"),
-        ("ja", "th"), ("th", "ja"),
-        ("ja", "id"), ("id", "ja"),
-        ("ja", "fr"), ("fr", "ja"),
-        # Chinese
-        ("zh-cn", "zh-tw"), ("zh-tw", "zh-cn"),
-    }
-
     def __init__(
         self,
         client_id: str | None = None,
@@ -151,17 +114,7 @@ class PapagoAdapter(TranslationProvider):
 
         # Pre-validate language pair.
         if request.source_lang and request.source_lang.lower() != "auto":
-            src = request.source_lang.lower()
-            tgt = request.target_lang.lower()
-
-            # 1. Static support.
-            if (src, tgt) not in self.SUPPORTED_PAIRS:
-                raise LanguageNotSupportedError(
-                    f"Papago does not support language pair "
-                    f"{request.source_lang}->{request.target_lang}"
-                )
-
-            # 2. TTL-blacklist check.
+            # Papago itself decides which pairs it supports.
             if not self.registry.is_pair_supported(
                 request.source_lang,
                 request.target_lang,

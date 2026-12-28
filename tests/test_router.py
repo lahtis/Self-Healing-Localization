@@ -533,6 +533,7 @@ def test_memory_search_gets_the_placeholder_syntax(monkeypatch) -> None:
 def test_provider_gets_its_own_language_code(
     monkeypatch, service, adapter, language, code
 ) -> None:
+    norwegian = "no" if service in ("google", "yandex") else "nb"
     sent: list[TranslationRequest] = []
 
     class FakeAdapter:
@@ -553,7 +554,7 @@ def test_provider_gets_its_own_language_code(
     monkeypatch.setattr(
         router.language_parser,
         "_provider_cache",
-        {"providers": {service: ["en", "fi", "nb", "sv"]}},
+        {"providers": {service: ["en", "fi", norwegian, "sv"]}},
     )
     monkeypatch.setattr(
         router._memory_manager, "search_translation", lambda **kwargs: None
@@ -572,3 +573,16 @@ def test_provider_gets_its_own_language_code(
     )
 
     assert (sent[0].source_lang, sent[0].target_lang) == ("en", code)
+
+
+def test_glfm_code_is_used_when_the_provider_list_is_unknown(monkeypatch) -> None:
+    monkeypatch.setattr(
+        router.language_parser, "_provider_cache", {"providers": {}}
+    )
+    request = TranslationRequest(
+        text="Save", source_lang="eng", target_lang="fin"
+    )
+
+    result = router._with_native_codes(request, "google")
+
+    assert (result.source_lang, result.target_lang) == ("en", "fi")

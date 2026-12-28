@@ -23,6 +23,7 @@ from shl.engine.preload import (
 )
 from shl.extract.scanner import scan_tree, merge_keys
 from shl.gui.paths import Paths
+from shl.utils.defaults import DEFAULT_LANGUAGE
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def preload(
     source_path: Path,
     app_name: str,
     lang_code: str,
-    base_lang: str = "en",
+    base_lang: str = DEFAULT_LANGUAGE,
     use_translation: bool = True,
 ) -> Iterator[PreloadEvent]:
     """Scan source, translate missing keys, yield progress events.
