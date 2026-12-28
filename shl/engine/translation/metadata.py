@@ -7,6 +7,7 @@ Description: Data transfer objects (DTO) for standardizing localized text payloa
              context preservation markers, and external provider results.
 """
 
+import json
 from dataclasses import dataclass, field
 from typing import Optional, Dict, Any
 
@@ -46,6 +47,22 @@ class TranslationRequest:
     component: Optional[str] = None                     # e.g., "save_button"
     source_id: Optional[str] = None                     # e.g., "shl://settings/save_button"
     metadata: Dict[str, Any] = field(default_factory=dict)  # Flexible extension dict
+
+    @property
+    def glossary_signature(self) -> str:
+        """Identify the glossary settings, or "" when there are none.
+
+        Stored translations are reused only for the same signature.
+        """
+        if not self.glossary:
+            return self.glossary_id or ""
+
+        return json.dumps(
+            [self.glossary_id, self.glossary],
+            sort_keys=True,
+            ensure_ascii=False,
+            default=str,
+        )
 
 @dataclass
 class TranslationResult:

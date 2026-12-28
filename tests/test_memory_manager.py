@@ -231,3 +231,28 @@ def test_private_mymemory_uses_configured_timeout(monkeypatch):
     assert backend is not None
     assert backend.timeout == 12
 
+
+def test_memory_keeps_translations_of_each_glossary_apart():
+    """A stored translation is found only with the same glossary."""
+    config_manager = MagicMock()
+    config_manager.get_memory_settings.return_value = {"enabled": True}
+    manager = MemoryManager(config_manager=config_manager)
+
+    memories = []
+    backend = MagicMock()
+    backend.add_memory.side_effect = (
+        lambda content, memory_type: memories.append(content)
+    )
+    backend.search.side_effect = lambda query, space_uuid: list(memories)
+    manager._private_mymemory = backend
+
+    pair = {"source_text": "Save", "source_lang": "en", "target_lang": "fi"}
+    manager.store_translation(translated_text="Tallenna", **pair)
+    manager.store_translation(
+        translated_text="Talleta", glossary="g1", **pair
+    )
+
+    assert "Glossary" not in memories[0]
+    assert manager.search_translation(**pair) == "Tallenna"
+    assert manager.search_translation(glossary="g1", **pair) == "Talleta"
+    assert manager.search_translation(glossary="g2", **pair) is None

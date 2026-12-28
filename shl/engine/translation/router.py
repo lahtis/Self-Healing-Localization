@@ -629,6 +629,7 @@ def translate_text_with_metadata(
     formality = request.formality
     context_type = request.context_type
     style_id = request.style_id
+    glossary = request.glossary_signature
 
     start_time = time.time()
 
@@ -640,6 +641,7 @@ def translate_text_with_metadata(
             formality,
             context_type,
             style_id,
+            glossary,
         )
 
         if cached is not None:
@@ -654,6 +656,7 @@ def translate_text_with_metadata(
         source_lang=source_lang,
         target_lang=target_lang,
         style_id=style_id,
+        glossary=glossary,
     )
 
     if memory_translation is not None:
@@ -972,7 +975,8 @@ def translate_text_with_metadata(
                             target_lang,
                             formality,
                             context_type,
-                            style_id, 
+                            style_id,
+                            glossary,
                         )
 
                     # Translation has succeeded. Memory persistence is
@@ -984,6 +988,7 @@ def translate_text_with_metadata(
                             source_lang=source_lang,
                             target_lang=target_lang,
                             style_id=style_id,
+                            glossary=glossary,
                         )
                     except Exception:
                         logger.exception(

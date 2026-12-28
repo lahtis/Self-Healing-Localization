@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `glossary_id` reaches DeepL. It was ignored, and only
+  `glossary={"id": ...}` worked. If both are set, `glossary_id` is used.
+- The translation cache and memory keep translations made with different
+  glossaries apart. A translation made without the glossary could be reused.
 - Placeholders such as `{name}` are protected and checked for providers that
   accept HTML too (by default DeepL, Google, LibreTranslate, Microsoft and
   Yandex). A translation with a changed or lost placeholder could be saved.

@@ -4,7 +4,9 @@ Tests for SHL Router HTML policy handling.
 
 import pytest
 
+from shl.engine.translation.cache import TranslationCache
 from shl.engine.translation.metadata import TranslationRequest
+from shl.engine.translation.providers.deepl import DeepLAdapter
 from shl.engine.translation import router
 from shl.engine.translation.exceptions import (
     LanguageNotSupportedError,
@@ -408,3 +410,81 @@ def test_html_provider_result_without_the_placeholder_is_rejected(
 ) -> None:
     with pytest.raises(ServiceUnavailableError):
         translate_with(service, lambda text: "Hei", "Hello {name}")
+
+
+@pytest.mark.parametrize(
+    "fields, expected",
+    [
+        ({"glossary_id": "deepl-1"}, "deepl-1"),
+        ({"glossary": {"id": "shared-1"}}, "shared-1"),
+        ({"glossary_id": "deepl-1", "glossary": {"id": "shared-1"}}, "deepl-1"),
+        ({"glossary": {"Save": "Tallenna"}}, None),
+        ({}, None),
+    ],
+)
+def test_deepl_payload_glossary_id(fields, expected) -> None:
+    """glossary_id is DeepL's own field, so it wins over a shared id."""
+    request = TranslationRequest(
+        text="Save", source_lang="en", target_lang="fi", **fields
+    )
+
+    payload = DeepLAdapter(api_key="test-key").build_request(request)
+
+    assert payload.get("glossary_id") == expected
+
+
+def test_translation_without_the_glossary_is_not_reused(monkeypatch) -> None:
+    """Each glossary has its own cached translation."""
+    calls: list[str | None] = []
+
+    class FakeAdapter:
+        def __init__(self, **kwargs):
+            pass
+
+        def translate(self, request):
+            calls.append(request.glossary_id)
+            return f"Tallenna {request.glossary_id}"
+
+    monkeypatch.setattr(router, "LibreTranslateAdapter", FakeAdapter)
+    monkeypatch.setattr(router, "_translation_cache", TranslationCache())
+    monkeypatch.setattr(
+        router, "get_provider_priority", lambda **kwargs: ["libretranslate"]
+    )
+    monkeypatch.setattr(
+        router.language_parser,
+        "_provider_cache",
+        {"providers": {"libretranslate": ["en", "fi"]}},
+    )
+    searched: list[str] = []
+    stored: list[str] = []
+    monkeypatch.setattr(
+        router._memory_manager,
+        "search_translation",
+        lambda **kwargs: searched.append(kwargs["glossary"]),
+    )
+    monkeypatch.setattr(
+        router._memory_manager,
+        "store_translation",
+        lambda **kwargs: stored.append(kwargs["glossary"]),
+    )
+
+    def translate(glossary_id):
+        return router.translate_text(
+            "Save",
+            target_lang="fi",
+            source_lang="en",
+            max_retries=1,
+            request=TranslationRequest(
+                text="Save",
+                source_lang="en",
+                target_lang="fi",
+                glossary_id=glossary_id,
+            ),
+        )
+
+    results = [translate(value) for value in (None, "g1", "g2", "g1")]
+
+    assert results == ["Tallenna None", "Tallenna g1", "Tallenna g2", "Tallenna g1"]
+    assert calls == [None, "g1", "g2"]
+    assert len(set(searched)) == 3
+    assert stored == searched

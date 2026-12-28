@@ -96,6 +96,7 @@ class MemoryManager:
         source_lang: str,
         target_lang: str,
         style_id: Optional[str] = None,
+        glossary: str = "",
     ) -> Optional[str]:
         """
         Search the private translation memory for an exact source
@@ -164,6 +165,10 @@ class MemoryManager:
 
                 # style matching
                 if stored_style.strip() != (style_id or "").strip():
+                    continue
+
+                # glossary matching
+                if memory.get("glossary", "") != glossary.strip():
                     continue
 
                 if not translation:
@@ -255,6 +260,7 @@ class MemoryManager:
             Source: ...
             Translation: ...
             Style: ...
+            Glossary: ... (only when a glossary was used)
         """
         values: Dict[str, str] = {}
 
@@ -263,7 +269,8 @@ class MemoryManager:
             "target_language": "Target language:",
             "source": "Source:",
             "translation": "Translation:",
-            "style": "Style:", 
+            "style": "Style:",
+            "glossary": "Glossary:",
         }
 
         lines = content.splitlines()
@@ -293,6 +300,7 @@ class MemoryManager:
         source_lang: str,
         target_lang: str,
         style_id: Optional[str] = None,
+        glossary: str = "",
     ) -> Optional[Dict[str, Any]]:
         """Store a successful translation in the enabled memory backend."""
         try:
@@ -308,6 +316,9 @@ class MemoryManager:
                 f"Translation: {translated_text}\n"
                 f"Style: {style_id or ''}"
             )
+
+            if glossary:
+                content += f"\nGlossary: {glossary}"
 
             return backend.add_memory(
                 content=content,

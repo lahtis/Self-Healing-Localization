@@ -192,8 +192,14 @@ class DeepLAdapter(TranslationProvider):
             else:
                 payload["style_id"] = request.style_id
 
-        if request.glossary and "id" in request.glossary:
-            payload["glossary_id"] = request.glossary["id"]
+        # glossary_id belongs to DeepL. The id in the glossary dict is
+        # shared by all providers, so it is only the second choice.
+        glossary_id = request.glossary_id or (
+            request.glossary or {}
+        ).get("id")
+
+        if glossary_id:
+            payload["glossary_id"] = glossary_id
 
         if request.html_format:
             payload["tag_handling"] = "html"
