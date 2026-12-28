@@ -2,6 +2,8 @@
 Tests for SHL TranslationProcessor.
 """
 
+from dataclasses import replace
+
 import pytest
 
 from shl.engine.translation.metadata import TranslationRequest
@@ -339,6 +341,39 @@ def test_original_request_is_not_modified() -> None:
     processor.process(request)
 
     assert request.text == original_text
+
+
+@pytest.mark.parametrize("text", ["Hello {name}", "<p>Hello</p>"])
+def test_translator_receives_every_request_field(text) -> None:
+    """Only the text may change on the way to the provider."""
+    request = TranslationRequest(
+        text=text,
+        source_lang="en",
+        target_lang="fi",
+        context_type="button",
+        domain="desktop_ui",
+        formality="formal",
+        honorific=True,
+        glossary={"id": "glossary-1"},
+        glossary_id="glossary-1",
+        style="menu",
+        style_id="style-1",
+        placeholder_pattern=r"\{[^{}]*\}",
+        key="settings.save",
+        screen="settings",
+        component="save_button",
+        source_id="shl://settings/save_button",
+        metadata={"origin": "test"},
+    )
+    received: list[TranslationRequest] = []
+
+    def translator(sent: TranslationRequest) -> str:
+        received.append(sent)
+        return sent.text
+
+    TranslationProcessor(translator).process(request)
+
+    assert [replace(sent, text=text) for sent in received] == [request]
 
 
 def test_missing_placeholder_is_detected() -> None:

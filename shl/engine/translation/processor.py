@@ -25,7 +25,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Pattern
 
 from .html import (
@@ -435,22 +435,9 @@ class TranslationProcessor:
 
         All request metadata is preserved.
         """
-        return TranslationRequest(
+        return replace(
+            request,
             text=text,
-            source_lang=request.source_lang,
-            target_lang=request.target_lang,
-            context_type=request.context_type,
-            domain=request.domain,
-            formality=request.formality,
-            honorific=request.honorific,
-            glossary=request.glossary,
-            glossary_id=request.glossary_id,
-            html_format=request.html_format,
-            placeholder_pattern=request.placeholder_pattern,
-            key=request.key,
-            screen=request.screen,
-            component=request.component,
-            source_id=request.source_id,
             metadata=dict(request.metadata),
         )
 

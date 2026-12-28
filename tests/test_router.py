@@ -2,6 +2,8 @@
 Tests for SHL Router HTML policy handling.
 """
 
+import pytest
+
 from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation import router
 from shl.engine.translation.exceptions import LanguageNotSupportedError
@@ -269,3 +271,53 @@ def test_translate_with_processor_protects_placeholders_by_default() -> None:
     assert len(received) == 2
     assert "{}" not in received[0]
     assert received[1] == "Saved: {}"
+
+
+@pytest.mark.parametrize("html_policy", [True, False, None])
+def test_style_id_reaches_the_deepl_api(monkeypatch, html_policy) -> None:
+    """A style set on the request is part of the DeepL payload."""
+    payloads: list[dict] = []
+
+    def fake_call(self, payload, request):
+        payloads.append(payload)
+        return "Tallenna"
+
+    monkeypatch.setattr(router.DeepLAdapter, "_call_api", fake_call)
+    monkeypatch.setattr(
+        router, "get_provider_html_policy", lambda provider: html_policy
+    )
+    monkeypatch.setattr(
+        router._deepl_registry, "is_pair_supported", lambda *pair: True
+    )
+    monkeypatch.setattr(
+        router, "get_provider_priority", lambda **kwargs: ["deepl"]
+    )
+    monkeypatch.setattr(
+        router.language_parser,
+        "_provider_cache",
+        {"providers": {"deepl": ["en", "fi"]}},
+    )
+    monkeypatch.setattr(
+        router._memory_manager, "search_translation", lambda **kwargs: None
+    )
+    monkeypatch.setattr(
+        router._memory_manager, "store_translation", lambda **kwargs: None
+    )
+
+    result = router.translate_text_with_metadata(
+        "Save",
+        target_lang="fi",
+        source_lang="en",
+        use_cache=False,
+        deepl_key="test-key",
+        max_retries=1,
+        request=TranslationRequest(
+            text="Save",
+            source_lang="en",
+            target_lang="fi",
+            style_id="style-1",
+        ),
+    )
+
+    assert result.source == "deepl"
+    assert [payload.get("style_id") for payload in payloads] == ["style-1"]

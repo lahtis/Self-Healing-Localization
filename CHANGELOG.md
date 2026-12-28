@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Looking up a language by its ISO 639-3 code no longer scans the whole GLFM
   database.
 
+### Fixed
+
+- `style` and `style_id` always reach the translation provider. They were
+  dropped unless the policy allowed HTML for the provider, and DeepL style rules
+  then had no effect.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added
