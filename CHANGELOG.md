@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Norwegian "View" in the Policy Editor is "Vis" instead of the Swedish
+  "Visa".
 - A translation from the translation memory is used only if its placeholders
   match the source text. Otherwise the text is translated again.
 - Texts with several lines are read correctly from the translation memory. Only
