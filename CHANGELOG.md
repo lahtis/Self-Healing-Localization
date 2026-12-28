@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
+  that has Norwegian. DeepL and LibreTranslate Community refused `no` and `nor`,
+  and Yandex refused `nb`.
+- Microsoft, Google and Yandex get their own language codes instead of ISO 639-3
+  codes such as `fin`.
 - The Local provider works: the language codes come from the running service.
   Before, it got no codes and every translation failed.
 - LibreTranslate can be used on the same computer. Its address was refused.

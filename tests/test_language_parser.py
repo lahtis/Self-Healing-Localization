@@ -89,3 +89,24 @@ def test_norwegian_resolves_to_provider_language_name(parser, provider_codes):
 
     assert result in provider_codes
     assert provider_codes[result] == "Norwegian"
+
+
+@pytest.mark.parametrize("language", ["no", "nor", "nb", "nob", "no-NO"])
+@pytest.mark.parametrize("code", ["no", "nb"])
+def test_norwegian_matches_the_only_code_of_a_provider(parser, language, code):
+    assert parser.match_code(language, ["da", "en", code, "sv"]) == code
+
+
+def test_provider_with_both_norwegian_codes_keeps_them_apart(parser):
+    codes = ["nb", "nn", "no"]
+
+    assert parser.match_code("nor", codes) == "no"
+    assert parser.match_code("nob", codes) == "nb"
+
+
+def test_nynorsk_is_not_replaced_with_bokmal(parser):
+    assert parser.match_code("nno", ["nb", "no"]) is None
+
+
+def test_norwegian_is_not_replaced_with_a_related_language(parser):
+    assert parser.match_code("nor", ["da", "sv"]) is None

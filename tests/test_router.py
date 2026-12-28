@@ -511,3 +511,64 @@ def test_memory_search_gets_the_placeholder_syntax(monkeypatch) -> None:
 
     assert result.source == "translation_memory"
     assert received[0]["placeholder_pattern"] == r"%[A-Z]+%"
+
+
+@pytest.mark.parametrize(
+    "service, adapter, language, code",
+    [
+        ("deepl", "DeepLAdapter", "nor", "nb"),
+        (
+            "libretranslate_community",
+            "LibreTranslateCommunityAdapter",
+            "no",
+            "nb",
+        ),
+        ("microsoft_translator", "MicrosoftTranslatorAdapter", "nor", "nb"),
+        ("google", "GoogleV2Adapter", "nb", "no"),
+        ("yandex", "YandexAdapter", "nb", "no"),
+        ("yandex", "YandexAdapter", "fin", "fi"),
+        ("google", "GoogleV2Adapter", "zh-Hant", "zh-Hant"),
+    ],
+)
+def test_provider_gets_its_own_language_code(
+    monkeypatch, service, adapter, language, code
+) -> None:
+    sent: list[TranslationRequest] = []
+
+    class FakeAdapter:
+        def __init__(self, **kwargs):
+            pass
+
+        def translate(self, request):
+            sent.append(request)
+            return "Translated"
+
+    monkeypatch.setattr(router, adapter, FakeAdapter)
+    monkeypatch.setattr(
+        router, "get_provider_priority", lambda **kwargs: [service]
+    )
+    monkeypatch.setattr(
+        router._deepl_registry, "is_pair_supported", lambda *pair: True
+    )
+    monkeypatch.setattr(
+        router.language_parser,
+        "_provider_cache",
+        {"providers": {service: ["en", "fi", "nb", "sv"]}},
+    )
+    monkeypatch.setattr(
+        router._memory_manager, "search_translation", lambda **kwargs: None
+    )
+    monkeypatch.setattr(
+        router._memory_manager, "store_translation", lambda **kwargs: None
+    )
+    monkeypatch.setattr(router, "detect_language", lambda *a, **k: [])
+
+    router.translate_text_with_metadata(
+        "Save",
+        target_lang=language,
+        source_lang="eng",
+        use_cache=False,
+        max_retries=1,
+    )
+
+    assert (sent[0].source_lang, sent[0].target_lang) == ("en", code)

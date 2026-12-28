@@ -8,7 +8,7 @@ License: MIT
 import time
 import logging
 from dataclasses import replace
-from typing import Optional, List, Dict, Any, Callable
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .provider_cache import load_cache
 from .cache import TranslationCache
@@ -39,13 +39,19 @@ from .providers.deepl import DeepLAdapter
 from .providers.deepl_registry import DeepLRegistry
 
 from .providers.googlev2 import GoogleV2Adapter
-from .providers.google_registry import GoogleRegistry
+from .providers.google_registry import (
+    STANDARD_ISO_CODES as GOOGLE_LANGUAGE_CODES,
+    GoogleRegistry,
+)
 
 from .providers.papago import PapagoAdapter
 from .providers.papago_registry import PapagoRegistry
 
 from .providers.yandex import YandexAdapter
-from .providers.yandex_registry import YandexRegistry
+from .providers.yandex_registry import (
+    YANDEX_SUPPORTED_LANGUAGES,
+    YandexRegistry,
+)
 
 from .providers.local_translator import LocalTranslatorAdapter
 from .providers.local_translator_registry import LocalRegistry
@@ -53,7 +59,7 @@ from .providers.local_translator_registry import LocalRegistry
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
 from shl.utils.env_loader import get_env_value
-from shl.language_parser import LanguageParser
+from shl.language_parser import NORWEGIAN_CODES, LanguageParser
 from shl.engine.language_detection.detection_router import detect_language
 
 
@@ -217,9 +223,37 @@ def _require_provider_codes(
     return codes[0], codes[1]
 
 
-# ISO 639-3 languages that LibreTranslate has under another language's
-# code: its "Norwegian" is "nb".
-_LOCAL_CODE_ALIASES = {"nor": "nb"}
+def _with_native_codes(
+    request: TranslationRequest,
+    codes: Iterable[str],
+) -> TranslationRequest:
+    """
+    Return the request with the language codes that a provider uses.
+
+    A code that the provider knows, or that has no match, is kept. So is
+    a variant such as "zh-Hant", because a match could lose the script or
+    the region. Norwegian has no such variants.
+    """
+    native = sorted(codes)
+    known = {code.lower() for code in native}
+
+    def convert(language: str) -> str:
+        if not language or language.lower() in known:
+            return language
+
+        if (
+            "-" in language
+            and language_parser.normalize(language) not in NORWEGIAN_CODES
+        ):
+            return language
+
+        return language_parser.match_code(language, native) or language
+
+    return replace(
+        request,
+        source_lang=convert(request.source_lang),
+        target_lang=convert(request.target_lang),
+    )
 
 
 def _local_language_code(
@@ -232,13 +266,7 @@ def _local_language_code(
     if not local_codes:
         return language_parser.get_iso639_1(language)
 
-    code = language_parser.match_code(language, local_codes)
-
-    if code is None:
-        alias = _LOCAL_CODE_ALIASES.get(language_parser.normalize(language))
-        code = alias if alias in local_codes else None
-
-    return code
+    return language_parser.match_code(language, local_codes)
 
 
 def _translate_with_processor(
@@ -804,7 +832,12 @@ def translate_text_with_metadata(
                         api_key=ms_key,
                     )
                     translated = _translate_with_processor(
-                        request,
+                        _with_native_codes(
+                            request,
+                            language_parser.load_provider_cache()
+                            .get("providers", {})
+                            .get("microsoft_translator", {}),
+                        ),
                         adapter.translate,
                         get_provider_html_policy(service),
                     )
@@ -873,7 +906,10 @@ def translate_text_with_metadata(
                         else GoogleV2Adapter()
                     )
                     translated = _translate_with_processor(
-                        request,
+                        _with_native_codes(
+                            request,
+                            GOOGLE_LANGUAGE_CODES,
+                        ),
                         adapter.translate,
                         get_provider_html_policy(service),
                     )
@@ -921,7 +957,10 @@ def translate_text_with_metadata(
                         else YandexAdapter()
                     )
                     translated = _translate_with_processor(
-                        request,
+                        _with_native_codes(
+                            request,
+                            YANDEX_SUPPORTED_LANGUAGES,
+                        ),
                         adapter.translate,
                         get_provider_html_policy(service),
                     )

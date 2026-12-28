@@ -55,6 +55,13 @@ from shl.utils.lang_utils import parse_bcp47
 logger = logging.getLogger(__name__)
 
 
+# Norwegian (nor) and Norwegian Bokmål (nob) are the same written language
+# for translation services. A service has only one of the codes "no" and
+# "nb", so this is the code to use when the language's own is missing.
+# Nynorsk (nno) is a different written language and is not replaced.
+NORWEGIAN_CODES = {"nor": "nb", "nob": "no"}
+
+
 class ParsedLanguage:
     """
     Represents a language resolved through GLFM.
@@ -653,6 +660,18 @@ class LanguageParser:
                     and provider_name.casefold().strip() == glfm_name
                 ):
                     return str(code)
+
+        # --------------------------------------------------------------
+        # 8. Match Norwegian, which providers call either "no" or "nb"
+        # --------------------------------------------------------------
+
+        norwegian = NORWEGIAN_CODES.get(language.iso639_3)
+
+        if norwegian is not None:
+            exact = self._find_case_insensitive(norwegian, codes)
+
+            if exact is not None:
+                return exact
 
         logger.debug(
             "No provider language match for '%s' (%s).",
