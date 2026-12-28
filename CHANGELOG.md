@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   as `zho.json` stay as the default script. Another script than the default one
   is given in the language code: `zh-Hant` or `zh-Hant-TW`. Without it the GLFM
   default is used, in every region of the language.
+- The guide and the comments tell the right place of the settings files,
+  `~/.config/shl`, and that providers are enabled in `shl-policy-config.json`.
 - A language is searched for in the GLFM database once, not for every UI text.
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
   that has Norwegian. GLFM tells that they are the same written language. DeepL

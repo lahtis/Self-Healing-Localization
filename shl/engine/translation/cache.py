@@ -28,8 +28,9 @@ class TranslationCache:
     Args:
         ttl: Time-to-live in seconds (default 3600 = 1h).
         max_size: Maximum number of entries before eviction (default 10000).
-        persist: Save cache to disk for warm starts (default False).
-        persist_path: Path for persistence file. Default: <CWD>/.shl_cache.json
+        persist: Save cache to disk for warm starts (default True).
+        persist_path: Path for persistence file.
+            Default: ~/.cache/shl/shl_cache.json
     """
 
     def __init__(

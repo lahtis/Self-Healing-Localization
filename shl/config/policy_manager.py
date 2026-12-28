@@ -3,8 +3,8 @@ File: shl/config/policy_manager.py
 Author: Tuomas Lähteenmäki
 Version: 0.3.0
 License: MIT
-Description: SHL policy manager. Loads policy configuration from the
-project root (current working directory) and exposes typed accessors
+Description: SHL policy manager. Loads policy configuration from
+~/.config/shl and exposes typed accessors
 for providers, timeouts, retries, and memory backends.
 """
 
@@ -24,7 +24,6 @@ from shl.config.provider_capabilities import (
 
 __all__ = ["ConfigManager"]
 
-# DEFAULT_POLICY_PATH = Path.cwd() / "shl-policy-config.json"
 DEFAULT_POLICY_PATH = Path.home() / ".config" / "shl" / "shl-policy-config.json"
 
 logger = logging.getLogger(__name__)
@@ -33,8 +32,8 @@ logger = logging.getLogger(__name__)
 class ConfigManager:
     """SHL policy configuration manager.
 
-    Dependency-free and thread-safe. Loads the policy JSON from the
-    project root (current working directory by default), watches it
+    Dependency-free and thread-safe. Loads the policy JSON from
+    ~/.config/shl by default, watches it
     for changes, and exposes typed getters for providers, timeouts,
     retries, and memory backends.
     """

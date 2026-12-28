@@ -78,11 +78,11 @@ base_lang = eng
 m_translation_enabled = true
 
     The library generates shl-config.json and shl-policy-config.json
-    automatically in the project root.
+    automatically in ~/.config/shl.
 
-config.json (provider policy)
+shl-policy-config.json (provider policy)
 
-For fine-grained control over providers, use shl-config.json:
+For fine-grained control over providers, use shl-policy-config.json:
 json
 
 {
@@ -366,7 +366,7 @@ Troubleshooting
 
     Check that m_translation_enabled is True.
 
-    Check that a provider is enabled in shl-config.json.
+    Check that a provider is enabled in shl-policy-config.json.
 
     Check error.log for provider errors.
 
@@ -514,7 +514,7 @@ base_lang = eng
 m_translation_enabled = true
 ```
 
-> The library generates `shl-config.json` and `shl-policy-config.json` automatically in the project root.
+> The library generates `shl-config.json` and `shl-policy-config.json` automatically in `~/.config/shl`.
 
 ## Quick Start
 

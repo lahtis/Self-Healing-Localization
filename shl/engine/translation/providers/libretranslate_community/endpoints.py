@@ -7,7 +7,7 @@ Description:
     Loads the LibreTranslate Community endpoint list.
 
     Lookup order:
-      1. <current working directory>/libretranslate_endpoints.json
+      1. ~/.config/shl/libretranslate_endpoints.json
       2. Built-in defaults below
 
     If the user file does not exist, it is created with the built-in
@@ -28,8 +28,7 @@ Description:
     All URLs must be HTTPS and resolve to public IPs so they pass
     validation in shl/utils/safe_http.py.
 
-    The user file path is resolved at call time, not at import time,
-    so changing the working directory after import is honoured.
+    The user file path is resolved at call time, not at import time.
 
     This module performs no HTTP calls. It only reads and writes a
     local file.
@@ -43,8 +42,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
-# Name of the user override file, looked up in the current working
-# directory at call time.
+# Name of the user override file in ~/.config/shl.
 _USER_ENDPOINTS_FILENAME = "libretranslate_endpoints.json"
 
 
@@ -64,7 +62,7 @@ _DEFAULT_ENDPOINTS: list[str] = [
 def _user_endpoints_path() -> Path:
     """Return the path to the user override file.
 
-    Resolved on each call so a change of working directory after
+    Resolved on each call, so a change of the home directory after
     import is honoured.
     """
     return Path.home() / ".config" / "shl" / _USER_ENDPOINTS_FILENAME
@@ -174,7 +172,7 @@ def load_endpoints() -> list[str]:
     """Return the active LibreTranslate Community endpoint list.
 
     Lookup order:
-      1. <current working directory>/libretranslate_endpoints.json
+      1. ~/.config/shl/libretranslate_endpoints.json
       2. Built-in defaults
 
     If the user file does not exist, it is created with the built-in

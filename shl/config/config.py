@@ -3,7 +3,7 @@ file: config/config.py - SHL configuration loader
 Author: Tuomas Lähteenmäki
 Version: 0.4.0
 License: MIT
-Description: Loads SHL configuration from the project root.
+Description: Loads SHL configuration from ~/.config/shl.
 Creates the default configuration automatically if the file does not exist.
 Supports thread-safe hot reload and automatic recovery from corrupted
 configuration files.

@@ -315,7 +315,7 @@ def generate_cache(previous: dict | None = None) -> dict:
     # LibreTranslate Community
     #
     # Endpoint URLs are resolved by load_endpoints(), which honours the
-    # user override file (<cwd>/libretranslate_endpoints.json) and
+    # user override file (~/.config/shl/libretranslate_endpoints.json) and
     # creates it from built-in defaults on first call.
     #
     # Each endpoint is queried separately and its /languages response

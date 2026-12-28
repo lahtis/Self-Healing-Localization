@@ -54,7 +54,7 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
     """LibreTranslate Community translation provider.
 
     Endpoints are resolved by load_endpoints(), which honours the
-    user override file (<cwd>/libretranslate_endpoints.json) and
+    user override file (~/.config/shl/libretranslate_endpoints.json) and
     falls back to library defaults when the file is absent. Endpoints
     are tried in order until one succeeds.
     """
@@ -70,7 +70,7 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
         )
 
         # Load endpoints via the resolver so the user override file
-        # (<cwd>/libretranslate_endpoints.json) is honoured, and the
+        # (~/.config/shl/libretranslate_endpoints.json) is honoured, and the
         # file is created from defaults on first call.
         self.endpoints = load_endpoints()
 
