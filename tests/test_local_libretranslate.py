@@ -105,6 +105,7 @@ def test_no_key_field_is_sent_without_a_key(service):
 
 def test_field_names_of_the_local_service_can_be_changed(monkeypatch):
     settings = {
+        "providers.local.url": "http://localhost:5000",
         "providers.local.request": {"text_field": "text", "api_key_field": "key"}
     }
     sent = []
@@ -176,7 +177,9 @@ LIVE_SERVICES = ["libretranslate", "libretranslate_community", "local"]
     "adapter", [LibreTranslateAdapter, LibreTranslateCommunityAdapter]
 )
 def test_html_is_sent_as_html(monkeypatch, adapter, html_format, name):
-    monkeypatch.setattr(libretranslate_community, "load_endpoints", list)
+    url = "http://localhost:5000"
+    monkeypatch.setattr(libretranslate_community, "load_endpoints", lambda: [url])
+    monkeypatch.setattr(libretranslate, "get_base_url", lambda: url)
     request = TranslationRequest(
         text="Hello", source_lang="en", target_lang="fi", html_format=html_format
     )

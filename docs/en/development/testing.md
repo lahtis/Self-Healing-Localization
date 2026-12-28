@@ -30,7 +30,7 @@ production use.**
 | MyMemory.dev memory | Live, reading | Search. Writing was not part of this check |
 | DetectLanguage | Live | 14 languages |
 | LibreTranslate | Live on a local server | The same texts. A remote server that requires a key was not tried |
-| LibreTranslate Community | Live on a local server | The same texts. The two public default servers do not work: one requires a key, the other redirects the request |
+| LibreTranslate Community | Live on a local server | The same texts. Of the public servers, libretranslate.com requires a key and libretranslate.de redirects the request |
 | Google v2 | **Mocked / parity-only** | No key was available |
 | Google v3 | **Mocked / parity-only** | Not used by the router |
 | Microsoft | **Mocked / parity-only** | No key was available |

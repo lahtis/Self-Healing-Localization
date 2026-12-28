@@ -323,7 +323,7 @@ needs them.
 | DeepL | ❌ | ✅ | Best quality, paid |
 | Local | ✅ | optional | LibreTranslate on your own computer |
 | LibreTranslate | ✅ | optional | Tested on a local server. libretranslate.com requires a key |
-| LibreTranslate Community | ✅ | optional | Tested on a local server. Give your own servers in `~/.config/shl/libretranslate_endpoints.json`: the default public servers do not work without a key |
+| LibreTranslate Community | ✅ | optional | Tested on a local server. Give the servers in `~/.config/shl/libretranslate_endpoints.json`. The file is empty at first |
 | DetectLanguage | ✅ | ✅ | Language detection only |
 
 [Testing](../development/testing.md) tells what was checked with each provider.

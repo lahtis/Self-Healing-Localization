@@ -56,7 +56,7 @@ def test_libretranslate_languages_come_from_the_configured_address(
 
     monkeypatch.setattr(libretranslate, "safe_local_urlopen", local)
     monkeypatch.setattr(
-        provider_cache,
+        libretranslate,
         "get_config_value",
         lambda key, default=None: "http://localhost:5000/",
     )

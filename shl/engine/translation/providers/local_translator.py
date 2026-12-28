@@ -87,10 +87,15 @@ class LocalTranslatorAdapter(TranslationProvider):
         # A local service does not need a key.
         self.api_key = (self.api_key or "").strip()
 
-        self.base_url = get_config_value(
-            "providers.local.url",
-            "http://localhost:5000",
-        ).rstrip("/")
+        base_url = get_config_value("providers.local.url", None)
+
+        if not base_url:
+            raise ValueError(
+                "Local needs providers.local.url in "
+                "~/.config/shl/shl-config.json"
+            )
+
+        self.base_url = str(base_url).rstrip("/")
 
         self.registry = registry or LocalRegistry.shared()
 

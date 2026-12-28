@@ -24,6 +24,9 @@ CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
 CONFIG_PATH = CONFIG_DIR / "shl-config.json"
 BACKUP_PATH = CONFIG_PATH.with_suffix(".json.bak")
+DEFAULT_CONFIG_PATH = (
+    Path(__file__).resolve().parents[1] / "data" / "default_config.json"
+)
 
 _config_cache: dict[str, Any] = {}
 _config_lock = threading.RLock()
@@ -35,48 +38,12 @@ _watcher: threading.Thread | None = None
 _stop_event = threading.Event()
 
 
-def _create_default_config() -> dict:
-    """Create the default SHL configuration."""
-    return {
-        "ttl": {
-            "local": 86400,
-            "mymemory": 86400,
-            "libretranslate": 86400,
-            "deepl": 86400,
-            "google": 86400,
-            "microsoft_translator": 86400,
-            "papago": 86400,
-            "yandex": 86400
-        },
-        "cache": {
-            "cache_persist": True,
-            "cache_persist_path": "~/.cache/shl/shl_cache.json",
-            "ttl": 3600,
-            "max_size": 10000
-        },
-        "reload": {
-            "enabled": True,
-            "check_interval": 1.0
-        },
-        "providers": {
-            "local": {
-                "url": "http://localhost:5000",
-                "request": {
-                    "text_field": "q",
-                    "source_field": "source",
-                    "target_field": "target",
-                    "format_field": "format",
-                    "format_value": "text"
-                }
-            },
-            "libretranslate": {
-                "url": "http://localhost:5000"
-            },
-            "yandex": {
-                "folder_id": None
-            }
-        }
-    }
+def _create_default_config() -> dict[str, Any]:
+    """Read the settings of a new installation from the package data."""
+    config: dict[str, Any] = json.loads(
+        DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
+    )
+    return config
 
 
 def _write_config(config: dict[str, Any]) -> bool:

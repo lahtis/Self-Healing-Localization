@@ -42,8 +42,18 @@ GOOGLE_API_KEY=your-api-key
 
 The address of a LibreTranslate service is set in `shl-config.json`, not in an
 environment variable: `providers.local.url` for the Local provider and
-`providers.libretranslate.url` for LibreTranslate. Both default to
+`providers.libretranslate.url` for LibreTranslate. In a new installation both are
 `http://localhost:5000`. A service on your own computer needs no API key.
+
+The servers of LibreTranslate Community are in
+`~/.config/shl/libretranslate_endpoints.json`. SHL has no servers of its own, so
+the list is empty until you add one:
+
+```json
+{
+    "endpoints": ["https://libretranslate.example"]
+}
+```
 
 Only API keys are fetched from environment variables:
 - Language settings (language, base_lang) are read exclusively from config.conf

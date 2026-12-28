@@ -51,7 +51,6 @@ logger = logging.getLogger(__name__)
 
 LIBRETRANSLATE_TIMEOUT = 15
 LIBRETRANSLATE_LANGUAGES_TIMEOUT = 10
-LIBRETRANSLATE_DEFAULT_URL = "https://libretranslate.com"
 LIBRETRANSLATE_DEFAULT_API_KEY = ""
 
 
@@ -61,6 +60,19 @@ def urlopen(request: Request, timeout: float):
         return safe_local_urlopen(request, timeout=timeout)
 
     return safe_urlopen(request, timeout=timeout)
+
+
+def get_base_url() -> str:
+    """Return the address of the service from shl-config.json."""
+    url = get_config_value("providers.libretranslate.url")
+
+    if not url:
+        raise ValueError(
+            "LibreTranslate needs providers.libretranslate.url in "
+            "~/.config/shl/shl-config.json"
+        )
+
+    return str(url).rstrip("/")
 
 
 def _raise_normalized_error(error) -> NoReturn:
@@ -124,13 +136,7 @@ def get_supported_languages(
         Adapter-specific exceptions on any failure.
     """
 
-    resolved_base_url = (
-        base_url
-        or get_config_value(
-            "providers.libretranslate.url",
-            LIBRETRANSLATE_DEFAULT_URL,
-        )
-    ).rstrip("/")
+    resolved_base_url = (base_url or get_base_url()).rstrip("/")
 
     resolved_api_key = (
         api_key
@@ -244,13 +250,7 @@ class LibreTranslateAdapter(TranslationProvider):
         api_key: str | None = None,
         cache_ttl: float = 86400.0,
     ):
-        self.base_url = (
-            base_url
-            or get_config_value(
-                "providers.libretranslate.url",
-                LIBRETRANSLATE_DEFAULT_URL,
-            )
-        ).rstrip("/")
+        self.base_url = (base_url or get_base_url()).rstrip("/")
 
         self.api_key = (
             api_key

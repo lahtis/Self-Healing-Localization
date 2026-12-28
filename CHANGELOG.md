@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The addresses of LibreTranslate are only in `~/.config/shl`, not in the code. If
+  an address is missing, the provider is skipped and the log names the setting.
+  LibreTranslate no longer falls back to `libretranslate.com`, and a new
+  `libretranslate_endpoints.json` has no servers. Existing files are not changed.
+- The settings of a new installation are in `shl/data/default_config.json`.
 - The README and the guides tell that every provider and machine translation are
   off in a new installation, and which providers have been tested.
 - `pytest` calls real services only with `--live`, and changes a MyMemory.dev

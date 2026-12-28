@@ -50,9 +50,7 @@ LIBRETRANSLATE_COMMUNITY_TIMEOUT = 15
 class LibreTranslateCommunityAdapter(TranslationProvider):
     """LibreTranslate Community translation provider.
 
-    Endpoints are resolved by load_endpoints(), which honours the
-    user override file (~/.config/shl/libretranslate_endpoints.json) and
-    falls back to library defaults when the file is absent. Endpoints
+    The endpoints are in ~/.config/shl/libretranslate_endpoints.json. They
     are tried in order until one succeeds.
     """
 
@@ -66,10 +64,13 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
             or ""
         )
 
-        # Load endpoints via the resolver so the user override file
-        # (~/.config/shl/libretranslate_endpoints.json) is honoured, and the
-        # file is created from defaults on first call.
         self.endpoints = load_endpoints()
+
+        if not self.endpoints:
+            raise ValueError(
+                "LibreTranslate Community needs endpoints in "
+                "~/.config/shl/libretranslate_endpoints.json"
+            )
 
         self.registry = LibreTranslateCommunityRegistry()
 
@@ -98,11 +99,6 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
 
     def translate(self, request: TranslationRequest) -> str:
         """Translate text using LibreTranslate Community endpoints."""
-
-        if not self.endpoints:
-            raise ServiceUnavailableError(
-                "LibreTranslate Community: no endpoints configured"
-            )
 
         if not self.registry.is_pair_supported(
             request.source_lang,

@@ -42,7 +42,7 @@ from shl.utils.safe_http_common import (
     read_limited_response,
 )
 
-from .providers.libretranslate import LIBRETRANSLATE_DEFAULT_URL, urlopen
+from .providers.libretranslate import get_base_url, urlopen
 from .providers.libretranslate_community.endpoints import (
     load_endpoints,
 )
@@ -314,8 +314,7 @@ def generate_cache(previous: dict | None = None) -> dict:
     # LibreTranslate Community
     #
     # Endpoint URLs are resolved by load_endpoints(), which honours the
-    # user override file (~/.config/shl/libretranslate_endpoints.json) and
-    # creates it from built-in defaults on first call.
+    # user file (~/.config/shl/libretranslate_endpoints.json).
     #
     # Each endpoint is queried separately and its /languages response
     # is merged into one provider-specific language mapping.
@@ -592,11 +591,13 @@ def fetch_microsoft_translator() -> dict:
 def fetch_libretranslate() -> dict:
     """Fetch supported languages from LibreTranslate."""
 
-    base_url = get_config_value(
-        "providers.libretranslate.url",
-        LIBRETRANSLATE_DEFAULT_URL,
-    )
-    languages = fetch_json(f"{base_url.rstrip('/')}/languages")
+    try:
+        base_url = get_base_url()
+    except ValueError as error:
+        logger.debug("No LibreTranslate languages: %s", error)
+        return {}
+
+    languages = fetch_json(f"{base_url}/languages")
 
     if not isinstance(languages, list):
         return {}

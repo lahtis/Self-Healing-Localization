@@ -40,17 +40,6 @@ MIRROR_STATUS_UNAVAILABLE = "unavailable"
 MIRROR_STATUS_DEGRADED = "degraded"
 
 
-# Default mirror list
-DEFAULT_MIRRORS = [
-    {
-        "url": "https://libretranslate.com",
-        "weight": 5,
-        "api_key_env": "LIBRETRANSLATE_API_KEY",
-    },
-    {"url": "https://libretranslate.de", "weight": 4},
-]
-
-
 class LibreTranslateMirror:
     """A single LibreTranslate mirror instance."""
 
@@ -239,10 +228,6 @@ class LibreTranslateMirrorManager:
                 if clean_url and clean_url not in found_urls:
                     found_urls.add(clean_url)
                     mirrors.append({"url": clean_url})
-
-        # 3. Fallback to hardcoded defaults if nothing custom was found.
-        if not mirrors:
-            mirrors = DEFAULT_MIRRORS
 
         return mirrors
 
