@@ -48,9 +48,8 @@ pip install self-healing-localization
 
 ### Environment variables (.env)
 
-SHL works without API keys — it falls back to a local provider if
-available. For the best results, create a .env file in your project
-root with at least one provider:
+Put the API keys in `~/.config/shl/.env`. If that file does not exist, SHL reads
+the `.env` file in your project root:
 
 ```ini
 # Free tier — good for small projects
@@ -67,9 +66,13 @@ MYMEMORY_EMAIL=your@email.com
 # DETECTLANGUAGE_API_KEY=your-api-key
 ```
 
-If you don't have any API keys, SHL will still work — but translations
-may be limited to the local provider.
-<!-- TARKISTA: Onko Local-provider oletuksena käytössä ilman .env:iä? Jos ei, kerro se tässä. -->
+A key is not enough on its own: **every provider is disabled in a new
+installation**, also Local. Enable the ones you want in
+`shl-policy-config.json`, see below. Without an enabled provider SHL works, but
+missing texts are not translated.
+
+Local and LibreTranslate need no API key when the service runs on your own
+computer.
 
 ### config.conf
 
@@ -318,10 +321,12 @@ needs them.
 | --- | --- | --- | --- |
 | MyMemory | ✅ | email | Rate-limited, good for small projects |
 | DeepL | ❌ | ✅ | Best quality, paid |
-| LibreTranslate | ✅ | optional | Self-hosted or community |
-| LibreTranslate Community | ✅ | optional | Public instance |
+| Local | ✅ | optional | LibreTranslate on your own computer |
+| LibreTranslate | ✅ | optional | Tested on a local server. libretranslate.com requires a key |
+| LibreTranslate Community | ✅ | optional | Tested on a local server. Give your own servers in `~/.config/shl/libretranslate_endpoints.json`: the default public servers do not work without a key |
+| DetectLanguage | ✅ | ✅ | Language detection only |
 
-<!-- TARKISTA: Onko Local testattu? Configissa se on enabled. Lisää se taulukkoon, jos se on tuotantokäytössä. -->
+[Testing](../development/testing.md) tells what was checked with each provider.
 
 ### Implemented, not yet fully tested
 
@@ -331,7 +336,6 @@ needs them.
 | Microsoft Translator | Requires API key |
 | Papago | Korean-focused, requires Naver keys |
 | Yandex | Russian-focused, requires API key |
-| DetectLanguage | Language detection only |
 
 > Developer note: SHL is a zero-budget project. Providers are
 > implemented first, tested as resources allow. If you can test a
@@ -444,12 +448,14 @@ The following translation providers have been tested and are currently operation
 
 * MyMemory (translated.net)
 * DeepL
-* LibreTranslate
-* LibreTranslate Community
+* Local (LibreTranslate on your own computer)
+* LibreTranslate (on a local server)
+* LibreTranslate Community (on a local server)
+* DetectLanguage (language detection)
 
 The other supported providers are implemented but have not yet been fully tested.
 
-> **Developer note:** SHL is a zero-budget project. Provider support is implemented first, while full provider testing is performed as resources allow. MyMemory, DeepL, LibreTranslate, and LibreTranslate Community have currently been tested successfully. Some providers may require a temporary paid subscription or other access in order to complete testing.
+> **Developer note:** SHL is a zero-budget project. Provider support is implemented first, while full provider testing is performed as resources allow. Some providers may require a temporary paid subscription or other access in order to complete testing.
 
 ### Memory Providers Status
 The following memory providers have been tested and are currently operational (as of v0.2.17):
@@ -490,7 +496,7 @@ pip install -i https://test.pypi.org/simple/ self-healing-localization==0.3.0
 ```
 
 ## Environment Variables (.env)
-Create a `.env` file in your project root (optional):
+Create `~/.config/shl/.env` (optional):
 ```ini
 MYMEMORY_EMAIL=your@email.com
 LIBRETRANSLATE_API_KEY=your-api-key
@@ -505,7 +511,7 @@ YANDEX_API_KEY=your-api-key
 DETECTLANGUAGE_API_KEY=your-api-key
 ```
 
-> Environment variables are optional, but required for providers that use API keys. If a provider has no API key, SHL will still work offline and fall back to local translation or self‑healing behavior.
+> Environment variables are optional, but required for providers that use API keys. A provider must also be enabled in `~/.config/shl/shl-policy-config.json`. Without an enabled provider SHL works offline, but missing texts are not translated.
 
 ## Configuration via config.conf
 Create a `config.conf` in your project root:
