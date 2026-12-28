@@ -9,6 +9,7 @@ from shl.engine.translation.memory.memory_manager import MemoryManager
 from shl.engine.translation.memory.private_mymemory import (
     MyMemoryHTTPError,
     MyMemoryNotFoundError,
+    MyMemoryValidationError,
     PrivateMyMemoryBackend,
 )
 from shl.utils.safe_http_common import SafeHTTPError
@@ -147,3 +148,61 @@ def test_missing_memory_raises_not_found(monkeypatch):
 
     with pytest.raises(MyMemoryNotFoundError):
         PrivateMyMemoryBackend(api_key="test-key").delete_memory("gone")
+
+
+@pytest.fixture
+def space_backend(monkeypatch):
+    """Backend whose listing answer can be set with .listing."""
+    backend = PrivateMyMemoryBackend(api_key="test-key", space_uuid="space-1")
+    backend.listing = {"items": [], "total": 0}
+    backend.sent = []
+
+    def fake_request(method, endpoint, **kwargs):
+        backend.sent.append((method, endpoint))
+        return backend.listing if method == "GET" else {"success": True}
+
+    monkeypatch.setattr(backend, "_request", fake_request)
+    return backend
+
+
+def test_empty_space_is_deleted(space_backend):
+    space_backend.delete_space("space-1")
+
+    assert space_backend.sent == [
+        ("GET", "/memories?spaceId=space-1&limit=1"),
+        ("DELETE", "/spaces/space-1"),
+    ]
+    assert space_backend.space_uuid is None
+
+
+def test_deleting_another_space_keeps_the_current_one(space_backend):
+    space_backend.delete_space("space-2")
+
+    assert space_backend.space_uuid == "space-1"
+
+
+@pytest.mark.parametrize(
+    "listing",
+    [
+        {"items": [{}], "total": 5},
+        {"items": [{}], "total": 0},
+        {"items": []},
+        {},
+    ],
+)
+def test_space_is_kept_unless_it_is_known_to_be_empty(space_backend, listing):
+    space_backend.listing = listing
+
+    with pytest.raises(MyMemoryValidationError):
+        space_backend.delete_space("space-1")
+
+    assert [method for method, _ in space_backend.sent] == ["GET"]
+    assert space_backend.space_uuid == "space-1"
+
+
+@pytest.mark.parametrize("uuid", ["", " ", "..", None])
+def test_space_uuid_is_required(space_backend, uuid):
+    with pytest.raises(ValueError):
+        space_backend.delete_space(uuid)
+
+    assert space_backend.sent == []

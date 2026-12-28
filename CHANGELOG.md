@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `MemoryManager.delete_translation()` deletes the stored translations of a text
   from MyMemory.dev, and `PrivateMyMemoryBackend.delete_memory()` deletes one
   memory by UUID. On a free MyMemory.dev plan a deletion is permanent.
+- `PrivateMyMemoryBackend.delete_space()` deletes an empty MyMemory.dev space. A
+  space that has memories is refused.
 
 ### Changed
 

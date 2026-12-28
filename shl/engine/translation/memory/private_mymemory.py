@@ -7,7 +7,7 @@ Description:
     MyMemory.dev memory backend for SHL.
 
     Provides:
-        - MyMemory.dev space creation and lookup
+        - MyMemory.dev space creation, lookup and deletion
         - Memory storage
         - Memory retrieval and deletion by UUID
         - Semantic memory search
@@ -132,6 +132,41 @@ class PrivateMyMemoryBackend:
         """Return a MyMemory.dev space by UUID."""
         return self._get(f"/spaces/{uuid}")
 
+    def count_memories(self, space_uuid: str) -> int:
+        """Return the number of memories in a MyMemory.dev space."""
+        space = self._quote_uuid(space_uuid)
+        data = self._get(f"/memories?spaceId={space}&limit=1")
+        total = data.get("total")
+
+        if not isinstance(total, int):
+            raise MyMemoryValidationError(
+                "MyMemory.dev did not return the number of memories."
+            )
+
+        return max(total, len(data.get("items") or []))
+
+    def delete_space(self, uuid: str) -> dict[str, Any]:
+        """Permanently delete an empty MyMemory.dev space by UUID.
+
+        A space that has memories is not deleted, because MyMemory.dev
+        does not document what happens to them. Delete the memories
+        first.
+        """
+        space = self._quote_uuid(uuid)
+        count = self.count_memories(uuid)
+
+        if count:
+            raise MyMemoryValidationError(
+                f"The space was not deleted: it has {count} memories."
+            )
+
+        data = self._request("DELETE", f"/spaces/{space}")
+
+        if self.space_uuid == uuid.strip():
+            self.space_uuid = None
+
+        return data
+
     # ------------------------------------------------------------
     # Memories
     # ------------------------------------------------------------
@@ -172,13 +207,9 @@ class PrivateMyMemoryBackend:
         On a free plan this is permanent. On a paid plan the memory is
         moved to the Trash and the response has "trashed": true.
         """
-        if not isinstance(memory_uuid, str) or not memory_uuid.strip(". "):
-            raise ValueError("A memory UUID is required.")
-
-        # Quoted so that an unexpected value cannot reach another endpoint.
         return self._request(
             "DELETE",
-            f"/memories/{quote(memory_uuid.strip(), safe='')}",
+            f"/memories/{self._quote_uuid(memory_uuid)}",
         )
 
     # ------------------------------------------------------------
@@ -371,6 +402,14 @@ class PrivateMyMemoryBackend:
 
         self.space_uuid = uuid
         return uuid
+
+    @staticmethod
+    def _quote_uuid(uuid: str) -> str:
+        """Quote a UUID so that it cannot reach another endpoint."""
+        if not isinstance(uuid, str) or not uuid.strip(". "):
+            raise ValueError("A UUID is required.")
+
+        return quote(uuid.strip(), safe="")
 
     def _get(
         self,
