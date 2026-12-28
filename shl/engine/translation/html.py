@@ -18,6 +18,7 @@ Description:
 """
 
 import re
+from collections import Counter
 from html.parser import HTMLParser
 from typing import Callable, Optional
 
@@ -137,6 +138,24 @@ class HTMLStructureParser(HTMLParser):
         self.structure.append(
             ("unknown_decl", data)
         )
+
+
+def same_html_tags(original: str, translated: str) -> bool:
+    """
+    Return True when both texts have exactly the same HTML tags.
+
+    No tag may be lost, changed, added or duplicated. Their order may
+    differ, because the word order may change in a translation.
+    """
+    counts = []
+
+    for text in (original, translated):
+        parser = HTMLStructureParser()
+        parser.feed(text)
+        parser.close()
+        counts.append(Counter(parser.structure))
+
+    return counts[0] == counts[1]
 
 
 class HTMLTextProcessor:

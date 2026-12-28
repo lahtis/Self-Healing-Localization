@@ -229,3 +229,47 @@ def test_response_size_limit(monkeypatch, length, fits):
     else:
         with pytest.raises(MyMemoryHTTPError):
             backend.search("x", "space-1", limit=100)
+
+
+@pytest.mark.parametrize(
+    "source, translated",
+    [
+        ("<p>Save</p><p>Exit now</p>", "<p>Tallenna</p><p>Poistu"),
+        ("<p>Save</p>", "<p>Tallenna</p"),
+        ("<p>Save</p>", "Tallenna"),
+        ("SHL", '<g id="6">@SHL</g>'),
+        ('<a href="/a">Save</a>', '<a href="/b">Tallenna</a>'),
+    ],
+)
+def test_stored_translation_with_wrong_html_tags_is_skipped(
+    manager, source, translated
+):
+    _store(manager, source, translated)
+
+    assert manager.search_translation(source, "en", "fi") is None
+
+
+@pytest.mark.parametrize(
+    "source, translated",
+    [
+        ("<b>Save</b> the <i>file</i>", "<i>Tiedoston</i> <b>tallennus</b>"),
+        ("Line<br/>break", "Rivin<br/>vaihto"),
+        ("if a < b & c > d", "jos a < b & c > d"),
+    ],
+)
+def test_stored_translation_with_the_same_html_tags_is_used(
+    manager, source, translated
+):
+    _store(manager, source, translated)
+
+    assert manager.search_translation(source, "en", "fi") == translated
+
+
+def test_next_translation_with_intact_html_is_used_instead(manager):
+    _store(manager, "<p>Save</p>", "<p>Tall")
+    _store(manager, "<p>Save</p>", "<p>Tallenna</p>")
+
+    assert (
+        manager.search_translation("<p>Save</p>", "en", "fi")
+        == "<p>Tallenna</p>"
+    )

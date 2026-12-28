@@ -14,6 +14,7 @@ from typing import Any, Dict, Iterator, List, Optional
 from shl.config.policy_manager import ConfigManager
 from shl.language_parser import LanguageParser
 
+from ..html import same_html_tags
 from ..placeholder import same_placeholders
 from .private_mymemory import (
     MyMemoryAlreadyExistsError,
@@ -128,8 +129,8 @@ class MemoryManager:
         MyMemory.dev performs the semantic search. SHL then validates
         the returned memory entries against the canonical language
         pair and stored source text before accepting a translation.
-        A translation whose placeholders differ from the source text is
-        skipped, so that the text is translated again.
+        A translation whose placeholders or HTML tags differ from the
+        source text is skipped, so that the text is translated again.
 
         Returns:
             The stored translation if a suitable memory entry exists.
@@ -157,6 +158,14 @@ class MemoryManager:
                     logger.warning(
                         "Ignoring a stored translation with wrong "
                         "placeholders for %r.",
+                        source_text,
+                    )
+                    continue
+
+                if not same_html_tags(source_text, entry.translated_text):
+                    logger.warning(
+                        "Ignoring a stored translation with wrong "
+                        "HTML tags for %r.",
                         source_text,
                     )
                     continue
