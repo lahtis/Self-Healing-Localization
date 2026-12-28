@@ -116,6 +116,20 @@ engine = LocalizationEngine(base_lang="eng", lang_code="fin")
 title = engine.ui_text("welcome_msg", "Welcome to the App!")
 print(title)  # "Tervetuloa sovellukseen!" (if translation exists)
 
+Filesystem behavior
+
+Creating a `LocalizationEngine` reads SHL configuration and creates the
+configured UI and prompt directories if they do not exist. Its localizers
+create the active language JSON files when needed, and may migrate legacy
+language files. By default, these paths are relative to the process working
+directory.
+
+The localizers register an `atexit` handler to save pending changes when the
+Python process exits. To save earlier, call `save()` or `close()` on
+`engine.ui_localizer` or `engine.template_localizer`. Make sure the configured
+localization paths are writable, or pass explicit paths to `ui_folder` and
+`template_folder`.
+
 How SHL interprets base_lang and lang_code
 
     base_lang — the language your source code is written in.

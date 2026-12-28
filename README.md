@@ -5,7 +5,7 @@
 > No `xgettext`. No `.po` files. No `msgfmt`. No manual work.
 
 [![PyPI](https://img.shields.io/pypi/v/self-healing-localization)](https://pypi.org/project/self-healing-localization/)
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Status: Beta](https://img.shields.io/badge/Status-Beta-yellow)
 [![Downloads](https://static.pepy.tech/badge/self-healing-localization)](https://pepy.tech/project/self-healing-localization)
@@ -159,6 +159,20 @@ That's it. The key "greeting" did not exist in locales/fin.json, so SHL created 
 * Machine translation quality depends on the provider. Review translations before shipping.
 * Some providers require paid subscriptions or API keys.
 * SHL is in beta. APIs may change before 1.0.
+
+## Filesystem behavior
+
+Creating a `LocalizationEngine` has filesystem side effects. It creates the
+configured UI and prompt directories when they do not exist. The UI and prompt
+localizers also create the active language JSON files when needed (and may
+migrate a legacy language file). These paths are relative to the current
+working directory unless you provide another path.
+
+The localizers register an exit handler that saves pending changes when the
+Python process shuts down. To save earlier, call `save()` or `close()` on
+`engine.ui_localizer` or `engine.template_localizer`. If your application
+should not write to its working directory, pass explicit writable paths or
+arrange localization files in a location your application can write to.
 
 ---
 
