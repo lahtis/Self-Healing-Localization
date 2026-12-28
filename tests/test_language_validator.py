@@ -495,6 +495,7 @@ def test_fallback_and_nearest_languages_have_the_script_of_the_tag():
     validator = LanguageValidator()
 
     assert validator.get_fallback("zh-Hant") is None
+    assert validator.get_fallback("zh-TW") is None
     assert validator.get_fallback("sr-Latn") is None
 
     nearest = validator.get_nearest_languages("sr-Latn")

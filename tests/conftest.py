@@ -2,6 +2,7 @@
 Shared pytest fixtures for all SHL tests.
 """
 
+import gzip
 import pytest
 import os
 import json
@@ -19,6 +20,24 @@ logger = logging.getLogger("shl.tests")
 def _isolated_working_directory(tmp_path, monkeypatch):
     """Keep default folders such as locales/ out of the repository."""
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def glfm_data_dir(tmp_path_factory, monkeypatch):
+    """Sample of the CLDR data of GLFM, so that tests need no GLFM."""
+    data_dir = tmp_path_factory.mktemp("glfm")
+    (data_dir / "cldr").mkdir()
+    subtags = {
+        "sr-ME": "sr-Latn-ME",
+        "zh": "zh-Hans-CN",
+        "zh-HK": "zh-Hant-HK",
+        "zh-TW": "zh-Hant-TW",
+    }
+    with gzip.open(data_dir / "cldr" / "likelySubtags.json.gz", "wt") as f:
+        json.dump({"supplemental": {"likelySubtags": subtags}}, f)
+
+    monkeypatch.setenv("GLFM_DATA_DIR", str(data_dir))
+    return data_dir
 
 
 @pytest.fixture

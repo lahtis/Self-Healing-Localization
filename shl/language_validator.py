@@ -30,6 +30,7 @@ from shl.utils.lang_utils import (
 )
 
 from shl.utils.glfm_load_database import load_language_data
+from shl.utils.glfm_scripts import get_region_script
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,10 @@ class LanguageValidator:
 
         # O(1) lookup index ISO 639-1 -> language ID
         self._iso1_index: Dict[str, str] = {}
+
+        # Results of _find_language() in the database they came from
+        self._found: Dict[str, Optional[Dict[str, Any]]] = {}
+        self._found_in: Optional[Dict[str, Any]] = None
 
         # Load GLFM
         self._load_glfm()
@@ -180,6 +185,25 @@ class LanguageValidator:
         return self._max_nearest
 
     def _find_language(self, lang_code: str) -> Optional[Dict[str, Any]]:
+        """
+        Find a language in GLFM, and remember the result.
+
+        The search goes through the whole database, and the same few
+        languages are looked up for every UI text.
+        """
+        if not isinstance(lang_code, str):
+            return None
+
+        if self._found_in is not self.languages:
+            self._found_in = self.languages
+            self._found = {}
+
+        if lang_code not in self._found:
+            self._found[lang_code] = self._search_language(lang_code)
+
+        return self._found[lang_code]
+
+    def _search_language(self, lang_code: str) -> Optional[Dict[str, Any]]:
         """
         Find a language in GLFM by language ID, ISO 639 codes, BCP-47 tag,
         or language name.
@@ -360,8 +384,7 @@ class LanguageValidator:
         """
         Get fallback language from GLFM.
 
-        A fallback in another script than the one in lang_code is not
-        returned.
+        A fallback in another script than lang_code is not returned.
         """
         if not lang_code or not isinstance(lang_code, str):
             return None
@@ -374,12 +397,9 @@ class LanguageValidator:
         if not fallback or fallback == lang_code:
             return None
 
-        _, script, _ = parse_bcp47(lang_code)
-        fallback_info = self._find_language(fallback) or {}
+        script = self.get_script(lang_code)
 
-        if script and script != (
-            fallback_info.get('default_script') or ''
-        ).lower():
+        if script and script != self.get_script(fallback):
             return None
 
         # If fallback is already ISO 639-1, return it directly
@@ -394,6 +414,28 @@ class LanguageValidator:
                 return fb_iso1
 
         return fallback
+
+    def get_script(self, lang_code: str) -> Optional[str]:
+        """
+        Get the script of a language tag, or None when it is unknown.
+
+        The script is in the tag, or GLFM tells it: "zh-TW" is "Hant",
+        and a tag without a region has the default script.
+        """
+        info = self.get_language_info(lang_code)
+        if not info:
+            return None
+
+        _, script, region = parse_bcp47(lang_code)
+        if script:
+            return script.title()
+
+        default_script = info.get('default_script') or None
+        if not region or region.upper() == info.get('default_region'):
+            return default_script
+
+        codes = [info.get('iso639_1'), info.get('iso639_3')]
+        return get_region_script(filter(None, codes), region, default_script)
 
     def get_language_info(self, lang_code: str) -> Optional[Dict[str, Any]]:
         """Get full language information from GLFM."""
@@ -511,8 +553,7 @@ class LanguageValidator:
             return []
 
         group = self._language_group(info)
-        _, tag_script, _ = parse_bcp47(lang_code)
-        script = (tag_script or info.get('default_script') or '').title()
+        script = self.get_script(lang_code) or info.get('default_script')
         languages: List[str] = []
 
         for nearest in (info.get('nearest_languages') or [])[:self._max_nearest]:

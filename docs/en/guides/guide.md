@@ -182,13 +182,13 @@ Region subtag support
 python
 
 # UI texts: another script has its own file, a region does not
-engine = LocalizationEngine(lang_code="zh-Hans")  # → zho.json
-engine = LocalizationEngine(lang_code="zh-Hant")  # → zho-Hant.json
+engine = LocalizationEngine(lang_code="zh-CN")    # → zho.json
+engine = LocalizationEngine(lang_code="zh-TW")    # → zho-Hant.json
 engine = LocalizationEngine(lang_code="pt-BR")    # → por.json
 engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
 
-# Give the script for traditional Chinese: "zh-Hant-TW", not "zh-TW".
-# GLFM does not tell which script a region uses.
+# The script of a region is read from the GLFM data directory
+# (~/.cache/glfm/data). Without GLFM, give the script: "zh-Hant-TW".
 
 Direct translation (smart routing)
 python
@@ -246,8 +246,8 @@ Input	File
 fin, fi, fi-FI	fin.json
 fra, fr, fr-FR	fra.json
 pt-BR, pt-PT	por.json
-zh, zh-CN, zh-TW	zho.json
-zh-Hant, zh-Hant-TW	zho-Hant.json
+zh, zh-CN, zh-SG	zho.json
+zh-Hant, zh-TW, zh-HK	zho-Hant.json
 Which provider should I use?
 Situation	Recommended
 Offline / no API key	Local
@@ -630,13 +630,13 @@ print(engine.ui_text("greeting", "Hello!"))  # "Hej!" (Machine-translated)
 
 ```python
 # UI texts: another script has its own file, a region does not
-engine = LocalizationEngine(lang_code="zh-Hans")  # → zho.json
-engine = LocalizationEngine(lang_code="zh-Hant")  # → zho-Hant.json
+engine = LocalizationEngine(lang_code="zh-CN")    # → zho.json
+engine = LocalizationEngine(lang_code="zh-TW")    # → zho-Hant.json
 engine = LocalizationEngine(lang_code="pt-BR")    # → por.json
 engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
 
-# Give the script for traditional Chinese: "zh-Hant-TW", not "zh-TW".
-# GLFM does not tell which script a region uses.
+# The script of a region is read from the GLFM data directory
+# (~/.cache/glfm/data). Without GLFM, give the script: "zh-Hant-TW".
 ```
 
 ### 7. Direct Translation (Smart Routing)

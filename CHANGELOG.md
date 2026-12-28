@@ -52,9 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   GLFM default has its own UI text file (`zho-Hant.json`, `srp-Latn.json`), and
   MyMemory.dev translations are not used across scripts. A provider that lacks
   the script is skipped instead of being sent the wrong code. Existing files such
-  as `zho.json` stay as the default script. GLFM does not tell the script of
-  other regions, so traditional Chinese needs the script: `zh-Hant-TW`, not
-  `zh-TW`.
+  as `zho.json` stay as the default script.
+- The script of a region, such as traditional Chinese for `zh-TW` and `zh-HK`, is
+  read from the CLDR data in the GLFM data directory. The directory is found by
+  the settings of GLFM (`GLFM_DATA_DIR`, `GLFM_CACHE_DIR`, `config.toml`).
+  Without that data the script must be in the language code: `zh-Hant-TW`.
+- A language is searched for in the GLFM database once, not for every UI text.
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
   that has Norwegian. GLFM tells that they are the same written language. DeepL
   and LibreTranslate Community refused `no` and `nor`, and Yandex refused `nb`.

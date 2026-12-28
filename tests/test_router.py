@@ -592,8 +592,8 @@ def test_glfm_code_is_used_when_the_provider_list_is_unknown(monkeypatch) -> Non
     "language, native, expected",
     [
         ("zh-Hant-TW", ["en", "zh-Hans", "zh-Hant"], "zh-Hant"),
-        ("zh-Hant", ["en", "zh-CN", "zh-TW"], "zh-Hant"),
-        ("zh-TW", ["en", "zh-Hans", "zh-Hant"], "zh-TW"),
+        ("zh-Hant", ["en", "zh-CN", "zh-TW"], "zh-TW"),
+        ("zh-TW", ["en", "zh-Hans", "zh-Hant"], "zh-Hant"),
     ],
 )
 def test_provider_gets_the_script_of_the_language(
