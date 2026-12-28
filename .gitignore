@@ -47,6 +47,4 @@ htmlcov/
 /data.db
 /config.conf
 
-# Policy Editor user settings
-/shl_policy_editor/config.conf
 .aider*

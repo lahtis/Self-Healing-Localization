@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Looking up a language by its ISO 639-3 code no longer scans the whole GLFM
   database.
 
+### Removed
+
+- The old Tkinter Policy Editor in `shl_policy_editor/`. The GTK4 Policy Editor
+  is a project of its own: https://codeberg.org/lahtis/shl_policy_editor
+
 ### Fixed
 
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
@@ -56,10 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   which refused languages such as Swahili.
 - A local service that is not running is reported as unavailable.
 - The guides no longer mention `LIBRETRANSLATE_URL`, which was never read.
-- Wrong translations in the Finnish, Swedish, Norwegian and Danish texts of the
-  Policy Editor, including a new Finnish translation of the help page.
-- The Norwegian "View" in the Policy Editor is "Vis" instead of the Swedish
-  "Visa".
 - A translation from the translation memory is used only if its placeholders
   and HTML tags match the source text. Otherwise the text is translated again.
 - Texts with several lines are read correctly from the translation memory. Only
