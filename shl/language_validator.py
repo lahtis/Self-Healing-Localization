@@ -357,7 +357,12 @@ class LanguageValidator:
         return normalize_full_tag(lang_code)
 
     def get_fallback(self, lang_code: str) -> Optional[str]:
-        """Get fallback language from GLFM."""
+        """
+        Get fallback language from GLFM.
+
+        A fallback in another script than the one in lang_code is not
+        returned.
+        """
         if not lang_code or not isinstance(lang_code, str):
             return None
 
@@ -367,6 +372,14 @@ class LanguageValidator:
 
         fallback = info.get('fallback', '')
         if not fallback or fallback == lang_code:
+            return None
+
+        _, script, _ = parse_bcp47(lang_code)
+        fallback_info = self._find_language(fallback) or {}
+
+        if script and script != (
+            fallback_info.get('default_script') or ''
+        ).lower():
             return None
 
         # If fallback is already ISO 639-1, return it directly
@@ -474,8 +487,8 @@ class LanguageValidator:
 
         GLFM distances compare grammar, so an unrelated language can rank
         high: Macedonian is among the 20 nearest to Finnish. Only
-        languages with the same language group and default script are
-        returned.
+        languages of the same language group that are written in the
+        script of lang_code are returned.
 
         Args:
             lang_code: Language to find neighbors for
@@ -498,7 +511,8 @@ class LanguageValidator:
             return []
 
         group = self._language_group(info)
-        script = info.get('default_script')
+        _, tag_script, _ = parse_bcp47(lang_code)
+        script = (tag_script or info.get('default_script') or '').title()
         languages: List[str] = []
 
         for nearest in (info.get('nearest_languages') or [])[:self._max_nearest]:

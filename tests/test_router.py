@@ -586,3 +586,37 @@ def test_glfm_code_is_used_when_the_provider_list_is_unknown(monkeypatch) -> Non
     result = router._with_native_codes(request, "google")
 
     assert (result.source_lang, result.target_lang) == ("en", "fi")
+
+
+@pytest.mark.parametrize(
+    "language, native, expected",
+    [
+        ("zh-Hant-TW", ["en", "zh-Hans", "zh-Hant"], "zh-Hant"),
+        ("zh-Hant", ["en", "zh-CN", "zh-TW"], "zh-Hant"),
+        ("zh-TW", ["en", "zh-Hans", "zh-Hant"], "zh-TW"),
+    ],
+)
+def test_provider_gets_the_script_of_the_language(
+    monkeypatch, language, native, expected
+) -> None:
+    monkeypatch.setattr(
+        router.language_parser, "_provider_cache", {"providers": {"google": native}}
+    )
+    request = TranslationRequest(text="File", source_lang="en", target_lang=language)
+
+    assert router._with_native_codes(request, "google").target_lang == expected
+
+
+@pytest.mark.parametrize(
+    "language, codes, expected",
+    [
+        ("zh-Hant", ["zh-hans", "zh-hant"], "zh-hant"),
+        ("zh-Hant", ["zh-hans"], None),
+        ("zh-Hant", [], None),
+        ("zh", [], "zh"),
+    ],
+)
+def test_local_service_gets_the_script_of_the_language(
+    language, codes, expected
+) -> None:
+    assert router._local_language_code(language, codes) == expected

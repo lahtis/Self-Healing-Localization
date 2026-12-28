@@ -49,7 +49,7 @@ def test_localizer_init_with_region(temp_locales_dir):
 def test_localizer_init_with_script(temp_locales_dir):
     """Test localizer initialization with script subtag."""
     loc = Localizer(lang_code="zh-Hant-TW", base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "zho"
+    assert loc.lang_code == "zho-Hant"
 
 
 def test_localizer_init_with_base_region(temp_locales_dir):
@@ -507,3 +507,37 @@ def test_localizer_with_env_loader(temp_locales_dir):
 
 if __name__ == "__main__":
     pytest.main(["-v", __file__])
+
+
+@pytest.mark.parametrize(
+    "default, other, other_file",
+    [("zh-CN", "zh-Hant", "zho-Hant.json"), ("sr-Cyrl", "sr-Latn", "srp-Latn.json")],
+)
+def test_scripts_of_a_language_have_their_own_texts(
+    temp_locales_dir, default, other, other_file
+):
+    first = Localizer(lang_code=default, base_lang="en", folder=temp_locales_dir)
+    first.set_text("file", "default script")
+
+    second = Localizer(lang_code=other, base_lang="en", folder=temp_locales_dir)
+    assert os.path.basename(second.lang_file) == other_file
+    assert second.get_text("file", fallback=False) is None
+    second.set_text("file", "other script")
+
+    third = Localizer(lang_code=default, base_lang="en", folder=temp_locales_dir)
+    assert third.get_text("file") == "default script"
+    assert third.get_text("file", lang_code=other) == "other script"
+
+    third.set_language(other)
+    assert third.get_text("file") == "other script"
+
+
+def test_old_file_without_a_script_is_not_moved_to_another_script(temp_locales_dir):
+    old_file = os.path.join(temp_locales_dir, "zh.json")
+    with open(old_file, "w", encoding="utf-8") as f:
+        json.dump({"greeting": "Old"}, f)
+
+    loc = Localizer(lang_code="zh-Hant", base_lang="en", folder=temp_locales_dir)
+
+    assert loc.texts == {}
+    assert os.path.exists(old_file)

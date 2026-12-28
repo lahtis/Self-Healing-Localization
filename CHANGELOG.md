@@ -47,6 +47,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The scripts of a language are no longer mixed, such as simplified and
+  traditional Chinese or Cyrillic and Latin Serbian. A script that is not the
+  GLFM default has its own UI text file (`zho-Hant.json`, `srp-Latn.json`), and
+  MyMemory.dev translations are not used across scripts. A provider that lacks
+  the script is skipped instead of being sent the wrong code. Existing files such
+  as `zho.json` stay as the default script. GLFM does not tell the script of
+  other regions, so traditional Chinese needs the script: `zh-Hant-TW`, not
+  `zh-TW`.
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
   that has Norwegian. GLFM tells that they are the same written language. DeepL
   and LibreTranslate Community refused `no` and `nor`, and Yandex refused `nb`.

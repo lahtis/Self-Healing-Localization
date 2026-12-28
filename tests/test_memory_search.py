@@ -273,3 +273,16 @@ def test_next_translation_with_intact_html_is_used_instead(manager):
         manager.search_translation("<p>Save</p>", "en", "fi")
         == "<p>Tallenna</p>"
     )
+
+
+@pytest.mark.parametrize("target", ["zh-Hant", "zh-TW", "zh-Hant-TW"])
+def test_translation_in_another_script_is_not_used(manager, target):
+    _store(manager, "File", "simplified", target="zh-CN")
+
+    assert manager.search_translation("File", "en", target) is None
+    assert manager.search_translation("File", "en", "zho") == "simplified"
+
+    _store(manager, "File", "traditional", target=target)
+
+    assert manager.search_translation("File", "en", target) == "traditional"
+    assert manager.search_translation("File", "en", "zh-Hans") == "simplified"

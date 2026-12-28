@@ -489,3 +489,14 @@ def test_nearest_languages_empty_for_base_and_unknown(nearest_validator):
 
 if __name__ == "__main__":
     pytest.main(["-v", __file__])
+
+
+def test_fallback_and_nearest_languages_have_the_script_of_the_tag():
+    validator = LanguageValidator()
+
+    assert validator.get_fallback("zh-Hant") is None
+    assert validator.get_fallback("sr-Latn") is None
+
+    nearest = validator.get_nearest_languages("sr-Latn")
+    assert nearest
+    assert {validator.languages[code]["default_script"] for code in nearest} == {"Latn"}

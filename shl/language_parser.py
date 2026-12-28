@@ -240,6 +240,53 @@ class LanguageParser:
         """
         return self.parse(language).iso639_3
 
+    def get_script(self, language: str) -> Optional[str]:
+        """
+        Return the script of a language tag, or None when it is unknown.
+
+        A tag without a script and region, or with the default region,
+        has the default script of GLFM. GLFM does not tell the script of
+        the other regions, so for them it must be in the tag, such as in
+        "zh-Hant-TW".
+        """
+        parsed = self.parse(language)
+
+        if parsed.script:
+            return parsed.script
+
+        if parsed.region in (None, "", parsed.glfm_info.get("default_region")):
+            return parsed.glfm_info.get("default_script") or None
+
+        return None
+
+    def has_other_script(self, language: str) -> bool:
+        """
+        Return True when a language tag has another script than the
+        default one of the language, such as in "zh-Hant" or "sr-Latn".
+        """
+        parsed = self.parse(language)
+
+        return bool(
+            parsed.script
+            and parsed.script != parsed.glfm_info.get("default_script")
+        )
+
+    def get_text_id(self, language: str) -> str:
+        """
+        Return the identity of the texts of a language, for file names.
+
+        It is the ISO 639-3 code. Another script than the default one is
+        added to it, because its texts cannot be used in place of the
+        others: "zh" is "zho", and "zh-Hant" is "zho-Hant". A region
+        makes no difference.
+        """
+        parsed = self.parse(language)
+
+        if self.has_other_script(language):
+            return f"{parsed.iso639_3}-{parsed.script}"
+
+        return parsed.iso639_3
+
     def normalize_pair(
         self,
         source_language: str,
@@ -556,9 +603,13 @@ class LanguageParser:
                         len(code_parts) >= 2
                         and code_parts[0].casefold() in language_codes
                     ):
+                        # The default region means the default script.
                         if (
                             code_parts[-1].casefold()
                             == language.region.casefold()
+                        ) and not (
+                            self.has_other_script(language.input)
+                            and self.is_default_variant(code)
                         ):
                             return code
 
@@ -576,6 +627,33 @@ class LanguageParser:
                             == script.casefold()
                         ):
                             return code
+
+        # --------------------------------------------------------------
+        # A code found below does not tell the script of the input, so it
+        # is not used when that would give texts in the wrong script.
+        # --------------------------------------------------------------
+
+        default_script = language.glfm_info.get("default_script")
+        wanted_script = self.get_script(language.input)
+
+        if self.has_other_script(language.input):
+            return None
+
+        if wanted_script is None and default_script:
+            language_codes = self._language_base_codes(language)
+            scripts = {
+                script
+                for base, script, _ in map(parse_bcp47, codes)
+                if script and base in language_codes
+            }
+
+            if len(scripts) > 1:
+                logger.info(
+                    "GLFM does not tell the script of '%s', and the provider "
+                    "has several. Give the script in the language code.",
+                    language.input,
+                )
+                return None
 
         # --------------------------------------------------------------
         # 3. Exact BCP 47 match

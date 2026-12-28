@@ -181,13 +181,14 @@ print(engine.ui_text("greeting", "Hello!"))  # "Hej!" (machine-translated)
 Region subtag support
 python
 
-# Brazilian Portuguese and European Portuguese in separate files
-engine = LocalizationEngine(lang_code="pt-BR")  # → pt-br.json
-engine = LocalizationEngine(lang_code="pt-PT")  # → pt-pt.json
+# UI texts: another script has its own file, a region does not
+engine = LocalizationEngine(lang_code="zh-Hans")  # → zho.json
+engine = LocalizationEngine(lang_code="zh-Hant")  # → zho-Hant.json
+engine = LocalizationEngine(lang_code="pt-BR")    # → por.json
+engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
 
-# Traditional and Simplified Chinese in separate files
-engine = LocalizationEngine(lang_code="zh-TW")  # → zh-tw.json
-engine = LocalizationEngine(lang_code="zh-CN")  # → zh-cn.json
+# Give the script for traditional Chinese: "zh-Hant-TW", not "zh-TW".
+# GLFM does not tell which script a region uses.
 
 Direct translation (smart routing)
 python
@@ -244,9 +245,9 @@ Internally, files use the canonical ISO 639-3 form:
 Input	File
 fin, fi, fi-FI	fin.json
 fra, fr, fr-FR	fra.json
-pt-BR	pt-br.json
-zh-TW	zh-tw.json
-<!-- TARKISTA: Onko tämä oikein? README:ssä aiemmin luki sekä ISO 639-3 että pt-BR → pt-br.json. Varmista, että tiedostonimet ovat todella näin (ISO 639-3 vs. BCP-47). -->
+pt-BR, pt-PT	por.json
+zh, zh-CN, zh-TW	zho.json
+zh-Hant, zh-Hant-TW	zho-Hant.json
 Which provider should I use?
 Situation	Recommended
 Offline / no API key	Local
@@ -628,13 +629,14 @@ print(engine.ui_text("greeting", "Hello!"))  # "Hej!" (Machine-translated)
 ### 6. Region Subtag Support
 
 ```python
-# Brazilian Portuguese and European Portuguese in separate files
-engine = LocalizationEngine(lang_code="pt-BR")  # → pt-br.json
-engine = LocalizationEngine(lang_code="pt-PT")  # → pt-pt.json
+# UI texts: another script has its own file, a region does not
+engine = LocalizationEngine(lang_code="zh-Hans")  # → zho.json
+engine = LocalizationEngine(lang_code="zh-Hant")  # → zho-Hant.json
+engine = LocalizationEngine(lang_code="pt-BR")    # → por.json
+engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
 
-# Traditional and Simplified Chinese in separate files
-engine = LocalizationEngine(lang_code="zh-TW")  # → zh-tw.json
-engine = LocalizationEngine(lang_code="zh-CN")  # → zh-cn.json
+# Give the script for traditional Chinese: "zh-Hant-TW", not "zh-TW".
+# GLFM does not tell which script a region uses.
 ```
 
 ### 7. Direct Translation (Smart Routing)

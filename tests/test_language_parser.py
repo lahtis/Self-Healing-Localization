@@ -130,3 +130,55 @@ def test_different_languages_are_not_matched(parser, language, code):
 )
 def test_default_variant_comes_from_glfm(parser, language, expected):
     assert parser.is_default_variant(language) is expected
+
+
+@pytest.mark.parametrize(
+    "language, text_id, script",
+    [
+        ("zh", "zho", "Hans"),
+        ("zh-CN", "zho", "Hans"),
+        ("zh-Hans-CN", "zho", "Hans"),
+        ("zh-Hant", "zho-Hant", "Hant"),
+        ("zho_hant_tw", "zho-Hant", "Hant"),
+        # GLFM does not tell the script of a region that is not the default.
+        ("zh-TW", "zho", None),
+        ("sr-Cyrl", "srp", "Cyrl"),
+        ("sr-Latn", "srp-Latn", "Latn"),
+        ("pt-PT", "por", None),
+        ("fi", "fin", "Latn"),
+    ],
+)
+def test_script_is_a_part_of_the_text_identity(parser, language, text_id, script):
+    assert parser.get_text_id(language) == text_id
+    assert parser.get_script(language) == script
+
+
+SCRIPT_CODES = ["zh-hans", "zh-hant"]
+REGION_CODES = ["zh-cn", "zh-tw"]
+
+
+@pytest.mark.parametrize(
+    "language, codes, expected",
+    [
+        ("zh-Hant", SCRIPT_CODES, "zh-hant"),
+        ("zh-Hant-TW", SCRIPT_CODES, "zh-hant"),
+        ("zh-Hant-TW", REGION_CODES, "zh-tw"),
+        ("zh-TW", REGION_CODES, "zh-tw"),
+        ("zh-CN", SCRIPT_CODES, "zh-hans"),
+        ("sr-Latn", ["sr-cyrl", "sr-latn"], "sr-latn"),
+        # The wrong script must not be used.
+        ("zh-Hant", REGION_CODES, None),
+        ("zh-Hant-CN", REGION_CODES, None),
+        ("zh-Hant", ["zh"], None),
+        ("sr-Latn", ["sr"], None),
+        # The provider has two scripts, and GLFM does not tell which one.
+        ("zh-TW", SCRIPT_CODES, None),
+        # One script only, so the region does not matter.
+        ("en-GB", ["en"], "en"),
+        ("pt-PT", ["pt"], "pt"),
+    ],
+)
+def test_provider_code_has_the_script_of_the_language(
+    parser, language, codes, expected
+):
+    assert parser.match_code(language, codes) == expected

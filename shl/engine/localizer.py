@@ -10,7 +10,8 @@ Description:
     Locale file names use the canonical ISO 639-3 identity
     (e.g. "fin", "eng", "zho") so that the same file is used
     regardless of whether the caller provides ISO 639-1,
-    ISO 639-3, or BCP-47 input.
+    ISO 639-3, or BCP-47 input. Another script than the default
+    one of the language has its own file (e.g. "zho-Hant").
 """
 
 import atexit
@@ -54,9 +55,10 @@ class Localizer:
 
         self._parser = LanguageParser()
 
-        # Canonical ISO 639-3 identity
-        self.lang_code = self._parser.normalize(lang_code)      # fin
-        self.base_lang = self._parser.normalize(base_lang)      # eng
+        # Canonical ISO 639-3 identity, with the script when it is not
+        # the default one of the language (zho-Hant)
+        self.lang_code = self._parser.get_text_id(lang_code)      # fin
+        self.base_lang = self._parser.get_text_id(base_lang)      # eng
 
         # File names use ISO 639-3
         self.lang_tag = self.lang_code                          # fin
@@ -314,9 +316,14 @@ class Localizer:
         Files were named after the requested tag or the ISO 639-1 code
         (fi.json), and before that with a prefix (lang_fi.json).
         """
-        canonical = self._parser.normalize(lang_code)
+        canonical = self._parser.get_text_id(lang_code)
         names = [normalize_full_tag(lang_code)]
         iso639_1 = self._parser.get_iso639_1(lang_code)
+
+        if iso639_1 and self._parser.has_other_script(lang_code):
+            # Older files without the script are in the default script.
+            script = self._parser.get_script(lang_code) or ""
+            iso639_1 = f"{iso639_1}-{script.lower()}"
 
         if iso639_1 and iso639_1 not in names:
             names.append(iso639_1)
@@ -379,7 +386,7 @@ class Localizer:
         if not validated_key:
             return None
 
-        target_lang = self._parser.normalize(
+        target_lang = self._parser.get_text_id(
             lang_code or self.lang_code
         )
         text = self._get_text_from_lang(validated_key, target_lang)
@@ -396,7 +403,7 @@ class Localizer:
 
     def _get_text_from_lang(self, key: str, lang_code: str) -> Optional[str]:
         try:
-            normalized_lang = self._parser.normalize(lang_code)
+            normalized_lang = self._parser.get_text_id(lang_code)
 
             if normalized_lang == self.lang_code:
                 return self.texts.get(key)
@@ -438,7 +445,7 @@ class Localizer:
 
     def has_texts(self, lang_code: Optional[str] = None) -> bool:
         """Return True when a language has at least one non-empty text."""
-        language = self._parser.normalize(lang_code or self.lang_code)
+        language = self._parser.get_text_id(lang_code or self.lang_code)
 
         if language == self.lang_code:
             return any(self.texts.values())
@@ -462,7 +469,7 @@ class Localizer:
         return saved
 
     def set_language(self, lang_code: str) -> bool:
-        new_lang = self._parser.normalize(lang_code)
+        new_lang = self._parser.get_text_id(lang_code)
         if new_lang == self.lang_code:
             return True
 

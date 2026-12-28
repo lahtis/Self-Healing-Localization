@@ -226,8 +226,7 @@ def _with_native_codes(
     Return the request with the language codes that a provider uses.
 
     A code that the provider knows, or that has no match, is kept. So is
-    a variant such as "zh-Hant", because a match could lose the script or
-    the region. Without the provider's own list the ISO 639-1 code from
+    a region such as in "zh-TW", because a match could lose it. Without the provider's own list the ISO 639-1 code from
     GLFM is used.
     """
     providers = language_parser.load_provider_cache().get("providers", {})
@@ -239,10 +238,11 @@ def _with_native_codes(
             return language
 
         try:
-            if not language_parser.is_default_variant(language):
+            if language_parser.has_other_script(language):
+                code = language_parser.match_code(language, native)
+            elif not language_parser.is_default_variant(language):
                 return language
-
-            if native:
+            elif native:
                 code = language_parser.match_code(language, native)
             else:
                 code = language_parser.get_iso639_1(language)
@@ -267,6 +267,9 @@ def _local_language_code(
     Return the code of a language in the local service, or None.
     """
     if not local_codes:
+        if language_parser.has_other_script(language):
+            return None
+
         return language_parser.get_iso639_1(language)
 
     return language_parser.match_code(language, local_codes)
@@ -990,13 +993,15 @@ def translate_text_with_metadata(
                 elif service == "libretranslate_community":
                     adapter = LibreTranslateCommunityAdapter()
 
-                    source_provider_lang = language_parser.get_provider_code(
-                        request.source_lang,
-                        service,
-                    )
-                    target_provider_lang = language_parser.get_provider_code(
-                        request.target_lang,
-                        service,
+                    source_provider_lang, target_provider_lang = (
+                        _require_provider_codes(
+                            request,
+                            lambda language: language_parser.get_provider_code(
+                                language,
+                                service,
+                            ),
+                            service,
+                        )
                     )
 
                     provider_request = replace(
