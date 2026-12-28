@@ -251,8 +251,8 @@ class MemoryManager:
         if limit < 1:
             raise ValueError("The limit must be at least 1.")
 
-        source = self._language_id(source_lang) if source_lang else None
-        target = self._language_id(target_lang) if target_lang else None
+        source = self.language_parser.get_text_id(source_lang) if source_lang else None
+        target = self.language_parser.get_text_id(target_lang) if target_lang else None
 
         backend = self._get_private_mymemory()
 
@@ -262,37 +262,16 @@ class MemoryManager:
         found = [
             entry
             for entry in self._search_entries(backend, query)
-            if (source is None or self._stored_language_id(entry.source_lang) == source)
-            and (target is None or self._stored_language_id(entry.target_lang) == target)
+            if (source is None or self._language_id(entry.source_lang) == source)
+            and (target is None or self._language_id(entry.target_lang) == target)
         ]
 
         return found[:limit]
 
-    def _language_id(self, language: str) -> str:
-        """
-        Return the identity that languages are compared with.
-
-        Another script than the default one is a part of it, so that a
-        text in traditional Chinese is not used for simplified. So is a
-        region whose script GLFM does not tell.
-
-        Raises:
-            ValueError: If the language is unknown.
-        """
-        language_id = self.language_parser.get_text_id(language)
-
-        if self.language_parser.get_script(language) is None:
-            region = self.language_parser.parse(language).region
-
-            if region:
-                return f"{language_id}-{region}"
-
-        return language_id
-
-    def _stored_language_id(self, language: str) -> Optional[str]:
+    def _language_id(self, language: str) -> Optional[str]:
         """Return the identity of a stored language, None if unknown."""
         try:
-            return self._language_id(language)
+            return self.language_parser.get_text_id(language)
         except (TypeError, ValueError):
             logger.debug("Memory entry has an unknown language: %s", language)
             return None
@@ -344,8 +323,8 @@ class MemoryManager:
         The search is semantic, so each result is checked: source text,
         language pair, style and glossary must all be the same.
         """
-        source = self._language_id(source_lang)
-        target = self._language_id(target_lang)
+        source = self.language_parser.get_text_id(source_lang)
+        target = self.language_parser.get_text_id(target_lang)
         text = source_text.replace("\r\n", "\n").strip()
 
         for entry in self._search_entries(backend, source_text):
@@ -353,8 +332,8 @@ class MemoryManager:
                 entry.source_text == text
                 and entry.style_id == (style_id or "").strip()
                 and entry.glossary == glossary.strip()
-                and self._stored_language_id(entry.source_lang) == source
-                and self._stored_language_id(entry.target_lang) == target
+                and self._language_id(entry.source_lang) == source
+                and self._language_id(entry.target_lang) == target
             ):
                 yield entry
 

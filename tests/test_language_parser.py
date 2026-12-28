@@ -140,11 +140,11 @@ def test_default_variant_comes_from_glfm(parser, language, expected):
         ("zh-Hans-CN", "zho", "Hans"),
         ("zh-Hant", "zho-Hant", "Hant"),
         ("zho_hant_tw", "zho-Hant", "Hant"),
-        # GLFM does not tell the script of a region that is not the default.
-        ("zh-TW", "zho", None),
+        # Without a script in the tag it is the default one of GLFM.
+        ("zh-TW", "zho", "Hans"),
         ("sr-Cyrl", "srp", "Cyrl"),
         ("sr-Latn", "srp-Latn", "Latn"),
-        ("pt-PT", "por", None),
+        ("pt-PT", "por", "Latn"),
         ("fi", "fin", "Latn"),
     ],
 )
@@ -171,8 +171,9 @@ REGION_CODES = ["zh-cn", "zh-tw"]
         ("zh-Hant-CN", REGION_CODES, None),
         ("zh-Hant", ["zh"], None),
         ("sr-Latn", ["sr"], None),
-        # The provider has two scripts, and GLFM does not tell which one.
-        ("zh-TW", SCRIPT_CODES, None),
+        # Without a script in the tag it is the default one of GLFM.
+        ("zh-SG", SCRIPT_CODES, "zh-hans"),
+        ("zh-TW", SCRIPT_CODES, "zh-hans"),
         # One script only, so the region does not matter.
         ("en-GB", ["en"], "en"),
         ("pt-PT", ["pt"], "pt"),

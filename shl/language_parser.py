@@ -242,22 +242,14 @@ class LanguageParser:
 
     def get_script(self, language: str) -> Optional[str]:
         """
-        Return the script of a language tag, or None when it is unknown.
+        Return the script of a language tag.
 
-        A tag without a script and region, or with the default region,
-        has the default script of GLFM. GLFM does not tell the script of
-        the other regions, so for them it must be in the tag, such as in
-        "zh-Hant-TW".
+        It is the default script of GLFM, unless the tag has another
+        one, such as in "zh-Hant-TW".
         """
         parsed = self.parse(language)
 
-        if parsed.script:
-            return parsed.script
-
-        if parsed.region in (None, "", parsed.glfm_info.get("default_region")):
-            return parsed.glfm_info.get("default_script") or None
-
-        return None
+        return parsed.script or parsed.glfm_info.get("default_script") or None
 
     def has_other_script(self, language: str) -> bool:
         """
@@ -629,31 +621,12 @@ class LanguageParser:
                             return code
 
         # --------------------------------------------------------------
-        # A code found below does not tell the script of the input, so it
-        # is not used when that would give texts in the wrong script.
+        # The codes below are for the default script. Another script was
+        # searched for above, so the provider does not have it.
         # --------------------------------------------------------------
-
-        default_script = language.glfm_info.get("default_script")
-        wanted_script = self.get_script(language.input)
 
         if self.has_other_script(language.input):
             return None
-
-        if wanted_script is None and default_script:
-            language_codes = self._language_base_codes(language)
-            scripts = {
-                script
-                for base, script, _ in map(parse_bcp47, codes)
-                if script and base in language_codes
-            }
-
-            if len(scripts) > 1:
-                logger.info(
-                    "The provider has '%s' in several scripts. Give the "
-                    "script in the language code.",
-                    language.input,
-                )
-                return None
 
         # --------------------------------------------------------------
         # 3. Exact BCP 47 match

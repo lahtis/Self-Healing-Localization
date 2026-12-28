@@ -226,8 +226,8 @@ def _with_native_codes(
     Return the request with the language codes that a provider uses.
 
     A code that the provider knows, or that has no match, is kept. So is
-    a region such as in "zh-TW", because a match could lose it. Without the provider's own list the ISO 639-1 code from
-    GLFM is used.
+    a region such as in "zh-TW", because a match could lose it. Without
+    the provider's own list the ISO 639-1 code from GLFM is used.
     """
     providers = language_parser.load_provider_cache().get("providers", {})
     native = list(providers.get(provider_name) or [])

@@ -54,7 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   MyMemory.dev translations are not used across scripts. A provider that lacks
   the script is skipped instead of being sent the wrong code. Existing files such
   as `zho.json` stay as the default script. Another script than the default one
-  is given in the language code: `zh-Hant` or `zh-Hant-TW`.
+  is given in the language code: `zh-Hant` or `zh-Hant-TW`. Without it the GLFM
+  default is used, in every region of the language.
 - A language is searched for in the GLFM database once, not for every UI text.
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
   that has Norwegian. GLFM tells that they are the same written language. DeepL
