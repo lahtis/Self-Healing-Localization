@@ -1,6 +1,6 @@
 """Application-specific configuration for SHL 2.0."""
 import json
-from typing import Any
+from typing import Any, ClassVar
 
 from shl.gui.paths import Paths
 from shl.utils.defaults import DEFAULT_LANGUAGE
@@ -9,7 +9,7 @@ from shl.utils.defaults import DEFAULT_LANGUAGE
 class AppConfig:
     """Application-specific settings (language, theme, etc.)."""
 
-    DEFAULT_DATA: dict[str, Any] = {
+    DEFAULT_DATA: ClassVar[dict[str, Any]] = {
         "language": DEFAULT_LANGUAGE,
         "base_lang": DEFAULT_LANGUAGE,
     }
@@ -55,7 +55,7 @@ class AppConfig:
 
     @property
     def language(self) -> str:
-        return self.get("language", DEFAULT_LANGUAGE)
+        return str(self.get("language", DEFAULT_LANGUAGE))
 
     @language.setter
     def language(self, value: str) -> None:
@@ -63,4 +63,4 @@ class AppConfig:
 
     @property
     def base_lang(self) -> str:
-        return self.get("base_lang", DEFAULT_LANGUAGE)
+        return str(self.get("base_lang", DEFAULT_LANGUAGE))

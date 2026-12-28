@@ -15,7 +15,8 @@ import threading
 from collections.abc import Callable
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from types import TracebackType
+from typing import TYPE_CHECKING, Any
 
 from shl.config.provider_capabilities import (
     PROVIDER_ALLOW,
@@ -23,9 +24,14 @@ from shl.config.provider_capabilities import (
     PROVIDER_DENY,
 )
 
+if TYPE_CHECKING:
+    # Python 3.10 has no typing.Self.
+    from typing_extensions import Self
+
 __all__ = ["ConfigManager"]
 
 DEFAULT_POLICY_PATH = Path.home() / ".config" / "shl" / "shl-policy-config.json"
+DEFAULT_ENV_PATH = Path.home() / ".config" / "shl" / ".env"
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +49,7 @@ class ConfigManager:
         self,
         path: str | Path | None = None,
         check_interval: float = 1.0,
-        env_path: str | Path | None = str(Path.home() / ".config" / "shl" / ".env"),
+        env_path: str | Path | None = DEFAULT_ENV_PATH,
     ):
         self.path = Path(path) if path else DEFAULT_POLICY_PATH
         self.check_interval = check_interval
@@ -482,9 +488,12 @@ class ConfigManager:
 
                 requires = config.get("requires_env", [])
 
-                if isinstance(requires, list) and requires:
-                    if not all(self.get_env(key) for key in requires):
-                        continue
+                if (
+                    isinstance(requires, list)
+                    and requires
+                    and not all(self.get_env(key) for key in requires)
+                ):
+                    continue
 
                 priority = config.get("priority", 999)
 
@@ -584,14 +593,14 @@ class ConfigManager:
         """Stop the watcher and release resources."""
         self.stop_watcher()
 
-    def __enter__(self) -> "ConfigManager":
+    def __enter__(self) -> "Self":
         return self
 
     def __exit__(
         self,
-        exc_type: Any,
-        exc_value: Any,
-        traceback: Any,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
     ) -> None:
         self.close()
 
@@ -623,9 +632,12 @@ class ConfigManager:
 
                 requires = config.get("requires_env", [])
 
-                if isinstance(requires, list) and requires:
-                    if not all(self.get_env(key) for key in requires):
-                        continue
+                if (
+                    isinstance(requires, list)
+                    and requires
+                    and not all(self.get_env(key) for key in requires)
+                ):
+                    continue
 
                 detection_priority = config.get(
                     "detection_priority",

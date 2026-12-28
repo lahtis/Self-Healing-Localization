@@ -9,6 +9,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from typing import Any
 
 from shl.config import get_config_value
@@ -29,6 +30,7 @@ from .memory.memory_manager import MemoryManager
 from .metadata import TranslationRequest, TranslationResult
 from .processor import TranslationProcessor
 from .provider_cache import load_cache
+from .providers.base import TranslationProvider
 from .providers.deepl import DeepLAdapter
 from .providers.deepl_registry import DeepLRegistry
 from .providers.google_registry import GoogleRegistry
@@ -55,6 +57,8 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # POLICY MANAGER INITIALIZATION
 # ---------------------------------------------------------------------------
+
+_policy: ConfigManager | None
 
 try:
     _policy = ConfigManager()
@@ -433,12 +437,11 @@ def get_provider_priority(
         or get_env_value("MICROSOFT_TRANSLATOR_KEY")
     )
 
-    if ms_key and _ms_registry.is_available():
-        if (
-            source_lang.lower() in ms_langs
-            and target_lang.lower() in ms_langs
-        ):
-            providers.append("microsoft_translator")
+    if ms_key and _ms_registry.is_available() and (
+        source_lang.lower() in ms_langs
+        and target_lang.lower() in ms_langs
+    ):
+        providers.append("microsoft_translator")
 
     deepl_key = deepl_key or get_env_value("DEEPL_API_KEY")
 
@@ -450,12 +453,11 @@ def get_provider_priority(
         or get_env_value("GOOGLE_API_KEY")
     )
 
-    if google_api_key:
-        if _google_registry.is_pair_supported(
-            source_lang,
-            target_lang,
-        ):
-            providers.append("google")
+    if google_api_key and _google_registry.is_pair_supported(
+        source_lang,
+        target_lang,
+    ):
+        providers.append("google")
 
     papago_client_id = (
         papago_client_id
@@ -472,35 +474,36 @@ def get_provider_priority(
         and target_lang.lower() in pg_langs
     )
 
-    if papago_client_id and papago_client_secret:
-        if _papago_registry.is_pair_supported(
+    if (
+        papago_client_id
+        and papago_client_secret
+        and _papago_registry.is_pair_supported(
             source_lang,
             target_lang,
             static_pg,
-        ):
-            providers.append("papago")
+        )
+    ):
+        providers.append("papago")
 
     yandex_api_key = (
         yandex_api_key
         or get_env_value("YANDEX_API_KEY")
     )
 
-    if yandex_api_key:
-        if _yandex_registry.is_pair_supported(
-            source_lang,
-            target_lang,
-        ):
-            providers.append("yandex")
+    if yandex_api_key and _yandex_registry.is_pair_supported(
+        source_lang,
+        target_lang,
+    ):
+        providers.append("yandex")
 
     if (
         source_lang.lower() in lt_langs
         and target_lang.lower() in lt_langs
+    ) and _libre_registry.is_pair_supported(
+        source_lang,
+        target_lang,
     ):
-        if _libre_registry.is_pair_supported(
-            source_lang,
-            target_lang,
-        ):
-            providers.append("libretranslate")
+        providers.append("libretranslate")
 
     mymemory_email = (
         mymemory_email
@@ -785,9 +788,13 @@ def translate_text_with_metadata(
                 deepl_target_lang,
             )
 
-            if not _deepl_registry.is_pair_supported(
-                deepl_source_lang,
-                deepl_target_lang,
+            if (
+                not deepl_source_lang
+                or not deepl_target_lang
+                or not _deepl_registry.is_pair_supported(
+                    deepl_source_lang,
+                    deepl_target_lang,
+                )
             ):
                 logger.debug(
                     "Skipping DeepL for unavailable or blacklisted language "
@@ -821,6 +828,7 @@ def translate_text_with_metadata(
 
             try:
                 translated = None
+                adapter: TranslationProvider
 
                 if service == "microsoft_translator":
                     adapter = MicrosoftTranslatorAdapter(
@@ -867,13 +875,15 @@ def translate_text_with_metadata(
                         registry=_deepl_registry,
                     )
 
-                    source_provider_lang = language_parser.get_provider_code(
-                        request.source_lang,
-                        service,
-                    )
-                    target_provider_lang = language_parser.get_provider_code(
-                        request.target_lang,
-                        service,
+                    source_provider_lang, target_provider_lang = (
+                        _require_provider_codes(
+                            request,
+                            lambda language: language_parser.get_provider_code(
+                                language,
+                                "deepl",
+                            ),
+                            service,
+                        )
                     )
 
                     provider_request = replace(
@@ -987,7 +997,7 @@ def translate_text_with_metadata(
                             request,
                             lambda language: language_parser.get_provider_code(
                                 language,
-                                service,
+                                "libretranslate_community",
                             ),
                             service,
                         )
@@ -1006,19 +1016,20 @@ def translate_text_with_metadata(
                     )
 
                 elif service == "local":
-                    adapter = LocalTranslatorAdapter(
+                    local_adapter = LocalTranslatorAdapter(
                         api_key=local_api_key,
                         registry=_local_registry,
                     )
+                    adapter = local_adapter
 
                     # The running service tells which languages it has.
-                    local_codes = sorted(adapter.supported_languages)
+                    local_codes = sorted(local_adapter.supported_languages)
                     source_provider_lang, target_provider_lang = (
                         _require_provider_codes(
                             request,
-                            lambda language: _local_language_code(
-                                language,
-                                local_codes,
+                            partial(
+                                _local_language_code,
+                                local_codes=local_codes,
                             ),
                             service,
                         )
@@ -1167,11 +1178,10 @@ def translate_text_with_metadata(
 
                 continue
 
-            except Exception as error:
+            except Exception:
                 logger.exception(
-                    "Unexpected exception from provider '%s': %s",
+                    "Unexpected exception from provider '%s'",
                     service,
-                    error,
                 )
 
                 if service == "microsoft_translator":
@@ -1294,7 +1304,8 @@ def translate_text(
     placeholder_pattern: str | None = None,
     request: TranslationRequest | None = None,
     raise_on_language_not_supported: bool = False,
-) -> str:
+) -> str | None:
+    """Translate a text, or return None when it cannot be translated."""
 
     try:
         result = translate_text_with_metadata(
@@ -1330,6 +1341,8 @@ def translate_text(
         if raise_on_language_not_supported:
             raise
 
+        return None
+
     except ServiceUnavailableError as error:
         logger.debug(
             "Translation failed for '%s...' (%s -> %s): %s",
@@ -1340,11 +1353,9 @@ def translate_text(
         )
         return None
 
-    except Exception as error:
-        logger.error(
-            "Unexpected translation error for '%s...': %s",
+    except Exception:
+        logger.exception(
+            "Unexpected translation error for '%s...'",
             text[:50],
-            error,
-            exc_info=True,
         )
         return None

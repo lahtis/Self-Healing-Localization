@@ -576,33 +576,31 @@ class LanguageParser:
                     if (
                         len(code_parts) >= 2
                         and code_parts[0].casefold() in language_codes
+                    ) and (
+                        code_parts[-2].casefold()
+                        == language.script.casefold()
+                        and code_parts[-1].casefold()
+                        == language.region.casefold()
                     ):
-                        if (
-                            code_parts[-2].casefold()
-                            == language.script.casefold()
-                            and code_parts[-1].casefold()
-                            == language.region.casefold()
-                        ):
-                            return code
+                        return code
 
             # Then prefer a provider code matching the explicit region.
             if language.region:
                 for code in codes:
                     code_parts = code.split("-")
 
+                    # The default region means the default script.
                     if (
                         len(code_parts) >= 2
                         and code_parts[0].casefold() in language_codes
-                    ):
-                        # The default region means the default script.
-                        if (
-                            code_parts[-1].casefold()
-                            == language.region.casefold()
-                        ) and not (
+                        and code_parts[-1].casefold()
+                        == language.region.casefold()
+                        and not (
                             self.has_other_script(language.input)
                             and self.is_default_variant(code)
-                        ):
-                            return code
+                        )
+                    ):
+                        return code
 
             # Finally try a provider code matching the script.
             if script:
@@ -612,12 +610,11 @@ class LanguageParser:
                     if (
                         len(code_parts) >= 2
                         and code_parts[0].casefold() in language_codes
+                    ) and (
+                        code_parts[-1].casefold()
+                        == script.casefold()
                     ):
-                        if (
-                            code_parts[-1].casefold()
-                            == script.casefold()
-                        ):
-                            return code
+                        return code
 
         # --------------------------------------------------------------
         # The codes below are for the default script. Another script was

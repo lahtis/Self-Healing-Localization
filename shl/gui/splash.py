@@ -41,7 +41,7 @@ class SplashWindow(Gtk.Window):
         spinner.start()
         box.append(spinner)
 
-    def set_status(self, message: str, fraction: float = None):
+    def set_status(self, message: str, fraction: float | None = None):
         self.status.set_text(message)
         if fraction is not None:
             self.progress.set_fraction(max(0.0, min(1.0, fraction)))

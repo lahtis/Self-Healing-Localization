@@ -251,7 +251,7 @@ class ErrorParser:
             normalized = self._from_http_status_code(http_status)
 
             if normalized != UNKNOWN_ERROR:
-                return normalized
+                return str(normalized)
 
         return UNKNOWN_ERROR
 
@@ -343,10 +343,10 @@ class ErrorParser:
             return value is None
 
         if operator == "eq":
-            return value == expected
+            return bool(value == expected)
 
         if operator == "ne":
-            return value != expected
+            return bool(value != expected)
 
         if operator == "in":
             if isinstance(expected, (set, frozenset, tuple, list)):
@@ -475,7 +475,7 @@ class ErrorParser:
         normalized = self.error_code_map.get(provider_code_str)
 
         if normalized is not None:
-            return normalized
+            return str(normalized)
 
         coerced = self._coerce_code(provider_code_str)
 
@@ -485,7 +485,7 @@ class ErrorParser:
             normalized = None
 
         if normalized is not None:
-            return normalized
+            return str(normalized)
 
         return UNKNOWN_ERROR
 
@@ -516,7 +516,7 @@ class ErrorParser:
             provider_code = self.error_code_map.get(str(http_status))
 
         if provider_code is not None:
-            return provider_code
+            return str(provider_code)
 
         return DEFAULT_HTTP_CODES.get(
             http_status,

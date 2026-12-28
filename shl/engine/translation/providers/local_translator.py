@@ -230,6 +230,11 @@ class LocalTranslatorAdapter(TranslationProvider):
         if request.key:
             context_parts.append(f"Key: {request.key}")
 
+        if self.api_key:
+            payload[request_config.get("api_key_field", "api_key")] = (
+                self.api_key
+            )
+
         if context_parts:
             payload["context"] = " | ".join(context_parts)
 
@@ -260,7 +265,7 @@ class LocalTranslatorAdapter(TranslationProvider):
                 "Local request to %s (api_key=%s, text length: %d)",
                 url,
                 mask_api_key(self.api_key),
-                len(payload["q"]),
+                len(request.text),
             )
 
             req = Request(
@@ -317,19 +322,25 @@ class LocalTranslatorAdapter(TranslationProvider):
                 elif isinstance(detected_info, str):
                     detected = detected_info.lower()
 
-                if request.source_lang and detected:
-                    if detected != request.source_lang.lower():
-                        raise TranslationError(
-                            f"Local detected unexpected source language "
-                            f"'{detected}' for input declared as "
-                            f"'{request.source_lang}'."
-                        )
+                if (
+                    request.source_lang
+                    and detected
+                    and detected != request.source_lang.lower()
+                ):
+                    raise TranslationError(
+                        f"Local detected unexpected source language "
+                        f"'{detected}' for input declared as "
+                        f"'{request.source_lang}'."
+                    )
 
-                if not request.html_format:
-                    if "<" in translated and ">" in translated:
-                        raise TranslationError(
-                            "Local returned unexpected HTML markup."
-                        )
+                if (
+                    not request.html_format
+                    and "<" in translated
+                    and ">" in translated
+                ):
+                    raise TranslationError(
+                        "Local returned unexpected HTML markup."
+                    )
 
                 if (
                     len(translated) < 3

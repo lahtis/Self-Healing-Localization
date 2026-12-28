@@ -38,6 +38,7 @@ class ShlGuiApp(Gtk.Application):
         self.splash = None
         self.main_window = None
         self._start_time = 0.0
+        self.base_lang = DEFAULT_LANGUAGE
 
     def _parse_args(self):
         """Parse minimal CLI args: app_name, lang_code, source_path."""
@@ -50,6 +51,7 @@ class ShlGuiApp(Gtk.Application):
         Gtk.Application.do_startup(self)
         Paths.ensure_all(self.app_name)
         self.config = AppConfig(self.app_name)
+        self.base_lang = self.config.base_lang
         if self.lang_code == DEFAULT_LANGUAGE:
             self.lang_code = self.config.language
         self.localizer = GuiLocalizer(self.app_name, self.lang_code)
@@ -85,7 +87,7 @@ class ShlGuiApp(Gtk.Application):
                 source_path=self.source_path,
                 app_name=self.app_name,
                 lang_code=self.lang_code,
-                base_lang=self.config.base_lang,
+                base_lang=self.base_lang,
             ):
                 GLib.idle_add(
                     self._show_progress, event.message, event.phase_fraction

@@ -129,15 +129,14 @@ class DeepLAdapter(TranslationProvider):
     def translate(self, request: TranslationRequest) -> str:
         """Translate text using DeepL API."""
 
-        if request.source_lang:
-            if not self.registry.is_pair_supported(
-                request.source_lang,
-                request.target_lang,
-            ):
-                raise LanguageNotSupportedError(
-                    f"DeepL does not support language pair "
-                    f"{request.source_lang}->{request.target_lang}"
-                )
+        if request.source_lang and not self.registry.is_pair_supported(
+            request.source_lang,
+            request.target_lang,
+        ):
+            raise LanguageNotSupportedError(
+                f"DeepL does not support language pair "
+                f"{request.source_lang}->{request.target_lang}"
+            )
 
         payload = self.build_request(request)
         return self._call_api(payload, request)
@@ -323,7 +322,7 @@ class DeepLAdapter(TranslationProvider):
                 )
                 self._raise_normalized_error(error, request)
 
-            translated = translations[0].get("text")
+            translated: str = translations[0].get("text")
             detected = translations[0].get(
                 "detected_source_language",
                 "",
@@ -342,34 +341,40 @@ class DeepLAdapter(TranslationProvider):
                 self._raise_normalized_error(error, request)
 
             # 2. Unexpected detected source language
-            if request.source_lang:
-                if detected and detected != request.source_lang.lower():
-                    error = self.error_parser.parse(
-                        {
-                            "message": (
-                                "DeepL detected unexpected source "
-                                f"language '{detected}' for input "
-                                f"declared as "
-                                f"'{request.source_lang}'."
-                            )
-                        },
-                        http_status=status_code,
-                    )
-                    self._raise_normalized_error(error, request)
+            if (
+                request.source_lang
+                and detected
+                and detected != request.source_lang.lower()
+            ):
+                error = self.error_parser.parse(
+                    {
+                        "message": (
+                            "DeepL detected unexpected source "
+                            f"language '{detected}' for input "
+                            f"declared as "
+                            f"'{request.source_lang}'."
+                        )
+                    },
+                    http_status=status_code,
+                )
+                self._raise_normalized_error(error, request)
 
             # 3. Unexpected HTML markup
-            if not request.html_format:
-                if "<" in translated and ">" in translated:
-                    error = self.error_parser.parse(
-                        {
-                            "message": (
-                                "DeepL returned unexpected HTML "
-                                "markup."
-                            )
-                        },
-                        http_status=status_code,
-                    )
-                    self._raise_normalized_error(error, request)
+            if (
+                not request.html_format
+                and "<" in translated
+                and ">" in translated
+            ):
+                error = self.error_parser.parse(
+                    {
+                        "message": (
+                            "DeepL returned unexpected HTML "
+                            "markup."
+                        )
+                    },
+                    http_status=status_code,
+                )
+                self._raise_normalized_error(error, request)
 
             # 4. Suspiciously short output
             if len(translated) < 3 and len(payload["text"][0]) > 20:

@@ -81,6 +81,41 @@ def test_local_service_works_without_a_key(service, language, code):
     assert (service[0]["source"], service[0]["target"]) == ("en", code)
 
 
+def test_key_is_sent_to_a_local_service_that_needs_one(service, monkeypatch):
+    monkeypatch.setattr(
+        local_translator, "get_env_value", lambda name: " secret "
+    )
+    _translate("Hello", "fin")
+
+    assert service[0]["api_key"] == "secret"
+
+
+def test_no_key_field_is_sent_without_a_key(service):
+    _translate("Hello", "fin")
+
+    assert "api_key" not in service[0]
+
+
+def test_field_names_of_the_local_service_can_be_changed(monkeypatch):
+    settings = {
+        "providers.local.request": {"text_field": "text", "api_key_field": "key"}
+    }
+    sent = []
+
+    def urlopen(request, timeout):
+        sent.append(json.loads(request.data))
+        return io.BytesIO(b'{"translatedText": "Hei"}')
+
+    monkeypatch.setattr(
+        local_translator, "get_config_value", lambda key, default: settings.get(key, default)
+    )
+    monkeypatch.setattr(local_translator, "urlopen", urlopen)
+
+    request = TranslationRequest(text="Hello", source_lang="en", target_lang="fi")
+    assert LocalTranslatorAdapter(api_key="secret").translate(request) == "Hei"
+    assert (sent[0]["text"], sent[0]["key"]) == ("Hello", "secret")
+
+
 def test_language_that_the_local_service_lacks_is_not_sent(service):
     with pytest.raises(LanguageNotSupportedError):
         _translate("Hello", "swe")

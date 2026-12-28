@@ -25,7 +25,7 @@ class MicrosoftServiceRegistry:
     elapses, the service is assumed to be available again.
     """
 
-    def __init__(self, ttl_seconds: int = 600):
+    def __init__(self, ttl_seconds: float = 600):
         self.ttl = ttl_seconds
         self.unavailable_until: float = 0.0
 

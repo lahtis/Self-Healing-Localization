@@ -418,7 +418,7 @@ def run_space_test(
     print()
     print(f"Created space UUID: {space_uuid}")
 
-    add_status, memory_uuid, add_result = add_memory(
+    add_status, memory_uuid, _ = add_memory(
         space_uuid,
         source_text,
         target_text,

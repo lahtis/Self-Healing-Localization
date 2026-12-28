@@ -113,11 +113,7 @@ def is_allowed_local_url(url: str) -> bool:
     if port not in _ALLOWED_LOCAL_PORTS:
         return False
 
-    if hostname not in _LOOPBACK_LITERALS:
-        if _resolve_safe(hostname, port) is None:
-            return False
-
-    return True
+    return not (hostname not in _LOOPBACK_LITERALS and _resolve_safe(hostname, port) is None)
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):

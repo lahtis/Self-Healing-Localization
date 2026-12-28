@@ -66,22 +66,20 @@ class PapagoAdapter(TranslationProvider):
         client_secret: str | None = None,
     ):
         # Use the supplied credentials or read from environment.
-        self.client_id = (
-            client_id or get_env_value("NAVER_CLIENT_ID")
-        )
-        self.client_secret = (
+        client_id = client_id or get_env_value("NAVER_CLIENT_ID")
+        client_secret = (
             client_secret or get_env_value("NAVER_CLIENT_SECRET")
         )
 
-        if not self.client_id or not self.client_secret:
+        if not client_id or not client_secret:
             raise ValueError(
                 "Papago client_id and client_secret must be provided "
                 "as parameters or set as NAVER_CLIENT_ID and "
                 "NAVER_CLIENT_SECRET in ./.env/shl/.env"
             )
 
-        self.client_id = self.client_id.strip()
-        self.client_secret = self.client_secret.strip()
+        self.client_id: str = client_id.strip()
+        self.client_secret: str = client_secret.strip()
         self.base_url = PAPAGO_ENDPOINT
 
         # TTL-based registry.
@@ -112,17 +110,20 @@ class PapagoAdapter(TranslationProvider):
         """Translate text using Papago API."""
 
         # Pre-validate language pair.
-        if request.source_lang and request.source_lang.lower() != "auto":
-            # Papago itself decides which pairs it supports.
-            if not self.registry.is_pair_supported(
+        # Papago itself decides which pairs it supports.
+        if (
+            request.source_lang
+            and request.source_lang.lower() != "auto"
+            and not self.registry.is_pair_supported(
                 request.source_lang,
                 request.target_lang,
                 static_supported=True,
-            ):
-                raise ServiceUnavailableError(
-                    f"Papago pair {request.source_lang}->"
-                    f"{request.target_lang} temporarily unavailable"
-                )
+            )
+        ):
+            raise ServiceUnavailableError(
+                f"Papago pair {request.source_lang}->"
+                f"{request.target_lang} temporarily unavailable"
+            )
 
         payload = self.build_request(request)
         return self._call_api(payload, request)
@@ -232,7 +233,7 @@ class PapagoAdapter(TranslationProvider):
 
             message = response_data.get("message", {})
             result = message.get("result", {})
-            translated = result.get("translatedText")
+            translated: str | None = result.get("translatedText")
 
             if not translated:
                 raise TranslationError(
@@ -251,11 +252,14 @@ class PapagoAdapter(TranslationProvider):
                     "Papago returned unchanged text."
                 )
 
-            if not getattr(request, "html_format", False):
-                if "<" in translated and ">" in translated:
-                    raise TranslationError(
-                        "Papago returned unexpected HTML markup."
-                    )
+            if (
+                not getattr(request, "html_format", False)
+                and "<" in translated
+                and ">" in translated
+            ):
+                raise TranslationError(
+                    "Papago returned unexpected HTML markup."
+                )
 
             if len(translated) < 3 and len(payload["text"]) > 20:
                 raise TranslationError(
@@ -290,15 +294,14 @@ class PapagoAdapter(TranslationProvider):
             if normalized.code in {
                 "LANG_UNSUPPORTED",
                 "LANG_PAIR_UNSUPPORTED",
-            }:
-                if (
-                    request.source_lang
-                    and request.source_lang.lower() != "auto"
-                ):
-                    self.registry.mark_pair_unsupported(
-                        request.source_lang,
-                        request.target_lang,
-                    )
+            } and (
+                request.source_lang
+                and request.source_lang.lower() != "auto"
+            ):
+                self.registry.mark_pair_unsupported(
+                    request.source_lang,
+                    request.target_lang,
+                )
 
             raise self._map_normalized_error(normalized) from e
 

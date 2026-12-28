@@ -37,7 +37,7 @@ Description:
 #
 # These values describe the provider itself, not SHL policy.
 
-PROVIDER_CAPABILITIES = {
+PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
     "DeepL": {
         "html": True,
         "glossary": True,

@@ -14,6 +14,11 @@ import logging
 import threading
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    # Python 3.10 has no typing.Self.
+    from typing_extensions import Self
 
 logger = logging.getLogger(__name__)
 
@@ -264,7 +269,7 @@ class TranslationCache:
     # CONTEXT MANAGER (new)
     # ------------------------------------------------------------------
 
-    def __enter__(self) -> "TranslationCache":
+    def __enter__(self) -> "Self":
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:

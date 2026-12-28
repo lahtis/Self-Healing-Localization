@@ -78,7 +78,7 @@ def _load_json_file(
         "r",
         encoding="utf-8",
     ) as file:
-        data = json.load(file)
+        data: dict[str, Any] = json.load(file)
 
     return data
 
@@ -92,7 +92,7 @@ def _load_gzip_json_file(
         "rt",
         encoding="utf-8",
     ) as file:
-        data = json.load(file)
+        data: dict[str, Any] = json.load(file)
 
     return data
 

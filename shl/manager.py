@@ -47,14 +47,7 @@ class PreloaderManager:
     def discover_from_entry_points(self):
         if not self.entry_point_group:
             return
-        try:
-            eps = importlib.metadata.entry_points().select(
-                group=self.entry_point_group
-            )
-        except AttributeError:
-            eps = importlib.metadata.entry_points().get(
-                self.entry_point_group, []
-            )
+        eps = importlib.metadata.entry_points(group=self.entry_point_group)
         for ep in eps:
             self.preloaders.append(
                 PreloaderEntry(ep.name, self._make_ep_runner(ep))

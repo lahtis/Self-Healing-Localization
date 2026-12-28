@@ -364,6 +364,9 @@ class TranslationProcessor:
                 for start, end in self._placeholder_matcher(text)
             ]
 
+        if self._placeholder_pattern is None:
+            return []
+
         return [
             match.group(0)
             for match in re.finditer(self._placeholder_pattern, text)

@@ -23,7 +23,7 @@ Description:
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from shl.engine.localizer import Localizer
 from shl.engine.preload import (
@@ -42,6 +42,9 @@ from shl.language_validator import LanguageValidator
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value, load_shl_env
 from shl.utils.lang_utils import base_language, normalize_full_tag
+
+if TYPE_CHECKING:
+    from shl.config.policy_manager import ConfigManager
 
 logger = logging.getLogger(__name__)
 
@@ -384,7 +387,7 @@ class LocalizationEngine:
         This is localization fallback, not translation-provider fallback.
         """
 
-        value = localizer.get_text(key, fallback=False)
+        value: str | None = localizer.get_text(key, fallback=False)
 
         if value is not None:
             return value

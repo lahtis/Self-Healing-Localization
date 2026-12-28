@@ -147,13 +147,11 @@ def write_report(
             f"\nDynamic calls (cannot be extracted): "
             f"{len(collected.dynamic)}\n"
         )
-        shown = 0
-        for call in collected.dynamic:
+        for shown, call in enumerate(collected.dynamic, start=1):
             out.write(
                 f"  {call.file}:{call.line}  "
                 f"{call.function}(...)  [{call.reason}]\n"
             )
-            shown += 1
             if shown >= 30:
                 remaining = len(collected.dynamic) - shown
                 if remaining > 0:

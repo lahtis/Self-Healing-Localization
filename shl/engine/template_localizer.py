@@ -17,6 +17,7 @@ Description:
 """
 
 import atexit
+import contextlib
 import json
 import logging
 import os
@@ -207,8 +208,12 @@ class TemplateLocalizer:
                 f"{filepath}.{timestamp}.bak",
             )
 
-        except Exception:
-            pass
+        except OSError as error:
+            logger.error(
+                "Backup creation failed for %s: %s",
+                filepath,
+                error,
+            )
 
     # ------------------------------------------------------------------
     # Saving
@@ -267,11 +272,8 @@ class TemplateLocalizer:
                     error,
                 )
 
-            try:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-            except Exception:
-                pass
+            with contextlib.suppress(OSError):
+                os.remove(tmp_path)
 
             return False
 
@@ -310,8 +312,6 @@ class TemplateLocalizer:
         try:
             if self._save():
                 self._dirty = False
-        except Exception:
-            pass
         finally:
             self._shutting_down = False
 
@@ -326,10 +326,7 @@ class TemplateLocalizer:
         return True
 
     def __del__(self):
-        try:
-            self._alive = False
-        except Exception:
-            pass
+        self._alive = False
 
     # ------------------------------------------------------------------
     # Loading and migration

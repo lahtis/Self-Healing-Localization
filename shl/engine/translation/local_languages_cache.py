@@ -22,6 +22,7 @@ import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
@@ -41,12 +42,14 @@ FETCH_TIMEOUT_SECONDS = 5
 # LOAD / SAVE
 # ---------------------------------------------------------------------------
 
-def load_cache() -> dict:
+def load_cache() -> dict[str, Any]:
     """Load the local languages cache or return an empty one.
 
     A corrupted cache is backed up with a timestamp and the most
     recent valid backup is restored before giving up.
     """
+
+    data: dict[str, Any]
 
     if not CACHE_FILE.exists():
         return _empty_cache()

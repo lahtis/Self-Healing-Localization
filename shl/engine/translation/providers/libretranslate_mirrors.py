@@ -84,9 +84,7 @@ class LibreTranslateMirror:
         """
         if self.status == MIRROR_STATUS_AVAILABLE:
             return True
-        if self.status == MIRROR_STATUS_UNKNOWN:
-            return True
-        return False
+        return self.status == MIRROR_STATUS_UNKNOWN
 
     def get_api_key(self) -> str | None:
         """Return the API key from the environment, if configured."""
@@ -337,24 +335,22 @@ class LibreTranslateMirrorManager:
 
         # 1. Look through currently available mirrors.
         for mirror in sorted_mirrors:
-            if mirror.is_available():
-                if (
-                    target in mirror.supported_languages
-                    and source in mirror.supported_languages
-                ):
-                    return mirror
+            if mirror.is_available() and (
+                target in mirror.supported_languages
+                and source in mirror.supported_languages
+            ):
+                return mirror
 
         # 2. Fallback: force a global retry if nothing eligible
         #    supports the pair.
         for mirror in self.mirrors:
             mirror.test()
 
-            if mirror.is_available():
-                if (
-                    target in mirror.supported_languages
-                    and source in mirror.supported_languages
-                ):
-                    return mirror
+            if mirror.is_available() and (
+                target in mirror.supported_languages
+                and source in mirror.supported_languages
+            ):
+                return mirror
 
         return None
 

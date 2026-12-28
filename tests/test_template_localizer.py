@@ -75,12 +75,14 @@ class TestTemplateLocalizerInitialization:
         localizer = TemplateLocalizer(lang_code="pt-BR", base_lang="en", folder=temp_prompts_dir)
         expected_file = os.path.join(temp_prompts_dir, "pt-br.json")
         assert os.path.exists(expected_file)
+        assert localizer.lang_code == "pt-br"
 
     def test_initialization_with_pt_pt(self, temp_prompts_dir):
         """Test European Portuguese gets its own template file."""
         localizer = TemplateLocalizer(lang_code="pt-PT", base_lang="en", folder=temp_prompts_dir)
         expected_file = os.path.join(temp_prompts_dir, "pt-pt.json")
         assert os.path.exists(expected_file)
+        assert localizer.lang_code == "pt-pt"
 
     def test_initialization_base_lang_normalized(self, temp_prompts_dir):
         """Test that base language is normalized."""

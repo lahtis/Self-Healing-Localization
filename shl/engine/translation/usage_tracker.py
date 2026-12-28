@@ -23,7 +23,7 @@ class UsageTracker:
     and provider-specific usage statistics.
     """
 
-    def __init__(self, config: dict[str, Any] = None):
+    def __init__(self, config: dict[str, Any] | None = None):
         # Defaults: tracking enabled, default budget per provider (e.g. 100,000 characters)
         self.config = config or {}
         self.enabled = self.config.get("enabled", True)
@@ -40,7 +40,12 @@ class UsageTracker:
         if USAGE_CACHE_FILE.exists():
             try:
                 with USAGE_CACHE_FILE.open("r", encoding="utf-8") as f:
-                    return json.load(f)
+                    stats = json.load(f)
+
+                if isinstance(stats, dict):
+                    return stats
+
+                logger.warning("Usage stats cache is invalid, resetting stats.")
             except (json.JSONDecodeError, OSError):
                 logger.warning("Could not read usage stats cache, resetting stats.")
         

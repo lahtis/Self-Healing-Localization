@@ -49,9 +49,12 @@ def _find_languages(source, codes):
                 yield child.attr
             elif isinstance(child, ast.arg):
                 yield child.arg
-            elif isinstance(child, ast.Constant):
-                if isinstance(child.value, str) and not is_code(child.value):
-                    yield child.value
+            elif (
+                isinstance(child, ast.Constant)
+                and isinstance(child.value, str)
+                and not is_code(child.value)
+            ):
+                yield child.value
 
     def about_language(*nodes):
         return any(

@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The code passes `ruff` and `mypy`, and `pyproject.toml` has their settings.
+- `translate_text()` is declared to return `None` when a text cannot be
+  translated, as it already did.
 - `AGENTS.md` tells coding agents how SHL uses GLFM.
 - The code has no fixed language codes or language lists, and a test keeps it so.
   The default language is in `shl/data/defaults.json`. The languages of Google
@@ -48,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `LOCAL_TRANSLATOR_API_KEY` is sent to the local service. The name of the field
+  is `providers.local.request.api_key_field`, by default `api_key`.
+- The Local provider works when the text field has another name than `q`.
+- A failed backup of a broken template file is written to the log.
 - The scripts of a language are no longer mixed, such as simplified and
   traditional Chinese or Cyrillic and Latin Serbian. A script that is not the
   GLFM default has its own UI text file (`zho-Hant.json`, `srp-Latn.json`), and

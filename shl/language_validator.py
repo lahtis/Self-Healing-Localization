@@ -372,7 +372,7 @@ class LanguageValidator:
 
         info = self._find_language(lang_code)
         if info and info.get('bcp47'):
-            return info['bcp47']
+            return str(info['bcp47'])
 
         return normalize_full_tag(lang_code)
 
@@ -390,7 +390,7 @@ class LanguageValidator:
         if not info:
             return None
 
-        fallback = info.get('fallback', '')
+        fallback: str = info.get('fallback', '')
         if not fallback or fallback == lang_code:
             return None
 
@@ -409,7 +409,7 @@ class LanguageValidator:
         # Try to resolve fallback to ISO 639-1
         if fallback in self.languages:
             fb_info = self.languages[fallback]
-            fb_iso1 = fb_info.get('iso639_1', '')
+            fb_iso1: str = fb_info.get('iso639_1', '')
             if fb_iso1:
                 return fb_iso1
 
@@ -455,7 +455,8 @@ class LanguageValidator:
 
         info = self._find_language(lang_code)
         if info:
-            return info.get('written_scripts', [])
+            scripts: list[str] = info.get('written_scripts', [])
+            return scripts
         return None
 
     def get_default_script(self, lang_code: str) -> str | None:
@@ -465,7 +466,8 @@ class LanguageValidator:
 
         info = self._find_language(lang_code)
         if info:
-            return info.get('default_script')
+            script: str | None = info.get('default_script')
+            return script
         return None
 
     def get_family(self, lang_code: str) -> str | None:
@@ -491,7 +493,7 @@ class LanguageValidator:
         )
 
         for record in (info, *relatives):
-            group = record.get('iso639_5') or record.get('family')
+            group: str = record.get('iso639_5') or record.get('family') or ''
             if group:
                 return group
 
@@ -602,7 +604,7 @@ class LanguageValidator:
 
         # 3. GLFM fallback
         if info:
-            fallback = info.get('fallback', '')
+            fallback: str = info.get('fallback', '')
             if fallback and fallback not in seen:
                 chain.append(fallback)
                 seen.add(fallback)

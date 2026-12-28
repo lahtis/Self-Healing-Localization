@@ -65,7 +65,9 @@ def parse_bcp47(
     if not match:
         return None, None, None
 
-    return match.groups()
+    language, script, region = match.groups()
+
+    return language, script, region
 
 
 def normalize_full_tag(

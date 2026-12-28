@@ -113,15 +113,14 @@ class YandexAdapter(TranslationProvider):
         """Translate text using Yandex Cloud Translate API."""
 
         # Pre-validate language pair using registry.
-        if request.source_lang:
-            if not self.registry.is_pair_supported(
-                request.source_lang,
-                request.target_lang,
-            ):
-                raise LanguageNotSupportedError(
-                    f"Yandex does not support language pair "
-                    f"{request.source_lang}->{request.target_lang}"
-                )
+        if request.source_lang and not self.registry.is_pair_supported(
+            request.source_lang,
+            request.target_lang,
+        ):
+            raise LanguageNotSupportedError(
+                f"Yandex does not support language pair "
+                f"{request.source_lang}->{request.target_lang}"
+            )
 
         payload = self.build_request(request)
         return self._call_api(payload, request)
@@ -197,7 +196,7 @@ class YandexAdapter(TranslationProvider):
                     "Yandex returned an empty translations payload"
                 )
 
-            translated = translations[0].get("text")
+            translated: str = translations[0].get("text")
 
             # Yandex may not return the detected language in all
             # responses.
@@ -223,20 +222,26 @@ class YandexAdapter(TranslationProvider):
                 )
 
             # 2. Unexpected detected source language
-            if request.source_lang and detected:
-                if detected != request.source_lang.lower():
-                    raise TranslationError(
-                        f"Yandex detected unexpected source language "
-                        f"'{detected}' for input declared as "
-                        f"'{request.source_lang}'."
-                    )
+            if (
+                request.source_lang
+                and detected
+                and detected != request.source_lang.lower()
+            ):
+                raise TranslationError(
+                    f"Yandex detected unexpected source language "
+                    f"'{detected}' for input declared as "
+                    f"'{request.source_lang}'."
+                )
 
             # 3. Unexpected HTML markup
-            if not request.html_format:
-                if "<" in translated and ">" in translated:
-                    raise TranslationError(
-                        "Yandex returned unexpected HTML markup."
-                    )
+            if (
+                not request.html_format
+                and "<" in translated
+                and ">" in translated
+            ):
+                raise TranslationError(
+                    "Yandex returned unexpected HTML markup."
+                )
 
             # 4. Suspiciously short output
             if (
@@ -281,12 +286,11 @@ class YandexAdapter(TranslationProvider):
             if normalized.code in {
                 "LANG_UNSUPPORTED",
                 "LANG_PAIR_UNSUPPORTED",
-            }:
-                if request.source_lang:
-                    self.registry.mark_pair_unsupported(
-                        request.source_lang,
-                        request.target_lang,
-                    )
+            } and request.source_lang:
+                self.registry.mark_pair_unsupported(
+                    request.source_lang,
+                    request.target_lang,
+                )
 
             raise self._map_normalized_error(normalized) from e
 

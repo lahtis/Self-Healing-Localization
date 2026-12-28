@@ -63,19 +63,19 @@ class GoogleV2Adapter(TranslationProvider):
         api_key: str | None = None,
         backup_api_key: str | None = None,
     ):
-        self.api_key = api_key or get_env_value("GOOGLE_API_KEY")
+        api_key = api_key or get_env_value("GOOGLE_API_KEY")
         self.backup_api_key = (
             backup_api_key
             or get_env_value("GOOGLE_BACKUP_API_KEY")
         )
 
-        if not self.api_key:
+        if not api_key:
             raise ValueError(
                 "Google Cloud Translation API key must be provided as "
                 "parameter or set as GOOGLE_API_KEY in ./.env/shl/.env"
             )
 
-        self.api_key = self.api_key.strip()
+        self.api_key: str = api_key.strip()
 
         if self.backup_api_key:
             self.backup_api_key = self.backup_api_key.strip()
@@ -115,15 +115,14 @@ class GoogleV2Adapter(TranslationProvider):
         on failure.
         """
 
-        if request.source_lang:
-            if not self.registry.is_pair_supported(
-                request.source_lang,
-                request.target_lang,
-            ):
-                raise LanguageNotSupportedError(
-                    f"Google Translate does not support language pair "
-                    f"{request.source_lang}->{request.target_lang}"
-                )
+        if request.source_lang and not self.registry.is_pair_supported(
+            request.source_lang,
+            request.target_lang,
+        ):
+            raise LanguageNotSupportedError(
+                f"Google Translate does not support language pair "
+                f"{request.source_lang}->{request.target_lang}"
+            )
 
         payload = self.build_request(request)
 
@@ -140,8 +139,8 @@ class GoogleV2Adapter(TranslationProvider):
             ServiceUnavailableError,
         ) as primary_err:
 
-            if not self.has_backup:
-                raise primary_err
+            if not self.has_backup or not self.backup_api_key:
+                raise
 
             logger.warning(
                 "Primary Google Cloud Translation request failed (%s). "
@@ -304,7 +303,7 @@ class GoogleV2Adapter(TranslationProvider):
                     "payload"
                 )
 
-            translated = translations[0].get("translatedText", "")
+            translated: str = translations[0].get("translatedText", "")
 
             detected = translations[0].get(
                 "detectedSourceLanguage",
@@ -336,12 +335,15 @@ class GoogleV2Adapter(TranslationProvider):
                     )
 
             # 3. Unexpected HTML markup
-            if payload["format"] == "text":
-                if "<" in translated and ">" in translated:
-                    raise TranslationError(
-                        "Google Translate returned unexpected HTML "
-                        "markup."
-                    )
+            if (
+                payload["format"] == "text"
+                and "<" in translated
+                and ">" in translated
+            ):
+                raise TranslationError(
+                    "Google Translate returned unexpected HTML "
+                    "markup."
+                )
 
             # 4. Suspiciously short output
             if len(translated) < 3 and len(payload["q"][0]) > 20:

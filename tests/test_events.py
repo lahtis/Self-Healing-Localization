@@ -9,6 +9,7 @@ Description:
     fake translate_text and a temporary directory for locales.
 """
 
+from dataclasses import FrozenInstanceError
 from unittest.mock import patch
 
 import pytest
@@ -90,7 +91,7 @@ class TestPreloadEvent:
             total=3,
             message="...",
         )
-        with pytest.raises(Exception):
+        with pytest.raises(FrozenInstanceError):
             event.kind = "changed"
 
 

@@ -61,18 +61,18 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
     def __init__(self, api_key: str | None = None):
 
         # Use the supplied key or read from environment.
-        self.api_key = api_key or get_env_value(
+        api_key = api_key or get_env_value(
             "MICROSOFT_TRANSLATOR_KEY"
         )
 
-        if not self.api_key:
+        if not api_key:
             raise ValueError(
                 "Microsoft Translator API key must be provided as "
                 "parameter or set as MICROSOFT_TRANSLATOR_KEY in "
                 "./.env/shl/.env"
             )
 
-        self.api_key = self.api_key.strip()
+        self.api_key: str = api_key.strip()
 
         # Base API endpoint (v3).
         self.base_url = (
@@ -247,7 +247,7 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                     "array"
                 )
 
-            translated = translations[0].get("text", "")
+            translated: str = translations[0].get("text", "")
 
             # --- SECURITY CHECKS ---
 
@@ -263,12 +263,15 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                 )
 
             # 2. Unexpected HTML markup when html_format=False
-            if not request.html_format:
-                if "<" in translated and ">" in translated:
-                    raise TranslationError(
-                        "Microsoft Translator returned unexpected "
-                        "HTML markup."
-                    )
+            if (
+                not request.html_format
+                and "<" in translated
+                and ">" in translated
+            ):
+                raise TranslationError(
+                    "Microsoft Translator returned unexpected "
+                    "HTML markup."
+                )
 
             # 3. Suspiciously short output
             if len(translated) < 3 and len(request.text) > 20:

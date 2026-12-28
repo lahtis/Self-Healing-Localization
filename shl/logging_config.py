@@ -110,7 +110,7 @@ def setup_logging(
         >>> setup_logging()
         >>> setup_logging(console_level=logging.DEBUG, force=True)
     """
-    global _logging_initialized, _active_log_files
+    global _logging_initialized
     
     if _logging_initialized and not force:
         return logging.getLogger()
@@ -257,12 +257,13 @@ def remove_handler(
         removed += 1
         
         # Also remove from active log files if it's a file handler
-        if handler_type == 'RotatingFileHandler':
-            global _active_log_files
-            if hasattr(handler, 'baseFilename'):
-                filename = handler.baseFilename
-                if filename in _active_log_files:
-                    _active_log_files.remove(filename)
+        if (
+            handler_type == 'RotatingFileHandler'
+            and hasattr(handler, 'baseFilename')
+        ):
+            filename = handler.baseFilename
+            if filename in _active_log_files:
+                _active_log_files.remove(filename)
     
     if removed > 0:
         logging.getLogger().info(f"Removed {removed} {handler_type} handler(s)")
@@ -317,7 +318,7 @@ def reset_logging() -> None:
         >>> reset_logging()
         >>> setup_logging(console_level=logging.DEBUG)
     """
-    global _logging_initialized, _active_log_files
+    global _logging_initialized
     
     root_logger = logging.getLogger()
     root_logger.handlers.clear()

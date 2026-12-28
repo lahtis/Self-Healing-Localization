@@ -82,6 +82,7 @@ __all__ = [
     # Translation - main functions
     "translate_text",
     "get_best_provider",
+    "get_supported_languages",
     # Translation - cache
     "TranslationCache",
     # Translation - metadata

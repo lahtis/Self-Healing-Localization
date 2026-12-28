@@ -15,6 +15,7 @@ Description:
 """
 
 import atexit
+import contextlib
 import json
 import logging
 import os
@@ -111,7 +112,7 @@ class Localizer:
             )
             if value and isinstance(value, str) and value.strip():
                 logger.debug("Language from config.toml: %s", value)
-                return value.strip()
+                return str(value).strip()
         except Exception as error:
             logger.debug("config.toml read failed: %s", error)
 
@@ -125,7 +126,7 @@ class Localizer:
                     value = parser.get("SETTINGS", "language")
                     if value and value.strip():
                         logger.debug("Language from config.conf: %s", value)
-                        return value.strip()
+                        return str(value).strip()
         except Exception as error:
             logger.debug("config.conf read failed: %s", error)
 
@@ -133,7 +134,7 @@ class Localizer:
         value = os.environ.get("SHL_LANGUAGE")
         if value and value.strip():
             logger.debug("Language from SHL_LANGUAGE: %s", value)
-            return value.strip()
+            return str(value).strip()
 
         # 4. LANG environment variable (locale)
         raw = os.environ.get("LANG", "")
@@ -243,11 +244,8 @@ class Localizer:
 
         except Exception as error:
             logger.error("Save failed for %s: %s", filepath, error)
-            try:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-            except Exception:
-                pass
+            with contextlib.suppress(OSError):
+                os.remove(tmp_path)
             return False
 
     def _save(self) -> bool:
@@ -286,10 +284,7 @@ class Localizer:
         return True
 
     def __del__(self):
-        try:
-            self._alive = False
-        except Exception:
-            pass
+        self._alive = False
 
     def _mark_dirty(self) -> None:
         self._dirty = True
@@ -414,17 +409,17 @@ class Localizer:
                 self.folder, f"{normalized_lang}.json"
             )
 
-            if not os.path.exists(lang_file):
-                lang_file = next(
-                    filter(os.path.exists, self._legacy_files(lang_code)),
-                    None,
-                )
+            existing = filter(
+                os.path.exists,
+                [lang_file, *self._legacy_files(lang_code)],
+            )
+            found_file = next(existing, None)
 
-            if lang_file is None:
+            if found_file is None:
                 self._loaded_langs[normalized_lang] = {}
                 return None
 
-            texts = self._load_json_safe(lang_file)
+            texts = self._load_json_safe(found_file)
             if texts is None:
                 self._loaded_langs[normalized_lang] = {}
                 return None

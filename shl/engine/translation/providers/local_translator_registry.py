@@ -15,6 +15,7 @@ Description:
 
 import time
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 
 @dataclass
@@ -33,8 +34,8 @@ class LocalRegistry:
     recreated without losing runtime knowledge about which pairs work.
     """
 
-    _shared_status: dict[
-        str, dict[tuple[str, str], PairStatus]
+    _shared_status: ClassVar[
+        dict[str, dict[tuple[str, str], PairStatus]]
     ] = {}
 
     def __init__(
@@ -87,15 +88,14 @@ class LocalRegistry:
         if status is None:
             return True
 
-        if not status.supported:
-            if (
-                time.time() - status.last_checked
-                > self._retry_after_seconds
-            ):
-                status.supported = True
-                status.failure_count = 0
-                status.last_checked = time.time()
-                return True
+        if not status.supported and (
+            time.time() - status.last_checked
+            > self._retry_after_seconds
+        ):
+            status.supported = True
+            status.failure_count = 0
+            status.last_checked = time.time()
+            return True
 
         return status.supported
 

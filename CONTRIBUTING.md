@@ -74,6 +74,8 @@ If tests exist:
 
 ```bash
 pytest
+ruff check .
+mypy shl
 ```
 
 ### 6. Submit a Pull Request

@@ -127,7 +127,7 @@ class GoogleV3Adapter(TranslationProvider):
             ServiceUnavailableError,
         ) as primary_err:
             if not self.has_backup:
-                raise primary_err
+                raise
 
             logger.warning(
                 "Primary Google Cloud Translation request failed (%s). "
@@ -247,7 +247,7 @@ class GoogleV3Adapter(TranslationProvider):
                     "Google API returned an empty translations array"
                 )
 
-            translated = translations[0].get("translatedText")
+            translated: str | None = translations[0].get("translatedText")
 
             if translated is not None:
                 logger.debug(

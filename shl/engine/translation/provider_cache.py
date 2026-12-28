@@ -31,6 +31,7 @@ import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from urllib.request import Request
 
 from shl.config import get_config_value
@@ -375,7 +376,7 @@ def generate_cache(previous: dict | None = None) -> dict:
     # Local provider reads its languages from local_languages_cache.json.
     local = fetch_local()
 
-    cache = {
+    cache: dict[str, Any] = {
         "providers": {
             "microsoft_translator": microsoft,
             "libretranslate": libretranslate,
