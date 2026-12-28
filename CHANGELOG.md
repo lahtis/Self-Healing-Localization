@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   languages with the same language group and script, and nearer than the base
   language, are used.
 - `LanguageValidator.get_nearest_languages()` and `Localizer.has_texts()`.
+- `MemoryManager.find_translations()` finds stored translations in MyMemory.dev by
+  words or by meaning, optionally only for given languages. Each result has the
+  texts, languages, style, glossary, UUID and similarity.
 - `MemoryManager.delete_translation()` deletes the stored translations of a text
   from MyMemory.dev, and `PrivateMyMemoryBackend.delete_memory()` deletes one
   memory by UUID. On a free MyMemory.dev plan a deletion is permanent.
@@ -31,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Texts with several lines are read correctly from the translation memory. Only
+  the first line of each text was read, so a cut or wrong translation could be
+  returned.
+- The translation memory checks up to 100 search results for an exact match
+  instead of 10.
 - `glossary_id` reaches DeepL. It was ignored, and only
   `glossary={"id": ...}` worked. If both are set, `glossary_id` is used.
 - The translation cache and memory keep translations made with different

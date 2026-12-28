@@ -102,3 +102,32 @@ Only languages with the same language group and script are used, and only those
 nearer than the base language. Set `fallback_to_base` to `False` in `config` to
 turn off both the substitute and the base language.
 
+### 5. Searching the Translation Memory (optional)
+The MyMemory.dev memory is optional and off by default. When it is on, you can
+look up the translations SHL has stored there:
+
+```python
+from shl.engine.translation.memory.memory_manager import MemoryManager
+
+memory = MemoryManager()
+
+for entry in memory.find_translations("save", target_lang="fi", limit=10):
+    print(entry.source_text, "->", entry.translated_text, entry.similarity)
+```
+
+The search finds words and similar meanings, best match first. Delete a wrong
+translation with the values of the entry:
+
+```python
+memory.delete_translation(
+    entry.source_text,
+    entry.source_lang,
+    entry.target_lang,
+    style_id=entry.style_id,
+    glossary=entry.glossary,
+)
+```
+
+MyMemory.dev indexes new memories in the background, so a new translation can
+take a while to appear in the results.
+

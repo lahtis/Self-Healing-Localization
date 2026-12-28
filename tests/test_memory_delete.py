@@ -58,7 +58,9 @@ def test_only_exact_matches_are_deleted(manager, backend):
 
     assert manager.delete_translation(**PAIR) == 2
     assert _deleted(backend) == {"match-1", "match-2"}
-    backend.search.assert_called_once_with(query="Save", space_uuid="space-1")
+    backend.search.assert_called_once_with(
+        query="Save", space_uuid="space-1", limit=100
+    )
 
 
 def test_style_and_glossary_select_the_entry(manager, backend):

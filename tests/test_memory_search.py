@@ -1,0 +1,163 @@
+"""Tests for searching the translation memory. No network is used."""
+
+from unittest.mock import MagicMock
+
+import pytest
+
+from shl.engine.translation.memory.memory_manager import (
+    MemoryManager,
+    StoredTranslation,
+)
+from shl.engine.translation.memory.private_mymemory import MyMemoryHTTPError
+
+
+@pytest.fixture
+def backend():
+    """Backend that returns every stored memory, newest last."""
+    backend = MagicMock(space_uuid="space-1")
+    memories = []
+
+    def add_memory(content, memory_type):
+        memories.append(
+            {
+                "uuid": f"add-{len(memories)}",
+                "content": content,
+                "similarity": 0.9 - len(memories) / 10,
+            }
+        )
+
+    backend.add_memory.side_effect = add_memory
+    backend.search.side_effect = lambda **kwargs: list(memories)
+    backend.memories = memories
+    return backend
+
+
+@pytest.fixture
+def manager(backend):
+    config = MagicMock()
+    config.get_memory_settings.return_value = {"enabled": True}
+    manager = MemoryManager(config_manager=config)
+    manager._private_mymemory = backend
+    return manager
+
+
+def _store(manager, source, translated, target="fi", **options):
+    manager.store_translation(source, translated, "en", target, **options)
+
+
+def test_find_returns_everything_known_about_a_translation(manager):
+    _store(manager, "Save the file", "Tallenna", style_id="s1", glossary="g1")
+
+    assert manager.find_translations("save") == [
+        StoredTranslation(
+            source_text="Save the file",
+            translated_text="Tallenna",
+            source_lang="en",
+            target_lang="fi",
+            style_id="s1",
+            glossary="g1",
+            uuid="add-0",
+            similarity=0.9,
+        )
+    ]
+
+
+def test_find_filters_by_language_in_any_code_format(manager):
+    _store(manager, "Save", "Tallenna")
+    _store(manager, "Save", "Spara", target="sv")
+
+    def texts(**languages):
+        found = manager.find_translations("save", **languages)
+        return [entry.translated_text for entry in found]
+
+    assert texts() == ["Tallenna", "Spara"]
+    assert texts(target_lang="swe") == ["Spara"]
+    assert texts(source_lang="eng", target_lang="fin") == ["Tallenna"]
+    assert texts(source_lang="fi") == []
+
+
+def test_find_leaves_out_other_notes_and_respects_the_limit(manager, backend):
+    backend.memories.append({"uuid": "note", "content": "Remember to save money"})
+    _store(manager, "Save", "Tallenna")
+    _store(manager, "Save as", "Tallenna nimellä")
+
+    found = manager.find_translations("save", limit=1)
+
+    assert [entry.source_text for entry in found] == ["Save"]
+
+
+def test_found_entry_can_be_deleted(manager, backend):
+    _store(manager, "Save", "Tallenna")
+    _store(manager, "Save", "Talleta", glossary="g1")
+    entry = manager.find_translations("save")[1]
+
+    deleted = manager.delete_translation(
+        entry.source_text,
+        entry.source_lang,
+        entry.target_lang,
+        style_id=entry.style_id,
+        glossary=entry.glossary,
+    )
+
+    assert deleted == 1
+    backend.delete_memory.assert_called_once_with("add-1")
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"query": " "},
+        {"query": "save", "limit": 0},
+        {"query": "save", "target_lang": "not-a-language"},
+    ],
+)
+def test_find_rejects_invalid_arguments(manager, backend, arguments):
+    with pytest.raises(ValueError):
+        manager.find_translations(**arguments)
+
+    backend.search.assert_not_called()
+
+
+def test_find_reports_a_failed_search(manager, backend):
+    """An error must not look like an empty memory."""
+    backend.search.side_effect = MyMemoryHTTPError("server error")
+
+    with pytest.raises(MyMemoryHTTPError):
+        manager.find_translations("save")
+
+
+def test_find_returns_nothing_when_memory_is_disabled():
+    config = MagicMock()
+    config.get_memory_settings.return_value = {"enabled": False}
+
+    assert MemoryManager(config_manager=config).find_translations("save") == []
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_text_with_several_lines_is_found_whole(manager, newline):
+    source = newline.join(["Save", "", "the file"])
+    _store(manager, source, "Tallenna\n\ntiedosto", glossary="g1")
+
+    found = manager.search_translation(source, "en", "fi", glossary="g1")
+
+    assert found == "Tallenna\n\ntiedosto"
+
+
+def test_first_line_does_not_match_a_longer_text(manager):
+    _store(manager, "Save\nthe file", "Tallenna\ntiedosto")
+
+    assert manager.search_translation("Save", "en", "fi") is None
+
+
+def test_field_name_inside_a_text_is_part_of_the_text(manager):
+    _store(manager, "Note\nStyle: bold", "Huom\nGlossary: ei")
+
+    found = manager.search_translation("Note\nStyle: bold", "en", "fi")
+
+    assert found == "Huom\nGlossary: ei"
+
+
+def test_exact_search_asks_for_enough_results(manager, backend):
+    manager.search_translation("Save", "en", "fi")
+
+    assert backend.search.call_args.kwargs["limit"] == 100

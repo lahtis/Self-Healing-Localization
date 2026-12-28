@@ -243,7 +243,7 @@ def test_memory_keeps_translations_of_each_glossary_apart():
     backend.add_memory.side_effect = (
         lambda content, memory_type: memories.append(content)
     )
-    backend.search.side_effect = lambda query, space_uuid: list(memories)
+    backend.search.side_effect = lambda query, space_uuid, limit: list(memories)
     manager._private_mymemory = backend
 
     pair = {"source_text": "Save", "source_lang": "en", "target_lang": "fi"}

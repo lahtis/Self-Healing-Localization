@@ -8,7 +8,8 @@ Description:
 """
 
 import logging
-from typing import Any, Dict, Iterator, Optional, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, Iterator, List, Optional
 
 from shl.config.policy_manager import ConfigManager
 from shl.language_parser import LanguageParser
@@ -22,6 +23,25 @@ from .private_mymemory import (
 
 
 logger = logging.getLogger(__name__)
+
+# Largest number of results MyMemory.dev returns for one search. Its
+# default is 10, which can leave out an exact match when many similar
+# texts or languages are stored.
+MAX_SEARCH_RESULTS = 100
+
+
+@dataclass(frozen=True)
+class StoredTranslation:
+    """A translation found in the translation memory."""
+
+    source_text: str
+    translated_text: str
+    source_lang: str
+    target_lang: str
+    style_id: str = ""
+    glossary: str = ""
+    uuid: Optional[str] = None
+    similarity: Optional[float] = None
 
 
 class MemoryManager:
@@ -117,7 +137,7 @@ class MemoryManager:
             if backend is None:
                 return None
 
-            for _, translation in self._matching_memories(
+            for entry in self._matching_memories(
                 backend,
                 source_text,
                 source_lang,
@@ -125,9 +145,6 @@ class MemoryManager:
                 style_id,
                 glossary,
             ):
-                if not translation:
-                    continue
-
                 logger.debug(
                     "Translation memory hit: %s -> %s (style=%s)",
                     source_lang,
@@ -135,7 +152,7 @@ class MemoryManager:
                     style_id or "",
                 )
 
-                return translation
+                return entry.translated_text
 
             logger.debug(
                 "No translation memory hit for %s -> %s (style=%s).",
@@ -174,6 +191,99 @@ class MemoryManager:
 
             return None
 
+    def find_translations(
+        self,
+        query: str,
+        source_lang: Optional[str] = None,
+        target_lang: Optional[str] = None,
+        limit: int = 20,
+    ) -> List[StoredTranslation]:
+        """
+        Find stored translations by words or by meaning.
+
+        Unlike search_translation(), the text does not have to match
+        exactly. The query may be in any language. Other notes in the
+        same space are left out.
+
+        Args:
+            query: Text to look for
+            source_lang: Only translations from this language
+            target_lang: Only translations into this language
+            limit: Largest number of translations to return
+
+        Returns:
+            Matching translations, best match first. An empty list if
+            nothing was found or the memory is disabled.
+
+        Raises:
+            ValueError: If the query is empty, the limit is below 1 or a
+                language is unknown.
+            MyMemoryError: If the service rejects the search.
+        """
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("A search query is required.")
+
+        if limit < 1:
+            raise ValueError("The limit must be at least 1.")
+
+        source = self.language_parser.normalize(source_lang) if source_lang else None
+        target = self.language_parser.normalize(target_lang) if target_lang else None
+
+        backend = self._get_private_mymemory()
+
+        if backend is None:
+            return []
+
+        found = [
+            entry
+            for entry in self._search_entries(backend, query)
+            if (source is None or self._language_id(entry.source_lang) == source)
+            and (target is None or self._language_id(entry.target_lang) == target)
+        ]
+
+        return found[:limit]
+
+    def _language_id(self, language: str) -> Optional[str]:
+        """Return the ISO 639-3 code of a stored language, or None."""
+        try:
+            return self.language_parser.normalize(language)
+        except (TypeError, ValueError):
+            logger.debug("Memory entry has an unknown language: %s", language)
+            return None
+
+    def _search_entries(
+        self,
+        backend: PrivateMyMemoryBackend,
+        query: str,
+    ) -> Iterator[StoredTranslation]:
+        """Search the SHL space and yield the results that SHL has stored."""
+        results = backend.search(
+            query=query,
+            space_uuid=backend.space_uuid,
+            limit=MAX_SEARCH_RESULTS,
+        )
+
+        for result in results:
+            memory = self._parse_memory_content(
+                self._extract_memory_content(result) or ""
+            )
+
+            if memory is None:
+                continue
+
+            details = result if isinstance(result, dict) else {}
+
+            yield StoredTranslation(
+                source_text=memory["source"],
+                translated_text=memory["translation"],
+                source_lang=memory["source_language"],
+                target_lang=memory["target_language"],
+                style_id=memory.get("style", ""),
+                glossary=memory.get("glossary", ""),
+                uuid=details.get("uuid"),
+                similarity=details.get("similarity"),
+            )
+
     def _matching_memories(
         self,
         backend: PrivateMyMemoryBackend,
@@ -182,54 +292,25 @@ class MemoryManager:
         target_lang: str,
         style_id: Optional[str],
         glossary: str,
-    ) -> Iterator[Tuple[Any, str]]:
-        """Yield (search result, translation) for every exact match.
+    ) -> Iterator[StoredTranslation]:
+        """Yield every exact match.
 
         The search is semantic, so each result is checked: source text,
         language pair, style and glossary must all be the same.
         """
-        language_pair = self.language_parser.normalize_pair(
-            source_lang,
-            target_lang,
-        )
+        source = self.language_parser.normalize(source_lang)
+        target = self.language_parser.normalize(target_lang)
+        text = source_text.replace("\r\n", "\n").strip()
 
-        results = backend.search(
-            query=source_text,
-            space_uuid=backend.space_uuid,
-        )
-
-        for result in results:
-            content = self._extract_memory_content(result)
-
-            if not content:
-                continue
-
-            memory = self._parse_memory_content(content)
-
-            if memory is None:
-                continue
-
-            try:
-                stored_pair = self.language_parser.normalize_pair(
-                    memory["source_language"],
-                    memory["target_language"],
-                )
-            except (TypeError, ValueError):
-                logger.debug(
-                    "Ignoring memory entry with unknown "
-                    "language pair: %s -> %s",
-                    memory["source_language"],
-                    memory["target_language"],
-                )
-                continue
-
+        for entry in self._search_entries(backend, source_text):
             if (
-                stored_pair == language_pair
-                and memory["source"].strip() == source_text.strip()
-                and memory.get("style", "") == (style_id or "").strip()
-                and memory.get("glossary", "") == glossary.strip()
+                entry.source_text == text
+                and entry.style_id == (style_id or "").strip()
+                and entry.glossary == glossary.strip()
+                and self._language_id(entry.source_lang) == source
+                and self._language_id(entry.target_lang) == target
             ):
-                yield result, memory["translation"]
+                yield entry
 
     def delete_translation(
         self,
@@ -260,8 +341,8 @@ class MemoryManager:
 
         # Collect first, so that nothing is deleted if the search fails.
         uuids = {
-            result["uuid"]
-            for result, _ in self._matching_memories(
+            entry.uuid
+            for entry in self._matching_memories(
                 backend,
                 source_text,
                 source_lang,
@@ -269,7 +350,7 @@ class MemoryManager:
                 style_id,
                 glossary,
             )
-            if isinstance(result, dict) and result.get("uuid")
+            if entry.uuid
         }
         deleted = 0
 
@@ -325,25 +406,37 @@ class MemoryManager:
             Translation: ...
             Style: ...
             Glossary: ... (only when a glossary was used)
+
+        A value can have several lines: it continues until the next
+        field in this order begins.
         """
-        values: Dict[str, str] = {}
+        fields = (
+            ("source_language", "Source language:"),
+            ("target_language", "Target language:"),
+            ("source", "Source:"),
+            ("translation", "Translation:"),
+            ("style", "Style:"),
+            ("glossary", "Glossary:"),
+        )
 
-        prefixes = {
-            "source_language": "Source language:",
-            "target_language": "Target language:",
-            "source": "Source:",
-            "translation": "Translation:",
-            "style": "Style:",
-            "glossary": "Glossary:",
-        }
+        collected: Dict[str, List[str]] = {}
+        current: Optional[List[str]] = None
 
-        lines = content.splitlines()
+        for line in content.replace("\r\n", "\n").split("\n"):
+            if len(collected) < len(fields):
+                key, prefix = fields[len(collected)]
 
-        for line in lines:
-            for key, prefix in prefixes.items():
                 if line.startswith(prefix):
-                    values[key] = line[len(prefix):].strip()
-                    break
+                    current = collected[key] = [line[len(prefix):]]
+                    continue
+
+            if current is not None:
+                current.append(line)
+
+        values = {
+            key: "\n".join(lines).strip()
+            for key, lines in collected.items()
+        }
 
         required = (
             "source_language",
