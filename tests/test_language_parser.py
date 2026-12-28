@@ -1,57 +1,60 @@
 """
 Tests for provider-specific language code resolution in LanguageParser.
 
-These tests use the provider language data stored in the local
-.languages_cache.json cache.
+The provider codes are a sample of the languages LibreTranslate reports.
 """
 
 import json
-from pathlib import Path
+
+import pytest
 
 from shl.language_parser import LanguageParser
 
 
-CACHE_FILE = Path(".languages_cache.json")
+LIBRETRANSLATE_CODES = {
+    "en": "English",
+    "fi": "Finnish",
+    "nb": "Norwegian",
+    "sv": "Swedish",
+    "zh-hans": "Chinese",
+    "zh-hant": "Chinese (traditional)",
+}
 
 
-def load_provider_codes(provider):
-    with CACHE_FILE.open("r", encoding="utf-8") as file:
-        cache = json.load(file)
-
-    return cache["providers"][provider]
+@pytest.fixture
+def provider_codes():
+    return LIBRETRANSLATE_CODES
 
 
-def test_basic_provider_language_codes():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
+@pytest.fixture
+def parser(tmp_path):
+    cache_file = tmp_path / "languages_cache.json"
+    cache_file.write_text(
+        json.dumps({"providers": {"libretranslate": LIBRETRANSLATE_CODES}}),
+        encoding="utf-8",
+    )
+    return LanguageParser(cache_path=cache_file)
 
+
+def test_basic_provider_language_codes(parser, provider_codes):
     assert parser.get_provider_code("eng", "LibreTranslate") in provider_codes
     assert parser.get_provider_code("fin", "LibreTranslate") in provider_codes
     assert parser.get_provider_code("swe", "LibreTranslate") in provider_codes
 
 
-def test_chinese_default_provider_code():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
-
+def test_chinese_default_provider_code(parser, provider_codes):
     result = parser.get_provider_code("zho", "LibreTranslate")
 
     assert result in provider_codes
 
 
-def test_chinese_region_variant():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
-
+def test_chinese_region_variant(parser, provider_codes):
     result = parser.get_provider_code("zh-CN", "LibreTranslate")
 
     assert result in provider_codes
 
 
-def test_chinese_script_region_variant():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
-
+def test_chinese_script_region_variant(parser, provider_codes):
     result = parser.get_provider_code(
         "zh-Hans-CN",
         "LibreTranslate",
@@ -60,19 +63,13 @@ def test_chinese_script_region_variant():
     assert result in provider_codes
 
 
-def test_norwegian_provider_language_code():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
-
+def test_norwegian_provider_language_code(parser, provider_codes):
     result = parser.get_provider_code("nor", "LibreTranslate")
 
     assert result in provider_codes
 
 
-def test_norwegian_bcp47_variants():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
-
+def test_norwegian_bcp47_variants(parser, provider_codes):
     assert parser.get_provider_code(
         "no",
         "LibreTranslate",
@@ -84,10 +81,7 @@ def test_norwegian_bcp47_variants():
     ) in provider_codes
 
 
-def test_norwegian_resolves_to_provider_language_name():
-    parser = LanguageParser()
-    provider_codes = load_provider_codes("libretranslate")
-
+def test_norwegian_resolves_to_provider_language_name(parser, provider_codes):
     result = parser.get_provider_code(
         "nor",
         "LibreTranslate",

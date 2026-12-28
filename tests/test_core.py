@@ -430,7 +430,7 @@ def test_engine_set_language():
     engine.set_language("fi")
 
     assert engine.lang_code == "fi"
-    assert engine.ui_localizer.lang_code == "fi"
+    assert engine.ui_localizer.lang_code == "fin"
     assert engine.template_localizer.lang_code == "fi"
 
 
@@ -462,7 +462,7 @@ def test_engine_ensure_language(
 
     sv_ui = os.path.join(
         temp_locales_dir,
-        "sv.json",
+        "swe.json",
     )
 
     sv_prompts = os.path.join(
@@ -700,12 +700,15 @@ def test_engine_fallback_glfm_first(
 
 
 @pytest.mark.slow
-def test_integration_engine_with_real_translation():
+def test_integration_engine_with_real_translation(tmp_path):
     """
     Integration test with real translation.
 
     This test may require network access and a configured provider.
     """
+    if not router.get_provider_priority(target_lang="fi"):
+        pytest.skip("no translation provider is enabled")
+
     config = {
         "m_translation_enabled": True,
     }
@@ -713,6 +716,8 @@ def test_integration_engine_with_real_translation():
     engine = LocalizationEngine(
         lang_code="fi",
         base_lang="en",
+        ui_folder=str(tmp_path / "locales"),
+        template_folder=str(tmp_path / "prompts"),
         config=config,
     )
 

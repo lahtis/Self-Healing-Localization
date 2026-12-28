@@ -5,9 +5,6 @@ Tests for SHL TranslationProcessor.
 import pytest
 
 from shl.engine.translation.metadata import TranslationRequest
-from shl.engine.translation.placeholder import (
-    PlaceholderIntegrityError,
-)
 from shl.engine.translation.processor import (
     TranslationProcessor,
 )
@@ -345,7 +342,7 @@ def test_original_request_is_not_modified() -> None:
 
 
 def test_missing_placeholder_is_detected() -> None:
-    """Removing a placeholder must raise an integrity error."""
+    """If the provider drops a placeholder, the original text is kept."""
     def translator(request: TranslationRequest) -> str:
         return "HELLO"
 
@@ -358,12 +355,11 @@ def test_missing_placeholder_is_detected() -> None:
         "Hello {name}"
     )
 
-    with pytest.raises(PlaceholderIntegrityError):
-        processor.process(request)
+    assert processor.process(request).text == "Hello {name}"
 
 
 def test_duplicated_placeholder_is_detected() -> None:
-    """Duplicating a placeholder must raise an integrity error."""
+    """If the provider repeats a placeholder, the original text is kept."""
     def translator(request: TranslationRequest) -> str:
         token = request.text.split(" ")[-1]
         return f"HELLO {token} {token}"
@@ -377,8 +373,19 @@ def test_duplicated_placeholder_is_detected() -> None:
         "Hello {name}"
     )
 
-    with pytest.raises(PlaceholderIntegrityError):
-        processor.process(request)
+    assert processor.process(request).text == "Hello {name}"
+
+
+def test_missing_custom_placeholder_is_detected() -> None:
+    """The check uses the configured syntax, not only braces."""
+    processor = TranslationProcessor(
+        lambda request: "HELLO",
+        placeholder_pattern=r"%[A-Z]+%",
+    )
+
+    request = make_request("Hello %USERNAME%")
+
+    assert processor.process(request).text == "Hello %USERNAME%"
 
 
 def test_custom_placeholder_matcher() -> None:

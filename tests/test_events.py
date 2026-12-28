@@ -96,6 +96,17 @@ class TestPreloadEvent:
             event.kind = "changed"
 
 
+def _write_source(tmp_path, *keys):
+    """Create a source tree that uses the given UI keys."""
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "app.py").write_text(
+        "".join(f'ui_text("{key}", "{key}")\n' for key in keys),
+        encoding="utf-8",
+    )
+    return source
+
+
 class TestPreloadGenerator:
     """Test LocalizationEngine.preload() with a fake translator."""
 
@@ -131,14 +142,10 @@ class TestPreloadGenerator:
             base_lang="en",
             ui_folder=str(tmp_path / "locales"),
             template_folder=str(tmp_path / "prompts"),
+            config={"m_translation_enabled": True},
         )
 
-        # Seed some keys that need translation
-        engine.ui_localizer.texts = {
-            "Save": "",
-            "Cancel": "",
-            "Open": "",
-        }
+        source = _write_source(tmp_path, "Save", "Cancel", "Open")
 
         def fake_translate(text, target_lang, source_lang, **kwargs):
             return f"[{target_lang}]{text}"
@@ -147,13 +154,13 @@ class TestPreloadGenerator:
             "shl.engine.core.translate_text",
             side_effect=fake_translate,
         ):
-            events = list(engine.preload(include_translation=True))
+            events = list(engine.preload(source_path=source))
 
         translate_events = [
             e for e in events if e.kind == KIND_TRANSLATE
         ]
 
-        # One initial "Translating N keys" + one per key
+        # One per key + a final summary
         assert len(translate_events) >= 3
 
         # Keys that were translated are now filled in
@@ -169,19 +176,20 @@ class TestPreloadGenerator:
         )
 
         engine = LocalizationEngine(
-            lang_code="xx",
+            lang_code="fi",
             base_lang="en",
             ui_folder=str(tmp_path / "locales"),
             template_folder=str(tmp_path / "prompts"),
+            config={"m_translation_enabled": True},
         )
 
-        engine.ui_localizer.texts = {"Save": ""}
+        source = _write_source(tmp_path, "Save")
 
         with patch(
             "shl.engine.core.translate_text",
             side_effect=LanguageNotSupportedError("pair not supported"),
         ):
-            events = list(engine.preload(include_translation=True))
+            events = list(engine.preload(source_path=source))
 
         # No exception leaked out
         assert any(e.kind == KIND_READY for e in events)
@@ -190,8 +198,9 @@ class TestPreloadGenerator:
         messages = [e.message for e in events if e.kind == KIND_TRANSLATE]
         assert any("not supported" in m.lower() for m in messages)
 
-        # The key was left empty
-        assert engine.ui_localizer.texts["Save"] == ""
+        # The key is still missing, so the next run retries it
+        assert "Save" not in engine.ui_localizer
+        assert events[-1].missing == 1
 
     def test_ready_has_correct_counts(self, tmp_path):
         """The ready event carries final translated/missing counts."""
@@ -202,12 +211,11 @@ class TestPreloadGenerator:
             base_lang="en",
             ui_folder=str(tmp_path / "locales"),
             template_folder=str(tmp_path / "prompts"),
+            config={"m_translation_enabled": True},
         )
 
-        engine.ui_localizer.texts = {
-            "Save": "Tallenna",
-            "Cancel": "",
-        }
+        engine.ui_localizer.set_text("Save", "Tallenna")
+        source = _write_source(tmp_path, "Save", "Cancel")
 
         def fake_translate(text, target_lang, source_lang, **kwargs):
             return f"[{target_lang}]{text}"
@@ -216,7 +224,7 @@ class TestPreloadGenerator:
             "shl.engine.core.translate_text",
             side_effect=fake_translate,
         ):
-            events = list(engine.preload(include_translation=True))
+            events = list(engine.preload(source_path=source))
 
         ready = events[-1]
         assert ready.kind == KIND_READY

@@ -19,7 +19,7 @@ import logging
 import os
 import shutil
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from shl.language_parser import LanguageParser
 from shl.utils.lang_utils import (
@@ -46,7 +46,10 @@ class Localizer:
 
         # SETTINGS overrides everything
         if lang_code is None:
-            lang_code = self._detect_language() or base_lang
+            lang_code = self._detect_language()
+
+        if not lang_code or not lang_code.strip():
+            lang_code = base_lang
 
         self._parser = LanguageParser()
 
@@ -69,7 +72,7 @@ class Localizer:
             self.folder, f"{self.base_lang_tag}.json"
         )   # eng.json
 
-        self.texts = self._load_or_create()
+        self.texts = self._load_or_create(lang_code)
 
         atexit.register(self._atexit_save)
 
@@ -134,6 +137,9 @@ class Localizer:
         raw = os.environ.get("LANG", "")
         if raw:
             language = raw.split(".")[0]
+            if language in ("C", "POSIX"):
+                # Untranslated system locale, common in containers.
+                return None
             if "_" in language:
                 parts = language.split("_")
                 if len(parts) == 2:
@@ -301,7 +307,28 @@ class Localizer:
             return legacy_texts
         return None
 
-    def _load_or_create(self) -> Dict[str, Any]:
+    def _legacy_files(self, lang_code: str) -> List[str]:
+        """Return file paths older SHL versions used for a language.
+
+        Files were named after the requested tag or the ISO 639-1 code
+        (fi.json), and before that with a prefix (lang_fi.json).
+        """
+        canonical = self._parser.normalize(lang_code)
+        names = [normalize_full_tag(lang_code)]
+        iso639_1 = self._parser.get_iso639_1(lang_code)
+
+        if iso639_1 and iso639_1 not in names:
+            names.append(iso639_1)
+
+        names = [name for name in names if name != canonical]
+        names += [f"lang_{name}" for name in (*names, canonical)]
+
+        return [
+            os.path.join(self.folder, f"{name}.json")
+            for name in names
+        ]
+
+    def _load_or_create(self, lang_code: str) -> Dict[str, Any]:
         if os.path.exists(self.lang_file):
             texts = self._load_json_safe(self.lang_file)
             if texts is not None:
@@ -312,14 +339,12 @@ class Localizer:
                 )
                 return texts
 
-        legacy_file = os.path.join(
-            self.folder, f"lang_{self.lang_tag}.json"
-        )
-        legacy_texts = self._migrate_legacy_file(
-            legacy_file, self.lang_file
-        )
-        if legacy_texts is not None:
-            return legacy_texts
+        for legacy_file in self._legacy_files(lang_code):
+            legacy_texts = self._migrate_legacy_file(
+                legacy_file, self.lang_file
+            )
+            if legacy_texts is not None:
+                return legacy_texts
 
         # Do not copy base_file → lang_file.
         # Create an empty file so engine.ui_text() can translate
@@ -383,6 +408,12 @@ class Localizer:
             )
 
             if not os.path.exists(lang_file):
+                lang_file = next(
+                    filter(os.path.exists, self._legacy_files(lang_code)),
+                    None,
+                )
+
+            if lang_file is None:
                 self._loaded_langs[normalized_lang] = {}
                 return None
 
@@ -431,7 +462,7 @@ class Localizer:
         self.lang_file = os.path.join(
             self.folder, f"{self.lang_tag}.json"
         )
-        self.texts = self._load_or_create()
+        self.texts = self._load_or_create(lang_code)
         self._invalidate_cache()
         self._dirty = False
 

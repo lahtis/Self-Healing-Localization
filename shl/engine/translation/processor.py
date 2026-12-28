@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Pattern
 
@@ -342,37 +343,32 @@ class TranslationProcessor:
 
         return translated_html, placeholder_count
 
-    @classmethod
+    def _find_placeholders(self, text: str) -> list[str]:
+        """Return the placeholders in a text, using the configured syntax."""
+        if self._placeholder_matcher is not None:
+            return [
+                text[start:end]
+                for start, end in self._placeholder_matcher(text)
+            ]
+
+        return [
+            match.group(0)
+            for match in re.finditer(self._placeholder_pattern, text)
+        ]
+
     def _placeholders_preserved(
-        cls,
+        self,
         original: str,
         translated: str,
     ) -> bool:
         """
-        Return True when every placeholder in the original text
-        also appears in the translated text.
-
-        This works for both {name} and {} style placeholders.
+        Return True when the translated text has exactly the same
+        placeholders as the original: none lost, added or duplicated.
+        Their order may differ.
         """
-        if not isinstance(original, str) or not isinstance(
-            translated,
-            str,
-        ):
-            return False
-
-        original_placeholders = re.findall(
-            cls._DEFAULT_PLACEHOLDER_PATTERN,
-            original,
+        return Counter(self._find_placeholders(original)) == Counter(
+            self._find_placeholders(translated)
         )
-
-        if not original_placeholders:
-            return True
-
-        for placeholder in original_placeholders:
-            if placeholder not in translated:
-                return False
-
-        return True
 
     @classmethod
     def _contains_only_protected_tokens(

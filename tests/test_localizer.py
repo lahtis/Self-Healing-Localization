@@ -17,34 +17,45 @@ from shl.engine.localizer import Localizer
 def test_localizer_init(temp_locales_dir):
     """Test basic localizer initialization."""
     loc = Localizer(lang_code="fi", base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "fi"
-    assert loc.base_lang == "en"
-    assert os.path.exists(os.path.join(temp_locales_dir, "fi.json"))
+    assert loc.lang_code == "fin"
+    assert loc.base_lang == "eng"
+    assert os.path.exists(os.path.join(temp_locales_dir, "fin.json"))
 
 
-def test_localizer_init_without_lang(temp_locales_dir):
-    """Test localizer initialization without language code."""
+@pytest.mark.parametrize(
+    "system_locale, expected",
+    [("fi_FI.UTF-8", "fin"), ("C.UTF-8", "eng"), ("POSIX", "eng")],
+)
+def test_localizer_init_without_lang(
+    temp_locales_dir, monkeypatch, system_locale, expected
+):
+    """Without a language code the system locale decides."""
+    monkeypatch.chdir(temp_locales_dir)
+    monkeypatch.setattr("shl.config.get_config_value", lambda *a, **k: None)
+    monkeypatch.delenv("SHL_LANGUAGE", raising=False)
+    monkeypatch.setenv("LANG", system_locale)
+
     loc = Localizer(base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "en" or loc.lang_code is not None
+    assert loc.lang_code == expected
 
 
 def test_localizer_init_with_region(temp_locales_dir):
     """Test localizer initialization with region subtag."""
     loc = Localizer(lang_code="zh-TW", base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "zh-tw"
-    assert os.path.exists(os.path.join(temp_locales_dir, "zh-tw.json"))
+    assert loc.lang_code == "zho"
+    assert os.path.exists(os.path.join(temp_locales_dir, "zho.json"))
 
 
 def test_localizer_init_with_script(temp_locales_dir):
     """Test localizer initialization with script subtag."""
     loc = Localizer(lang_code="zh-Hant-TW", base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "zh-hant-tw"
+    assert loc.lang_code == "zho"
 
 
 def test_localizer_init_with_base_region(temp_locales_dir):
     """Test localizer with base language region."""
     loc = Localizer(lang_code="fi", base_lang="en-US", folder=temp_locales_dir)
-    assert loc.base_lang == "en"
+    assert loc.base_lang == "eng"
 
 
 def test_localizer_init_with_legacy_file(temp_locales_dir, legacy_file):
@@ -56,8 +67,35 @@ def test_localizer_init_with_legacy_file(temp_locales_dir, legacy_file):
     assert loc.texts["greeting"] == "Terve"
     
     # Check that new file exists
-    new_path = os.path.join(temp_locales_dir, "fi.json")
+    new_path = os.path.join(temp_locales_dir, "fin.json")
     assert os.path.exists(new_path)
+
+
+@pytest.mark.parametrize(
+    "old_name, lang", [("fi.json", "fi"), ("fi.json", "fin"), ("zh-tw.json", "zh-TW")]
+)
+def test_localizer_migrates_files_named_by_older_versions(
+    temp_locales_dir, old_name, lang
+):
+    """Files named before the ISO 639-3 change keep their translations."""
+    with open(os.path.join(temp_locales_dir, old_name), "w", encoding="utf-8") as f:
+        json.dump({"greeting": "Old"}, f)
+
+    loc = Localizer(lang_code=lang, base_lang="en", folder=temp_locales_dir)
+
+    assert loc.texts == {"greeting": "Old"}
+    assert os.path.exists(loc.lang_file)
+
+
+def test_localizer_prefers_current_file_over_old_name(temp_locales_dir):
+    """An existing fin.json is not overwritten by an old fi.json."""
+    for name, text in (("fi.json", "Old"), ("fin.json", "New")):
+        with open(os.path.join(temp_locales_dir, name), "w", encoding="utf-8") as f:
+            json.dump({"greeting": text}, f)
+
+    loc = Localizer(lang_code="fi", base_lang="en", folder=temp_locales_dir)
+
+    assert loc.texts == {"greeting": "New"}
 
 
 def test_localizer_init_with_corrupted_file(temp_locales_dir, corrupted_file):
@@ -83,12 +121,11 @@ def test_localizer_init_with_empty_file(temp_locales_dir, empty_file):
 
 
 def test_localizer_init_with_base_file(temp_locales_dir, base_en_file):
-    """Test localizer using base language file."""
+    """Base texts are not copied, so missing keys can be translated."""
     loc = Localizer(lang_code="fi", base_lang="en", folder=temp_locales_dir)
     
-    # Should copy base file
-    assert os.path.exists(os.path.join(temp_locales_dir, "fi.json"))
-    assert len(loc.texts) > 0
+    assert os.path.exists(os.path.join(temp_locales_dir, "fin.json"))
+    assert loc.texts == {}
 
 
 # ---------------------------------------------------------------------------
@@ -100,8 +137,8 @@ def test_localizer_set_language(temp_locales_dir, base_en_file):
     loc = Localizer(lang_code="en", base_lang="en", folder=temp_locales_dir)
     loc.set_language("fi")
     
-    assert loc.lang_code == "fi"
-    assert loc.lang_file == os.path.join(temp_locales_dir, "fi.json")
+    assert loc.lang_code == "fin"
+    assert loc.lang_file == os.path.join(temp_locales_dir, "fin.json")
 
 
 def test_localizer_set_language_with_region(temp_locales_dir):
@@ -109,7 +146,7 @@ def test_localizer_set_language_with_region(temp_locales_dir):
     loc = Localizer(lang_code="en", base_lang="en", folder=temp_locales_dir)
     loc.set_language("zh-TW")
     
-    assert loc.lang_code == "zh-tw"
+    assert loc.lang_code == "zho"
 
 
 def test_localizer_set_language_same(temp_locales_dir):
@@ -119,7 +156,7 @@ def test_localizer_set_language_same(temp_locales_dir):
     
     loc.set_language("fi")
     
-    assert loc.lang_code == "fi"
+    assert loc.lang_code == "fin"
     assert loc.texts == old_texts
 
 
@@ -372,7 +409,7 @@ def test_localizer_save(temp_locales_dir):
     loc.set_text("test_key", "Test value")
     
     # Check file was saved
-    filepath = os.path.join(temp_locales_dir, "fi.json")
+    filepath = os.path.join(temp_locales_dir, "fin.json")
     assert os.path.exists(filepath)
     
     with open(filepath, "r", encoding="utf-8") as f:
@@ -397,9 +434,9 @@ def test_localizer_load_after_save(temp_locales_dir):
 # ---------------------------------------------------------------------------
 
 def test_localizer_invalid_lang_code(temp_locales_dir):
-    """Test localizer with invalid language code."""
+    """An empty language code means the base language."""
     loc = Localizer(lang_code="", base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "en"
+    assert loc.lang_code == "eng"
 
 
 def test_localizer_none_lang_code(temp_locales_dir):
@@ -462,7 +499,7 @@ def test_localizer_with_env_loader(temp_locales_dir):
     loc.set_text("test_key", "Test value")
     
     assert loc.get_text("test_key") == "Test value"
-    assert os.path.exists(os.path.join(temp_locales_dir, "fi.json"))
+    assert os.path.exists(os.path.join(temp_locales_dir, "fin.json"))
 
 # ---------------------------------------------------------------------------
 # Run tests

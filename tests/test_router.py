@@ -92,7 +92,7 @@ def test_provider_html_policy_disabled() -> None:
         router._USE_POLICY = original_use_policy
 
 
-def test_blacklisted_deepl_pair_skips_adapter() -> None:
+def test_blacklisted_deepl_pair_skips_adapter(monkeypatch) -> None:
     """A rejected DeepL pair must not construct an adapter again."""
     original_priority = router.get_provider_priority
     original_adapter = router.DeepLAdapter
@@ -100,6 +100,12 @@ def test_blacklisted_deepl_pair_skips_adapter() -> None:
     class UnexpectedAdapter:
         def __init__(self, *args, **kwargs):
             raise AssertionError("blacklisted DeepL pair reached adapter")
+
+    monkeypatch.setattr(
+        router.language_parser,
+        "_provider_cache",
+        {"providers": {"deepl": ["en", "zh", "zh-hans", "zh-hant"]}},
+    )
 
     source_provider_lang = router.language_parser.get_provider_code(
         "en",
@@ -189,8 +195,8 @@ def test_translate_with_processor_allows_html() -> None:
     assert received == ["<p>Hello</p>"]
 
 
-def test_translate_with_processor_undefined_policy_preserves_behavior() -> None:
-    """Undefined HTML policy must follow request.html_format."""
+def test_translate_with_processor_undefined_policy_detects_html() -> None:
+    """Undefined policy must protect HTML even without html_format."""
     received: list[str] = []
 
     def translator(request: TranslationRequest) -> str:
@@ -210,8 +216,8 @@ def test_translate_with_processor_undefined_policy_preserves_behavior() -> None:
         None,
     )
 
-    assert result == "<P>HELLO</P>"
-    assert received == ["<p>Hello</p>"]
+    assert result == "<p>HELLO</p>"
+    assert received == ["Hello"]
 
 
 def test_translate_with_processor_undefined_policy_with_html_format() -> None:
@@ -239,7 +245,8 @@ def test_translate_with_processor_undefined_policy_with_html_format() -> None:
     assert received == ["Hello"]
 
 
-def test_translate_with_processor_placeholder_is_not_configured() -> None:
+def test_translate_with_processor_protects_placeholders_by_default() -> None:
+    """A lost placeholder is retried once, then the original is kept."""
     received: list[str] = []
 
     def translator(request) -> str:
@@ -258,5 +265,7 @@ def test_translate_with_processor_placeholder_is_not_configured() -> None:
         False,
     )
 
-    assert result == "Сохранено:"
-    assert received == ["Saved: {}"]
+    assert result == "Saved: {}"
+    assert len(received) == 2
+    assert "{}" not in received[0]
+    assert received[1] == "Saved: {}"

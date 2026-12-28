@@ -33,6 +33,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Locale files named by older versions (`fi.json`, `lang_fi.json`) are found
+  again. They are migrated to the ISO 639-3 name (`fin.json`), and the old file
+  is kept.
+- `Localizer()` no longer crashes when the system locale is `C` or `POSIX`, or
+  when the language code is empty. It uses the base language.
+- A translation that repeats a placeholder, or loses one with a custom syntax,
+  is rejected instead of saved.
+- `preload()` reports an unsupported language pair in its progress events, and
+  the final event has the real number of missing keys.
+- The test suite passes without API keys or a network connection. Tests that
+  call real services are skipped when the service is not configured.
 - The `shl` command no longer crashes on start. `shl version` works, and
   `shl extract` does the same as `shl-extract extract`.
 - SHL's own preload hook (`shl.preloaders`) registers its features instead of

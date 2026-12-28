@@ -1,9 +1,16 @@
+import pytest
+
 from shl.engine.language_detection.providers.detect_language import (
     DetectLanguageAdapter,
 )
 from shl.engine.translation.exceptions import InvalidRequestError
+from shl.utils.env_loader import get_env_value
 
 
+@pytest.mark.skipif(
+    not get_env_value("DETECTLANGUAGE_API_KEY"),
+    reason="calls the real service and needs DETECTLANGUAGE_API_KEY",
+)
 def test_detect_language_multiple_languages():
     adapter = DetectLanguageAdapter()
 
@@ -34,7 +41,7 @@ def test_detect_language_multiple_languages():
 
 
 def test_detect_language_empty_text():
-    adapter = DetectLanguageAdapter()
+    adapter = DetectLanguageAdapter(api_key="test-key")
 
     try:
         adapter.detect("")
@@ -45,7 +52,7 @@ def test_detect_language_empty_text():
 
 
 def test_detect_language_whitespace_text():
-    adapter = DetectLanguageAdapter()
+    adapter = DetectLanguageAdapter(api_key="test-key")
 
     try:
         adapter.detect("   ")
@@ -56,7 +63,7 @@ def test_detect_language_whitespace_text():
 
 
 def test_detect_language_none():
-    adapter = DetectLanguageAdapter()
+    adapter = DetectLanguageAdapter(api_key="test-key")
 
     try:
         adapter.detect(None)

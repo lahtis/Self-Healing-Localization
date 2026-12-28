@@ -9,8 +9,14 @@ Description:
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from shl.engine.translation.memory.memory_manager import MemoryManager
+from shl.engine.translation.memory.private_mymemory import (
+    PrivateMyMemoryBackend,
+)
 from shl.config.policy_manager import ConfigManager
+from shl.utils.env_loader import get_env_value
 
 
 def test_store_translation():
@@ -175,7 +181,11 @@ def test_store_translation_with_real_mymemory():
         "private_mymemory"
     )
 
-    assert settings.get("enabled") is True
+    if not settings.get("enabled") or not get_env_value(
+        "MYMEMORY_DEV_API_KEY"
+    ):
+        pytest.skip("private MyMemory.dev memory is not configured")
+
     assert settings.get("space_uuid")
     assert settings.get("timeout")
 
@@ -194,7 +204,7 @@ def test_store_translation_with_real_mymemory():
 
     assert result is not None
 
-def test_private_mymemory_uses_configured_timeout():
+def test_private_mymemory_uses_configured_timeout(monkeypatch):
     """Test that the configured memory timeout is passed to the backend."""
 
     config_manager = MagicMock()
@@ -204,6 +214,13 @@ def test_private_mymemory_uses_configured_timeout():
         "space_uuid": "T5x1ovmY6m",
         "timeout": "12",
     }
+
+    monkeypatch.setenv("MYMEMORY_DEV_API_KEY", "test-key")
+    monkeypatch.setattr(
+        PrivateMyMemoryBackend,
+        "ensure_space",
+        lambda self, name: self.space_uuid,
+    )
 
     manager = MemoryManager(
         config_manager=config_manager,

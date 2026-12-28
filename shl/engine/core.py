@@ -761,6 +761,7 @@ class LocalizationEngine:
         ):
             total = len(missing)
             translated_count = 0
+            unsupported = False
 
             for index, key in enumerate(missing, 1):
                 yield PreloadEvent(
@@ -797,6 +798,7 @@ class LocalizationEngine:
                         self.lang_code,
                         error,
                     )
+                    unsupported = True
                     break
                 except Exception as error:
                     logger.warning(
@@ -812,7 +814,12 @@ class LocalizationEngine:
                 kind=KIND_TRANSLATE,
                 done=total,
                 total=total,
-                message=f"Translated {translated_count} keys",
+                message=(
+                    f"Language pair {self.base_lang} -> "
+                    f"{self.lang_code} is not supported"
+                    if unsupported
+                    else f"Translated {translated_count} keys"
+                ),
                 translated=translated_count,
                 missing=total - translated_count,
             )
@@ -826,7 +833,9 @@ class LocalizationEngine:
             total=1,
             message="Ready",
             translated=len(self.ui_localizer.keys()),
-            missing=0,
+            missing=sum(
+                key not in self.ui_localizer for key in missing
+            ),
         )
 
     # ------------------------------------------------------------------

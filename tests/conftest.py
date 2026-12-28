@@ -15,6 +15,12 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("shl.tests")
 
 
+@pytest.fixture(autouse=True)
+def _isolated_working_directory(tmp_path, monkeypatch):
+    """Keep default folders such as locales/ out of the repository."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def temp_locales_dir():
     """Create a temporary locales directory for tests."""
