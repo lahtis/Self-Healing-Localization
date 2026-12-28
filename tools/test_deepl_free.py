@@ -1,8 +1,9 @@
 import logging
+
 logging.basicConfig(level=logging.WARNING)
 
-from shl.engine.translation.providers.deepl import DeepLAdapter
 from shl.engine.translation.metadata import TranslationRequest
+from shl.engine.translation.providers.deepl import DeepLAdapter
 
 adapter = DeepLAdapter()  # Free key
 req = TranslationRequest(

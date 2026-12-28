@@ -22,13 +22,12 @@ import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.request import Request
 from urllib.error import HTTPError, URLError
+from urllib.request import Request
 
+from shl._version import __version__ as SHL_VERSION
 from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import safe_local_urlopen as urlopen
-from shl._version import __version__ as SHL_VERSION
-
 
 logger = logging.getLogger(__name__)
 

@@ -16,6 +16,8 @@ Description:
     parser Python itself uses. Code is never imported or executed.
 """
 
+from .checker import CheckReport, check_locales
+from .reporter import collect_keys
 from .scanner import (
     DEFAULT_FUNCTION_NAMES,
     ExtractedKey,
@@ -23,18 +25,16 @@ from .scanner import (
     scan_file,
     scan_tree,
 )
-from .reporter import collect_keys
-from .checker import check_locales, CheckReport
 
 __all__ = [
     "DEFAULT_FUNCTION_NAMES",
+    "CheckReport",
     "ExtractedKey",
     "ScanResult",
+    "check_locales",
+    "collect_keys",
     "scan_file",
     "scan_tree",
-    "collect_keys",
-    "check_locales",
-    "CheckReport",
 ]
 
 __version__ = "0.1.0"

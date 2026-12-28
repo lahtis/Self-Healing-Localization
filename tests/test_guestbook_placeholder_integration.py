@@ -7,8 +7,8 @@ Description:
     SHL must protect it during translation and restore it unchanged.
 """
 
-from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation import router
+from shl.engine.translation.metadata import TranslationRequest
 
 
 def test_guestbook_saved_placeholder_flow() -> None:

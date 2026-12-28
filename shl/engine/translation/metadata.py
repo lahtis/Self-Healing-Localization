@@ -9,7 +9,7 @@ Description: Data transfer objects (DTO) for standardizing localized text payloa
 
 import json
 from dataclasses import dataclass, field
-from typing import Optional, Dict, Any
+from typing import Any
 
 
 @dataclass
@@ -29,24 +29,24 @@ class TranslationRequest:
     target_lang: str
 
     # Tier 2: Context Controls (DeepL, Google Cloud, Papago and LLM-backed routers)
-    context_type: Optional[str] = None                  # e.g., "button", "label", "menu", "tooltip"
-    domain: Optional[str] = None                        # e.g., "desktop_ui", "web", "mobile"
-    formality: Optional[str] = None                     # e.g., "formal", "informal"
-    honorific: Optional[bool] = None                    # Papago-specific: True = polite/honorific style
-    glossary: Optional[Dict[str, Any]] = None           # e.g., {"Save": "Tallenna"}
-    glossary_id: Optional[str] = None                   # DeepL glossary ID
-    style: Optional[str] = None                         # Generic: "menu", "error", "formal"
-    style_id: Optional[str] = None                      # DeepL style_rules UUID
+    context_type: str | None = None                  # e.g., "button", "label", "menu", "tooltip"
+    domain: str | None = None                        # e.g., "desktop_ui", "web", "mobile"
+    formality: str | None = None                     # e.g., "formal", "informal"
+    honorific: bool | None = None                    # Papago-specific: True = polite/honorific style
+    glossary: dict[str, Any] | None = None           # e.g., {"Save": "Tallenna"}
+    glossary_id: str | None = None                   # DeepL glossary ID
+    style: str | None = None                         # Generic: "menu", "error", "formal"
+    style_id: str | None = None                      # DeepL style_rules UUID
     html_format: bool = False                           # Explicit markup protection handling
-    placeholder_pattern: Optional[str] = None           # Regex for application-specific placeholders
+    placeholder_pattern: str | None = None           # Regex for application-specific placeholders
    
 
     # Tier 3: Engine Internal Tracking
-    key: Optional[str] = None                           # e.g., "settings.save"
-    screen: Optional[str] = None                        # e.g., "settings", "main", "login"
-    component: Optional[str] = None                     # e.g., "save_button"
-    source_id: Optional[str] = None                     # e.g., "shl://settings/save_button"
-    metadata: Dict[str, Any] = field(default_factory=dict)  # Flexible extension dict
+    key: str | None = None                           # e.g., "settings.save"
+    screen: str | None = None                        # e.g., "settings", "main", "login"
+    component: str | None = None                     # e.g., "save_button"
+    source_id: str | None = None                     # e.g., "shl://settings/save_button"
+    metadata: dict[str, Any] = field(default_factory=dict)  # Flexible extension dict
 
     @property
     def glossary_signature(self) -> str:
@@ -69,6 +69,6 @@ class TranslationResult:
     """Standardized output container enclosing evaluated strings and transaction analytics."""
     translated_text: str
     source: str                             # e.g., "mymemory", "libretranslate", "deepl", "google"
-    confidence: Optional[float] = None
-    raw_response: Optional[Dict[str, Any]] = None
-    request_metadata: Optional[TranslationRequest] = None  # Retained execution footprint
+    confidence: float | None = None
+    raw_response: dict[str, Any] | None = None
+    request_metadata: TranslationRequest | None = None  # Retained execution footprint

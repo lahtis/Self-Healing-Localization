@@ -4,7 +4,6 @@ import urllib.request
 
 from shl.utils.env_loader import get_env_value
 
-
 API_URL = "https://api.mymemory.translated.net/get"
 
 SOURCE_LANG = "en"

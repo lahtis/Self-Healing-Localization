@@ -41,8 +41,9 @@ from __future__ import annotations
 import re
 import secrets
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Pattern
+from re import Pattern
 
 
 class PlaceholderIntegrityError(ValueError):

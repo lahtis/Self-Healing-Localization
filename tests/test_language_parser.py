@@ -10,7 +10,6 @@ import pytest
 
 from shl.language_parser import LanguageParser
 
-
 LIBRETRANSLATE_CODES = {
     "en": "English",
     "fi": "Finnish",

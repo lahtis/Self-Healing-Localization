@@ -24,7 +24,6 @@ from pathlib import Path
 
 from shl.config import get_ttl
 
-
 logger = logging.getLogger(__name__)
 
 

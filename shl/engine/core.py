@@ -26,26 +26,22 @@ from pathlib import Path
 from typing import Any
 
 from shl.engine.localizer import Localizer
+from shl.engine.preload import (
+    KIND_GLFM,
+    KIND_LANGUAGE,
+    KIND_READY,
+    KIND_SCAN,
+    KIND_TRANSLATE,
+    PreloadEvent,
+)
 from shl.engine.template_localizer import TemplateLocalizer
 from shl.engine.translation import translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-
-from shl.engine.preload import (
-    PreloadEvent,
-    KIND_SCAN,
-    KIND_GLFM,
-    KIND_LANGUAGE,
-    KIND_TRANSLATE,
-    KIND_READY,
-)
-
-from shl.extract.scanner import scan_tree, merge_keys
-
+from shl.extract.scanner import merge_keys, scan_tree
 from shl.language_validator import LanguageValidator
 from shl.utils.defaults import DEFAULT_LANGUAGE
-from shl.utils.lang_utils import base_language, normalize_full_tag
 from shl.utils.env_loader import get_env_value, load_shl_env
-
+from shl.utils.lang_utils import base_language, normalize_full_tag
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,8 @@
 """Command line entry point for shl."""
 import sys
+
 from shl._version import __version__
+
 
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]

@@ -8,9 +8,8 @@ import pytest
 
 from shl.engine.core import LocalizationEngine
 from shl.engine.localizer import Localizer
-from shl.engine.translation.exceptions import LanguageNotSupportedError
 from shl.engine.translation import router
-
+from shl.engine.translation.exceptions import LanguageNotSupportedError
 
 # ---------------------------------------------------------------------------
 # Basic initialization tests

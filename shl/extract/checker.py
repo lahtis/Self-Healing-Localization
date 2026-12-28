@@ -23,9 +23,9 @@ Description:
 
 import json
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Mapping
 
 from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE

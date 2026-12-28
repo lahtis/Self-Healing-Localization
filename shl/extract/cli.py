@@ -22,7 +22,7 @@ import json as _json
 import sys
 from pathlib import Path
 
-from .scanner import DEFAULT_FUNCTION_NAMES, scan_tree
+from .checker import check_locales, format_check_report
 from .reporter import (
     collect_keys,
     write_json,
@@ -30,7 +30,7 @@ from .reporter import (
     write_paths,
     write_report,
 )
-from .checker import check_locales, format_check_report
+from .scanner import DEFAULT_FUNCTION_NAMES, scan_tree
 
 
 def _parse_function_names(value: str) -> frozenset[str]:

@@ -20,12 +20,11 @@ import logging
 import os
 import shutil
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
-    base_language,
     normalize_full_tag,
 )
 
@@ -37,7 +36,7 @@ class Localizer:
 
     def __init__(
         self,
-        lang_code: Optional[str] = None,
+        lang_code: str | None = None,
         base_lang: str = DEFAULT_LANGUAGE,
         folder: str = "locales",
     ):
@@ -64,7 +63,7 @@ class Localizer:
         self.lang_tag = self.lang_code                          # fin
         self.base_lang_tag = self.base_lang                     # eng
 
-        self._loaded_langs: Dict[str, Dict[str, Any]] = {}
+        self._loaded_langs: dict[str, dict[str, Any]] = {}
 
         os.makedirs(self.folder, exist_ok=True)
 
@@ -93,7 +92,7 @@ class Localizer:
     # Language detection (SETTINGS overrides locale)
     # ------------------------------------------------------------------
 
-    def _detect_language(self) -> Optional[str]:
+    def _detect_language(self) -> str | None:
         """Detect language from config.toml, config.conf, or environment.
 
         Priority (highest first):
@@ -178,7 +177,7 @@ class Localizer:
     # JSON loading
     # ------------------------------------------------------------------
 
-    def _load_json_safe(self, filepath: str) -> Optional[Dict[str, Any]]:
+    def _load_json_safe(self, filepath: str) -> dict[str, Any] | None:
         if not os.path.exists(filepath):
             return None
 
@@ -220,7 +219,7 @@ class Localizer:
     # Saving
     # ------------------------------------------------------------------
 
-    def _save_texts(self, texts: Dict[str, Any], filepath: Optional[str] = None) -> bool:
+    def _save_texts(self, texts: dict[str, Any], filepath: str | None = None) -> bool:
         if filepath is None:
             filepath = self.lang_file
 
@@ -299,7 +298,7 @@ class Localizer:
     # Migration and creation
     # ------------------------------------------------------------------
 
-    def _migrate_legacy_file(self, legacy_path: str, new_path: str) -> Optional[Dict[str, Any]]:
+    def _migrate_legacy_file(self, legacy_path: str, new_path: str) -> dict[str, Any] | None:
         if not os.path.exists(legacy_path):
             return None
         legacy_texts = self._load_json_safe(legacy_path)
@@ -310,7 +309,7 @@ class Localizer:
             return legacy_texts
         return None
 
-    def _legacy_files(self, lang_code: str) -> List[str]:
+    def _legacy_files(self, lang_code: str) -> list[str]:
         """Return file paths older SHL versions used for a language.
 
         Files were named after the requested tag or the ISO 639-1 code
@@ -336,7 +335,7 @@ class Localizer:
             for name in names
         ]
 
-    def _load_or_create(self, lang_code: str) -> Dict[str, Any]:
+    def _load_or_create(self, lang_code: str) -> dict[str, Any]:
         if os.path.exists(self.lang_file):
             texts = self._load_json_safe(self.lang_file)
             if texts is not None:
@@ -381,7 +380,7 @@ class Localizer:
     def get(self, key: str, default: str = "") -> str:
         return self.L(key, default)
 
-    def get_text(self, key: str, lang_code: Optional[str] = None, fallback: bool = True) -> Optional[str]:
+    def get_text(self, key: str, lang_code: str | None = None, fallback: bool = True) -> str | None:
         validated_key = self._validate_key(key)
         if not validated_key:
             return None
@@ -401,7 +400,7 @@ class Localizer:
 
         return None
 
-    def _get_text_from_lang(self, key: str, lang_code: str) -> Optional[str]:
+    def _get_text_from_lang(self, key: str, lang_code: str) -> str | None:
         try:
             normalized_lang = self._parser.get_text_id(lang_code)
 
@@ -443,7 +442,7 @@ class Localizer:
                 )
             return None
 
-    def has_texts(self, lang_code: Optional[str] = None) -> bool:
+    def has_texts(self, lang_code: str | None = None) -> bool:
         """Return True when a language has at least one non-empty text."""
         language = self._parser.get_text_id(lang_code or self.lang_code)
 
@@ -454,7 +453,7 @@ class Localizer:
         self._get_text_from_lang("", language)
         return any(self._loaded_langs.get(language, {}).values())
 
-    def set_text(self, key: str, value: Optional[str]) -> bool:
+    def set_text(self, key: str, value: str | None) -> bool:
         validated_key = self._validate_key(key)
         if not validated_key:
             return False
@@ -510,7 +509,7 @@ class Localizer:
     def __getitem__(self, key: str) -> str:
         return self.L(key)
 
-    def __setitem__(self, key: str, value: Optional[str]) -> None:
+    def __setitem__(self, key: str, value: str | None) -> None:
         self.set_text(key, value)
 
     def __len__(self) -> int:

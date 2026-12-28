@@ -46,11 +46,10 @@ metadata
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 from shl.language_validator import LanguageValidator
 from shl.utils.lang_utils import parse_bcp47
-
 
 logger = logging.getLogger(__name__)
 
@@ -64,12 +63,12 @@ class ParsedLanguage:
         self,
         input_value: str,
         iso639_3: str,
-        bcp47: Optional[str],
-        input_bcp47: Optional[str],
-        script: Optional[str],
-        region: Optional[str],
-        name: Optional[str],
-        glfm_info: Dict[str, Any],
+        bcp47: str | None,
+        input_bcp47: str | None,
+        script: str | None,
+        region: str | None,
+        name: str | None,
+        glfm_info: dict[str, Any],
     ) -> None:
         self.input = input_value
         self.iso639_3 = iso639_3
@@ -107,8 +106,8 @@ class LanguageParser:
 
     def __init__(
         self,
-        validator: Optional[LanguageValidator] = None,
-        cache_path: Optional[str | Path] = None,
+        validator: LanguageValidator | None = None,
+        cache_path: str | Path | None = None,
     ) -> None:
         self.validator = validator or LanguageValidator()
 
@@ -122,7 +121,7 @@ class LanguageParser:
         else:
             self.cache_path = Path(cache_path).expanduser().resolve()
 
-        self._provider_cache: Optional[Dict[str, Any]] = None
+        self._provider_cache: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------
     # Language parsing
@@ -240,7 +239,7 @@ class LanguageParser:
         """
         return self.parse(language).iso639_3
 
-    def get_script(self, language: str) -> Optional[str]:
+    def get_script(self, language: str) -> str | None:
         """
         Return the script of a language tag.
 
@@ -320,7 +319,7 @@ class LanguageParser:
     # Language standards
     # ------------------------------------------------------------------
 
-    def get_bcp47(self, language: str) -> Optional[str]:
+    def get_bcp47(self, language: str) -> str | None:
         """
         Return the full BCP-47 tag for a language.
 
@@ -331,7 +330,7 @@ class LanguageParser:
         """
         return self.parse(language).bcp47
 
-    def get_bcp47_base(self, language: str) -> Optional[str]:
+    def get_bcp47_base(self, language: str) -> str | None:
         """
         Return the base language subtag of the BCP-47 tag.
 
@@ -346,7 +345,7 @@ class LanguageParser:
 
         return parsed.bcp47.split("-")[0]
 
-    def get_iso639_1(self, language: str) -> Optional[str]:
+    def get_iso639_1(self, language: str) -> str | None:
         """
         Return the ISO 639-1 code for a language.
 
@@ -362,7 +361,7 @@ class LanguageParser:
 
         return None
 
-    def get_iso639_3(self, language: str) -> Optional[str]:
+    def get_iso639_3(self, language: str) -> str | None:
         """
         Return the ISO 639-3 code for a language.
 
@@ -371,7 +370,7 @@ class LanguageParser:
         """
         return self.parse(language).iso639_3
 
-    def get_locale_filename(self, language: str) -> Optional[str]:
+    def get_locale_filename(self, language: str) -> str | None:
         """
         Return a file-safe locale name for a language.
 
@@ -385,7 +384,7 @@ class LanguageParser:
     # Provider cache
     # ------------------------------------------------------------------
 
-    def load_provider_cache(self) -> Dict[str, Any]:
+    def load_provider_cache(self) -> dict[str, Any]:
         """
         Load the provider language cache.
 
@@ -447,7 +446,7 @@ class LanguageParser:
         self,
         language: str,
         provider: str,
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Resolve a language to a provider-native language code.
 
@@ -504,7 +503,7 @@ class LanguageParser:
         self,
         language: str,
         codes: list[str],
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Return the code in codes that stands for the given language, or
         None when the language is not among them.
@@ -519,8 +518,8 @@ class LanguageParser:
         self,
         language: ParsedLanguage,
         supported_codes: list[Any],
-        provider_data: Optional[Dict[str, Any]] = None,
-    ) -> Optional[str]:
+        provider_data: dict[str, Any] | None = None,
+    ) -> str | None:
         """
         Find the best provider-native code for a parsed language.
 
@@ -731,8 +730,8 @@ class LanguageParser:
 
     @staticmethod
     def _is_main_variety(
-        language: Dict[str, Any],
-        variety: Dict[str, Any],
+        language: dict[str, Any],
+        variety: dict[str, Any],
     ) -> bool:
         """
         Return True when GLFM tells that variety is the main written form
@@ -795,7 +794,7 @@ class LanguageParser:
         return codes
 
     @staticmethod
-    def _infer_script(language: ParsedLanguage) -> Optional[str]:
+    def _infer_script(language: ParsedLanguage) -> str | None:
         """
         Return the script implied by the input's region, if any.
 
@@ -839,7 +838,7 @@ class LanguageParser:
     def _find_case_insensitive(
         value: str,
         candidates: list[str],
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Find a candidate without changing its stored representation.
         """

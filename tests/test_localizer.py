@@ -3,12 +3,12 @@
 Tests for the Localizer class (UI text localization).
 """
 
-import pytest
-import os
 import json
-import tempfile
-from shl.engine.localizer import Localizer
+import os
 
+import pytest
+
+from shl.engine.localizer import Localizer
 
 # ---------------------------------------------------------------------------
 # Basic initialization tests

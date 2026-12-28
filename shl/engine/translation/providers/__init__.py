@@ -10,24 +10,23 @@ namespace.
 """
 
 from .base import TranslationProvider
-from .mymemory import MyMemoryAdapter
-from .libretranslate import LibreTranslateAdapter
 from .deepl import DeepLAdapter
 from .googlev2 import GoogleV2Adapter
-from .papago import PapagoAdapter
-from .microsoft import MicrosoftTranslatorAdapter
-from .yandex import YandexAdapter
+from .libretranslate import LibreTranslateAdapter
 from .local_translator import LocalTranslatorAdapter
-
+from .microsoft import MicrosoftTranslatorAdapter
+from .mymemory import MyMemoryAdapter
+from .papago import PapagoAdapter
+from .yandex import YandexAdapter
 
 __all__ = [
-    "TranslationProvider",
-    "MyMemoryAdapter",
-    "LibreTranslateAdapter",
     "DeepLAdapter",
     "GoogleV2Adapter",
-    "PapagoAdapter",
-    "MicrosoftTranslatorAdapter",
-    "YandexAdapter",
+    "LibreTranslateAdapter",
     "LocalTranslatorAdapter",
+    "MicrosoftTranslatorAdapter",
+    "MyMemoryAdapter",
+    "PapagoAdapter",
+    "TranslationProvider",
+    "YandexAdapter",
 ]

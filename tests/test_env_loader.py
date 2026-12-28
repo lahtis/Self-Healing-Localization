@@ -4,18 +4,16 @@ Tests for environment loader.
 """
 
 import os
-import tempfile
-from pathlib import Path
+
 from shl.utils.env_loader import (
-    load_shl_env,
-    mask_api_key,
+    get_env_file_path,
     get_env_value,
     get_env_value_masked,
     is_env_loaded,
+    load_shl_env,
+    mask_api_key,
     reset_env_loader,
-    get_env_file_path,
 )
-
 
 # tests/test_env_loader.py
 

@@ -14,11 +14,10 @@ import logging
 import threading
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
-from pathlib import Path
 
 CONFIG_DIR = Path.home() / ".config" / "shl"
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -26,13 +25,13 @@ CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_PATH = CONFIG_DIR / "shl-config.json"
 BACKUP_PATH = CONFIG_PATH.with_suffix(".json.bak")
 
-_config_cache: Dict[str, Any] = {}
+_config_cache: dict[str, Any] = {}
 _config_lock = threading.RLock()
 
 _config_mtime: float = 0.0
 _config_loaded = False
 
-_watcher: Optional[threading.Thread] = None
+_watcher: threading.Thread | None = None
 _stop_event = threading.Event()
 
 
@@ -80,7 +79,7 @@ def _create_default_config() -> dict:
     }
 
 
-def _write_config(config: Dict[str, Any]) -> bool:
+def _write_config(config: dict[str, Any]) -> bool:
     """
     Write configuration to disk.
 
@@ -119,7 +118,7 @@ def _write_config(config: Dict[str, Any]) -> bool:
         return False
 
 
-def _get_recovery_config() -> Dict[str, Any]:
+def _get_recovery_config() -> dict[str, Any]:
     """
     Return the last known valid configuration.
 
@@ -299,7 +298,7 @@ def load_config(force: bool = False) -> bool:
         return False
 
 
-def _get_reload_settings() -> Tuple[bool, float]:
+def _get_reload_settings() -> tuple[bool, float]:
     """
     Read reload settings directly from the configuration file.
 

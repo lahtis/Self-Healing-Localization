@@ -10,7 +10,6 @@ import pytest
 
 from shl.engine.errors.parser import HTTP_EXCEPTION_CODES
 
-
 # Kinds emitted by SafeHTTPError call sites in shl/utils/safe_http.py
 # and shl/utils/safe_local_http.py. Update this set when a new kind
 # is introduced.
@@ -48,7 +47,6 @@ def test_no_unused_mappings():
     #     ...
     # }
     # assert not unused
-    pass
 
 
 @pytest.mark.parametrize("kind", sorted(EMITTED_KINDS))

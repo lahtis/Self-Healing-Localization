@@ -5,58 +5,49 @@ Version: 0.3.4
 License: MIT
 """
 
-import time
 import logging
+import time
+from collections.abc import Callable
 from dataclasses import replace
-from typing import Any, Callable, Dict, List, Optional
-
-from .provider_cache import load_cache
-from .cache import TranslationCache
-from .metadata import TranslationRequest, TranslationResult
-from .exceptions import (
-    TranslationError,
-    ServiceUnavailableError,
-    LanguageNotSupportedError,
-    RateLimitExceededError,
-)
-from .processor import TranslationProcessor
-from .memory.memory_manager import MemoryManager
-
-from .providers.mymemory import MyMemoryAdapter
-from .providers.mymemory_registry import MyMemoryRegistry
-
-from .providers.microsoft import MicrosoftTranslatorAdapter
-from .providers.microsoft_registry import MicrosoftServiceRegistry
-
-from .providers.libretranslate import LibreTranslateAdapter
-from .providers.libretranslate_registry import LibreTranslateRegistry
-
-from .providers.libretranslate_community import (
-    LibreTranslateCommunityAdapter,
-)
-
-from .providers.deepl import DeepLAdapter
-from .providers.deepl_registry import DeepLRegistry
-
-from .providers.googlev2 import GoogleV2Adapter
-from .providers.google_registry import GoogleRegistry
-
-from .providers.papago import PapagoAdapter
-from .providers.papago_registry import PapagoRegistry
-
-from .providers.yandex import YandexAdapter
-from .providers.yandex_registry import YandexRegistry
-
-from .providers.local_translator import LocalTranslatorAdapter
-from .providers.local_translator_registry import LocalRegistry
+from typing import Any
 
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
+from shl.engine.language_detection.detection_router import detect_language
+from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value
-from shl.language_parser import LanguageParser
-from shl.engine.language_detection.detection_router import detect_language
 
+from .cache import TranslationCache
+from .exceptions import (
+    LanguageNotSupportedError,
+    RateLimitExceededError,
+    ServiceUnavailableError,
+    TranslationError,
+)
+from .memory.memory_manager import MemoryManager
+from .metadata import TranslationRequest, TranslationResult
+from .processor import TranslationProcessor
+from .provider_cache import load_cache
+from .providers.deepl import DeepLAdapter
+from .providers.deepl_registry import DeepLRegistry
+from .providers.google_registry import GoogleRegistry
+from .providers.googlev2 import GoogleV2Adapter
+from .providers.libretranslate import LibreTranslateAdapter
+from .providers.libretranslate_community import (
+    LibreTranslateCommunityAdapter,
+)
+from .providers.libretranslate_registry import LibreTranslateRegistry
+from .providers.local_translator import LocalTranslatorAdapter
+from .providers.local_translator_registry import LocalRegistry
+from .providers.microsoft import MicrosoftTranslatorAdapter
+from .providers.microsoft_registry import MicrosoftServiceRegistry
+from .providers.mymemory import MyMemoryAdapter
+from .providers.mymemory_registry import MyMemoryRegistry
+from .providers.papago import PapagoAdapter
+from .providers.papago_registry import PapagoRegistry
+from .providers.yandex import YandexAdapter
+from .providers.yandex_registry import YandexRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +117,7 @@ _POLICY_PROVIDER_NAMES = {
 
 def get_provider_html_policy(
     provider_name: str,
-) -> Optional[bool]:
+) -> bool | None:
     """
     Return the HTML handling policy for a provider.
 
@@ -195,7 +186,7 @@ def get_provider_html_policy(
 
 def _require_provider_codes(
     request: TranslationRequest,
-    find_code: Callable[[str], Optional[str]],
+    find_code: Callable[[str], str | None],
     provider_name: str,
 ) -> tuple[str, str]:
     """
@@ -261,8 +252,8 @@ def _with_native_codes(
 
 def _local_language_code(
     language: str,
-    local_codes: List[str],
-) -> Optional[str]:
+    local_codes: list[str],
+) -> str | None:
     """
     Return the code of a language in the local service, or None.
     """
@@ -278,7 +269,7 @@ def _local_language_code(
 def _translate_with_processor(
     request: TranslationRequest,
     translator: Callable[[TranslationRequest], str],
-    html_policy: Optional[bool],
+    html_policy: bool | None,
 ) -> str:
     """
     Translate a request through TranslationProcessor when required.
@@ -360,16 +351,16 @@ def _has_any_paid_key() -> bool:
 def get_provider_priority(
     target_lang: str,
     source_lang: str = DEFAULT_LANGUAGE,
-    deepl_key: Optional[str] = None,
-    google_api_key: Optional[str] = None,
-    papago_client_id: Optional[str] = None,
-    papago_client_secret: Optional[str] = None,
-    microsoft_api_key: Optional[str] = None,
-    mymemory_email: Optional[str] = None,
-    yandex_api_key: Optional[str] = None,
-    local_api_key: Optional[str] = None,
-    request: Optional[TranslationRequest] = None,
-) -> List[str]:
+    deepl_key: str | None = None,
+    google_api_key: str | None = None,
+    papago_client_id: str | None = None,
+    papago_client_secret: str | None = None,
+    microsoft_api_key: str | None = None,
+    mymemory_email: str | None = None,
+    yandex_api_key: str | None = None,
+    local_api_key: str | None = None,
+    request: TranslationRequest | None = None,
+) -> list[str]:
     """Return translation providers in priority order."""
 
     # --- Policy-manager mode ---
@@ -435,7 +426,7 @@ def get_provider_priority(
         )
     }
 
-    providers: List[str] = []
+    providers: list[str] = []
 
     ms_key = (
         microsoft_api_key
@@ -516,9 +507,7 @@ def get_provider_priority(
         or get_env_value("MYMEMORY_EMAIL")
     )
 
-    if mymemory_email:
-        providers.append("mymemory")
-    elif (
+    if mymemory_email or (
         source_lang.lower() in mm_langs
         and target_lang.lower() in mm_langs
     ):
@@ -579,15 +568,15 @@ def get_provider_retry_delay(
 def get_best_provider(
     target_lang: str,
     source_lang: str = DEFAULT_LANGUAGE,
-    deepl_key: Optional[str] = None,
-    google_api_key: Optional[str] = None,
-    papago_client_id: Optional[str] = None,
-    papago_client_secret: Optional[str] = None,
-    microsoft_api_key: Optional[str] = None,
-    mymemory_email: Optional[str] = None,
-    yandex_api_key: Optional[str] = None,
-    local_api_key: Optional[str] = None,
-    request: Optional[TranslationRequest] = None,
+    deepl_key: str | None = None,
+    google_api_key: str | None = None,
+    papago_client_id: str | None = None,
+    papago_client_secret: str | None = None,
+    microsoft_api_key: str | None = None,
+    mymemory_email: str | None = None,
+    yandex_api_key: str | None = None,
+    local_api_key: str | None = None,
+    request: TranslationRequest | None = None,
 ) -> str:
     """Return the highest-priority provider."""
 
@@ -628,7 +617,7 @@ def clear_unavailable_cache() -> None:
 # UNAVAILABLE CACHE STATS
 # ---------------------------------------------------------------------------
 
-def get_unavailable_cache_stats() -> Dict[str, Any]:
+def get_unavailable_cache_stats() -> dict[str, Any]:
     """Return statistics for provider availability caches."""
 
     local_status = _local_registry._status.get("local", {})
@@ -671,20 +660,20 @@ def translate_text_with_metadata(
     target_lang: str,
     source_lang: str = DEFAULT_LANGUAGE,
     use_cache: bool = True,
-    mymemory_email: Optional[str] = None,
-    deepl_key: Optional[str] = None,
-    google_api_key: Optional[str] = None,
-    google_backup_api_key: Optional[str] = None,
-    papago_client_id: Optional[str] = None,
-    papago_client_secret: Optional[str] = None,
-    microsoft_api_key: Optional[str] = None,
-    yandex_api_key: Optional[str] = None,
-    local_api_key: Optional[str] = None,
-    max_retries: Optional[int] = None,
-    retry_delay: Optional[float] = None,
+    mymemory_email: str | None = None,
+    deepl_key: str | None = None,
+    google_api_key: str | None = None,
+    google_backup_api_key: str | None = None,
+    papago_client_id: str | None = None,
+    papago_client_secret: str | None = None,
+    microsoft_api_key: str | None = None,
+    yandex_api_key: str | None = None,
+    local_api_key: str | None = None,
+    max_retries: int | None = None,
+    retry_delay: float | None = None,
     total_timeout: float = 30.0,
-    placeholder_pattern: Optional[str] = None,
-    request: Optional[TranslationRequest] = None,
+    placeholder_pattern: str | None = None,
+    request: TranslationRequest | None = None,
 ) -> TranslationResult:
 
     if not text:
@@ -1290,20 +1279,20 @@ def translate_text(
     target_lang: str,
     source_lang: str = DEFAULT_LANGUAGE,
     use_cache: bool = True,
-    mymemory_email: Optional[str] = None,
-    deepl_key: Optional[str] = None,
-    google_api_key: Optional[str] = None,
-    google_backup_api_key: Optional[str] = None,
-    papago_client_id: Optional[str] = None,
-    papago_client_secret: Optional[str] = None,
-    microsoft_api_key: Optional[str] = None,
-    yandex_api_key: Optional[str] = None,
-    local_api_key: Optional[str] = None,
-    max_retries: Optional[int] = None,
-    retry_delay: Optional[float] = None,
+    mymemory_email: str | None = None,
+    deepl_key: str | None = None,
+    google_api_key: str | None = None,
+    google_backup_api_key: str | None = None,
+    papago_client_id: str | None = None,
+    papago_client_secret: str | None = None,
+    microsoft_api_key: str | None = None,
+    yandex_api_key: str | None = None,
+    local_api_key: str | None = None,
+    max_retries: int | None = None,
+    retry_delay: float | None = None,
     total_timeout: float = 30.0,
-    placeholder_pattern: Optional[str] = None,
-    request: Optional[TranslationRequest] = None,
+    placeholder_pattern: str | None = None,
+    request: TranslationRequest | None = None,
     raise_on_language_not_supported: bool = False,
 ) -> str:
 

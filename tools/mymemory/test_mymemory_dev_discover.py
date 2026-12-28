@@ -9,6 +9,7 @@ Results are printed clearly to show what works and what does not.
 """
 
 import requests
+
 from shl.utils.env_loader import get_env_value
 
 BASE_URL = "https://api.mymemory.dev/v1"

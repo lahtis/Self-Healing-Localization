@@ -22,14 +22,13 @@ import logging
 import os
 import shutil
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any
 
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
     base_language,
     normalize_full_tag,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +38,7 @@ class TemplateLocalizer:
 
     def __init__(
         self,
-        lang_code: Optional[str] = None,
+        lang_code: str | None = None,
         base_lang: str = DEFAULT_LANGUAGE,
         folder: str = "prompts",
     ):
@@ -47,9 +46,9 @@ class TemplateLocalizer:
         self._dirty = False
         self._alive = True
         self._shutting_down = False
-        self._loaded_langs: Dict[
+        self._loaded_langs: dict[
             str,
-            Dict[str, Any],
+            dict[str, Any],
         ] = {}
 
         lang_code = (
@@ -80,7 +79,7 @@ class TemplateLocalizer:
     # Detection and validation
     # ------------------------------------------------------------------
 
-    def _detect_language(self) -> Optional[str]:
+    def _detect_language(self) -> str | None:
         try:
             import configparser
 
@@ -152,7 +151,7 @@ class TemplateLocalizer:
     def _load_json_safe(
         self,
         filepath: str,
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         if not os.path.exists(filepath):
             return None
 
@@ -217,8 +216,8 @@ class TemplateLocalizer:
 
     def _save_templates(
         self,
-        templates: Dict[str, Any],
-        filepath: Optional[str] = None,
+        templates: dict[str, Any],
+        filepath: str | None = None,
     ) -> bool:
         filepath = filepath or self.lang_file
         tmp_path = f"{filepath}.tmp"
@@ -340,7 +339,7 @@ class TemplateLocalizer:
         self,
         legacy_path: str,
         new_path: str,
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         if not os.path.exists(legacy_path):
             return None
 
@@ -354,7 +353,7 @@ class TemplateLocalizer:
 
         return None
 
-    def _load_or_create(self) -> Dict[str, Any]:
+    def _load_or_create(self) -> dict[str, Any]:
         if os.path.exists(self.lang_file):
             data = self._load_json_safe(self.lang_file)
 
@@ -374,7 +373,7 @@ class TemplateLocalizer:
         if data is not None:
             return data
 
-        base_data: Dict[str, Any] = {}
+        base_data: dict[str, Any] = {}
 
         if os.path.exists(self.base_file):
             data = self._load_json_safe(self.base_file)
@@ -430,9 +429,9 @@ class TemplateLocalizer:
     def get_template(
         self,
         key: str,
-        lang_code: Optional[str] = None,
+        lang_code: str | None = None,
         fallback: bool = True,
-    ) -> Optional[str]:
+    ) -> str | None:
         key = self._validate_key(key)
 
         if not key:
@@ -465,7 +464,7 @@ class TemplateLocalizer:
         self,
         key: str,
         lang_code: str,
-    ) -> Optional[str]:
+    ) -> str | None:
         language = normalize_full_tag(lang_code)
 
         if language == self.lang_code:
@@ -487,7 +486,7 @@ class TemplateLocalizer:
     def set_template(
         self,
         key: str,
-        value: Optional[str],
+        value: str | None,
     ) -> str:
         key = self._validate_key(key)
 
@@ -587,7 +586,7 @@ class TemplateLocalizer:
     def __setitem__(
         self,
         key: str,
-        value: Optional[str],
+        value: str | None,
     ) -> None:
         self.set_template(key, value)
 

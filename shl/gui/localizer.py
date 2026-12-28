@@ -5,8 +5,6 @@ never saves, never writes. Building the JSON files is the job of
 shl.gui.preload.preload().
 """
 import json
-import os
-from typing import Dict, Optional
 
 from shl.gui.paths import Paths
 from shl.utils.defaults import DEFAULT_LANGUAGE
@@ -20,9 +18,9 @@ class GuiLocalizer:
         self.lang_code = lang_code
         self.locales_dir = Paths.app_locales_dir(app_name)
         self.lang_file = self.locales_dir / f"{lang_code}.json"
-        self.texts: Dict[str, str] = self._load()
+        self.texts: dict[str, str] = self._load()
 
-    def _load(self) -> Dict[str, str]:
+    def _load(self) -> dict[str, str]:
         if not self.lang_file.exists():
             return {}
         try:

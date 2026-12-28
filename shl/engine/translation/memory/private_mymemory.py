@@ -21,18 +21,16 @@ from typing import Any, NoReturn
 from urllib.parse import quote
 from urllib.request import Request
 
+from shl._version import __version__ as SHL_VERSION
+from shl.utils.env_loader import get_env_value
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     SafeHTTPError,
     read_limited_response,
 )
 
-from shl._version import __version__ as SHL_VERSION
-from shl.utils.env_loader import get_env_value
-
 from ...errors.parser import ErrorParser
 from ...errors.providers import MYMEMORY_DEV
-
 
 # A search returns up to 100 whole texts, which does not fit in the
 # default 64 KB limit of the safe HTTP layer.

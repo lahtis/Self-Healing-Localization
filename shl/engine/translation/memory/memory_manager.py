@@ -8,8 +8,9 @@ Description:
 """
 
 import logging
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any
 
 from shl.config.policy_manager import ConfigManager
 from shl.language_parser import LanguageParser
@@ -22,7 +23,6 @@ from .private_mymemory import (
     MyMemoryNotFoundError,
     PrivateMyMemoryBackend,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +42,8 @@ class StoredTranslation:
     target_lang: str
     style_id: str = ""
     glossary: str = ""
-    uuid: Optional[str] = None
-    similarity: Optional[float] = None
+    uuid: str | None = None
+    similarity: float | None = None
 
 
 class MemoryManager:
@@ -51,7 +51,7 @@ class MemoryManager:
 
     def __init__(
         self,
-        config_manager: Optional[ConfigManager] = None,
+        config_manager: ConfigManager | None = None,
     ) -> None:
         self.config_manager = (
             config_manager
@@ -60,15 +60,13 @@ class MemoryManager:
 
         self.language_parser = LanguageParser()
 
-        self._private_mymemory: Optional[
-            PrivateMyMemoryBackend
-        ] = None
+        self._private_mymemory: PrivateMyMemoryBackend | None = None
 
         self._private_mymemory_disabled = False
 
     def _get_private_mymemory(
         self,
-    ) -> Optional[PrivateMyMemoryBackend]:
+    ) -> PrivateMyMemoryBackend | None:
         """Return the configured private MyMemory backend."""
         if self._private_mymemory_disabled:
             return None
@@ -118,10 +116,10 @@ class MemoryManager:
         source_text: str,
         source_lang: str,
         target_lang: str,
-        style_id: Optional[str] = None,
+        style_id: str | None = None,
         glossary: str = "",
-        placeholder_pattern: Optional[str] = None,
-    ) -> Optional[str]:
+        placeholder_pattern: str | None = None,
+    ) -> str | None:
         """
         Search the private translation memory for an exact source
         text and matching language pair.
@@ -219,10 +217,10 @@ class MemoryManager:
     def find_translations(
         self,
         query: str,
-        source_lang: Optional[str] = None,
-        target_lang: Optional[str] = None,
+        source_lang: str | None = None,
+        target_lang: str | None = None,
         limit: int = 20,
-    ) -> List[StoredTranslation]:
+    ) -> list[StoredTranslation]:
         """
         Find stored translations by words or by meaning.
 
@@ -268,7 +266,7 @@ class MemoryManager:
 
         return found[:limit]
 
-    def _language_id(self, language: str) -> Optional[str]:
+    def _language_id(self, language: str) -> str | None:
         """Return the identity of a stored language, None if unknown."""
         try:
             return self.language_parser.get_text_id(language)
@@ -315,7 +313,7 @@ class MemoryManager:
         source_text: str,
         source_lang: str,
         target_lang: str,
-        style_id: Optional[str],
+        style_id: str | None,
         glossary: str,
     ) -> Iterator[StoredTranslation]:
         """Yield every exact match.
@@ -342,7 +340,7 @@ class MemoryManager:
         source_text: str,
         source_lang: str,
         target_lang: str,
-        style_id: Optional[str] = None,
+        style_id: str | None = None,
         glossary: str = "",
     ) -> int:
         """
@@ -391,7 +389,7 @@ class MemoryManager:
     @staticmethod
     def _extract_memory_content(
         result: Any,
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Extract memory content from a MyMemory.dev search result.
         """
@@ -419,7 +417,7 @@ class MemoryManager:
     @staticmethod
     def _parse_memory_content(
         content: str,
-    ) -> Optional[Dict[str, str]]:
+    ) -> dict[str, str] | None:
         """
         Parse SHL translation memory content.
 
@@ -444,8 +442,8 @@ class MemoryManager:
             ("glossary", "Glossary:"),
         )
 
-        collected: Dict[str, List[str]] = {}
-        current: Optional[List[str]] = None
+        collected: dict[str, list[str]] = {}
+        current: list[str] | None = None
 
         for line in content.replace("\r\n", "\n").split("\n"):
             if len(collected) < len(fields):
@@ -481,9 +479,9 @@ class MemoryManager:
         translated_text: str,
         source_lang: str,
         target_lang: str,
-        style_id: Optional[str] = None,
+        style_id: str | None = None,
         glossary: str = "",
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Store a successful translation in the enabled memory backend."""
         try:
             backend = self._get_private_mymemory()

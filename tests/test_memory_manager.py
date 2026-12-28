@@ -11,11 +11,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from shl.config.policy_manager import ConfigManager
 from shl.engine.translation.memory.memory_manager import MemoryManager
 from shl.engine.translation.memory.private_mymemory import (
     PrivateMyMemoryBackend,
 )
-from shl.config.policy_manager import ConfigManager
 from shl.utils.env_loader import get_env_value
 
 

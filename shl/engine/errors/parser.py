@@ -23,7 +23,8 @@ import json
 import socket
 import ssl
 import urllib.error
-from typing import Any, Mapping, Optional, Sequence, Union
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from .codes import (
     ACCESS_DENIED,
@@ -51,7 +52,6 @@ from .codes import (
     UNKNOWN_ERROR,
 )
 from .models import NormalizedError
-
 
 DEFAULT_HTTP_CODES = {
     400: INVALID_REQUEST,
@@ -95,7 +95,7 @@ class ErrorParser:
     def __init__(
         self,
         provider: str,
-        config: Optional[Mapping[str, Any]] = None,
+        config: Mapping[str, Any] | None = None,
     ) -> None:
         self.provider = provider
         self.config = dict(config or {})
@@ -120,9 +120,9 @@ class ErrorParser:
         self,
         response: Any = None,
         *,
-        http_status: Optional[int] = None,
-        exception: Optional[Exception] = None,
-    ) -> Optional[NormalizedError]:
+        http_status: int | None = None,
+        exception: Exception | None = None,
+    ) -> NormalizedError | None:
         """
         Parse a provider response into a normalized SHL error.
 
@@ -207,10 +207,10 @@ class ErrorParser:
         self,
         code: str,
         *,
-        message: Optional[str],
-        http_status: Optional[int],
-        provider_code: Optional[str],
-        details: Optional[Mapping[str, Any]],
+        message: str | None,
+        http_status: int | None,
+        provider_code: str | None,
+        details: Mapping[str, Any] | None,
     ) -> NormalizedError:
         """Build a normalized SHL error."""
         return NormalizedError(
@@ -227,8 +227,8 @@ class ErrorParser:
     def _normalize_failure(
         self,
         failure_condition: Mapping[str, Any],
-        provider_code: Optional[str],
-        http_status: Optional[int],
+        provider_code: str | None,
+        http_status: int | None,
     ) -> str:
         """
         Normalize a configured failure condition.
@@ -257,7 +257,7 @@ class ErrorParser:
 
     def _normalize_http_error(
         self,
-        provider_code: Optional[str],
+        provider_code: str | None,
         http_status: int,
     ) -> str:
         """
@@ -275,7 +275,7 @@ class ErrorParser:
     def _decode_payload(
         self,
         response: Any,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Decode a response into a mapping."""
         if response is None:
             return None
@@ -303,7 +303,7 @@ class ErrorParser:
     def _find_failure_condition(
         self,
         payload: Mapping[str, Any],
-    ) -> Optional[Mapping[str, Any]]:
+    ) -> Mapping[str, Any] | None:
         """Return the first configured condition that indicates failure."""
         for condition in self.failure_conditions:
             if not isinstance(condition, Mapping):
@@ -363,7 +363,7 @@ class ErrorParser:
     def _find_error_code(
         self,
         payload: Mapping[str, Any],
-    ) -> Optional[str]:
+    ) -> str | None:
         """Find the first provider error code from configured paths."""
         value = self._find_value(payload, self.code_paths)
 
@@ -378,7 +378,7 @@ class ErrorParser:
     def _find_mapped_error_code(
         self,
         payload: Mapping[str, Any],
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Find the first provider code that has a configured SHL mapping.
 
@@ -411,7 +411,7 @@ class ErrorParser:
     def _find_message(
         self,
         payload: Mapping[str, Any],
-    ) -> Optional[str]:
+    ) -> str | None:
         """Find an error message using configured paths."""
         value = self._find_value(payload, self.message_paths)
 
@@ -467,7 +467,7 @@ class ErrorParser:
 
     def _normalize_provider_code(
         self,
-        provider_code: Union[str, int],
+        provider_code: str | int,
     ) -> str:
         """Map a provider-specific code to an SHL error code."""
         provider_code_str = str(provider_code)
@@ -499,7 +499,7 @@ class ErrorParser:
 
     def _from_http_status_code(
         self,
-        http_status: Optional[int],
+        http_status: int | None,
     ) -> str:
         """
         Map an HTTP status using the provider configuration first.
@@ -525,8 +525,8 @@ class ErrorParser:
 
     def _parse_invalid_response(
         self,
-        http_status: Optional[int],
-        payload: Optional[Mapping[str, Any]] = None,
+        http_status: int | None,
+        payload: Mapping[str, Any] | None = None,
     ) -> NormalizedError:
         """Create an error for an invalid or undecodable response."""
         if http_status is not None and http_status >= 400:
@@ -548,7 +548,7 @@ class ErrorParser:
     def _parse_exception(
         self,
         exception: Exception,
-        http_status: Optional[int],
+        http_status: int | None,
     ) -> NormalizedError:
         """Normalize an exception into an SHL error."""
         kind = getattr(exception, "kind", None)
@@ -616,7 +616,7 @@ class ErrorParser:
     def _parse_http_exception(
         self,
         exception: Exception,
-        http_status: Optional[int],
+        http_status: int | None,
         response_body: Any,
     ) -> NormalizedError:
         """

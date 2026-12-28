@@ -9,26 +9,26 @@ other GUI toolkit.
 """
 import json
 import logging
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Dict, Iterator
 
+from shl.engine.preload import (
+    KIND_LANGUAGE,
+    KIND_READY,
+    KIND_SCAN,
+    KIND_TRANSLATE,
+    PreloadEvent,
+)
 from shl.engine.translation import translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.engine.preload import (
-    PreloadEvent,
-    KIND_SCAN,
-    KIND_LANGUAGE,
-    KIND_TRANSLATE,
-    KIND_READY,
-)
-from shl.extract.scanner import scan_tree, merge_keys
+from shl.extract.scanner import merge_keys, scan_tree
 from shl.gui.paths import Paths
 from shl.utils.defaults import DEFAULT_LANGUAGE
 
 logger = logging.getLogger(__name__)
 
 
-def _load_json(path: Path) -> Dict[str, str]:
+def _load_json(path: Path) -> dict[str, str]:
     if not path.exists():
         return {}
     try:
@@ -42,7 +42,7 @@ def _load_json(path: Path) -> Dict[str, str]:
         return {}
 
 
-def _save_json(path: Path, data: Dict[str, str]) -> bool:
+def _save_json(path: Path, data: dict[str, str]) -> bool:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(path.suffix + ".tmp")

@@ -16,9 +16,10 @@ Tests:
 
 import json
 import os
-import pytest
-from shl.engine.template_localizer import TemplateLocalizer
 
+import pytest
+
+from shl.engine.template_localizer import TemplateLocalizer
 
 # ---------------------------------------------------------------------------
 # Initialization tests

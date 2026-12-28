@@ -8,8 +8,8 @@ Description:
     placeholder_pattern is not yet part of the Router API.
 """
 
-from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation import router
+from shl.engine.translation.metadata import TranslationRequest
 
 
 def test_router_accepts_placeholder_pattern() -> None:

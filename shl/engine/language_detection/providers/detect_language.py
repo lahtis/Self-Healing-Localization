@@ -16,25 +16,22 @@ Description:
 import json
 import logging
 from typing import Any
-
 from urllib.request import Request
-from shl.utils.safe_http import safe_urlopen as urlopen
-
-from shl.utils.safe_http_common import (
-    SafeHTTPError,
-    MAX_RESPONSE_BYTES,
-    read_limited_response,
-)
 
 from shl._version import __version__ as SHL_VERSION
-from shl.utils.env_loader import get_env_value
 from shl.engine.translation.exceptions import InvalidRequestError
+from shl.utils.env_loader import get_env_value
+from shl.utils.safe_http import safe_urlopen as urlopen
+from shl.utils.safe_http_common import (
+    MAX_RESPONSE_BYTES,
+    SafeHTTPError,
+    read_limited_response,
+)
 
 from .base import (
     LanguageDetectionProvider,
     LanguageDetectionResult,
 )
-
 
 logger = logging.getLogger(__name__)
 

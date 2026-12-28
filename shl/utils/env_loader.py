@@ -11,7 +11,6 @@ Description: Dependency-free SHL environment loader.
 import logging
 import os
 from pathlib import Path
-from typing import Optional
 
 from shl.config import get_config_value
 
@@ -19,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 _env_loaded = False
 _env_mtime: float = 0.0
-_env_path: Optional[Path] = None
+_env_path: Path | None = None
 
 
 def load_dotenv_file(env_file: Path) -> bool:
@@ -180,7 +179,7 @@ def load_shl_env(force: bool = False) -> bool:
     return False
 
 
-def mask_api_key(key: Optional[str]) -> str:
+def mask_api_key(key: str | None) -> str:
     """Mask API key for safe logging."""
     if not key:
         return "(not set)"
@@ -202,8 +201,8 @@ def mask_api_key(key: Optional[str]) -> str:
 
 def get_env_value(
     key: str,
-    default: Optional[str] = None,
-) -> Optional[str]:
+    default: str | None = None,
+) -> str | None:
     """
     Get an environment variable value.
 
@@ -216,7 +215,7 @@ def get_env_value(
 
 def get_env_value_masked(
     key: str,
-    default: Optional[str] = None,
+    default: str | None = None,
 ) -> str:
     """Get a masked environment variable value."""
     value = get_env_value(key, default)

@@ -27,7 +27,6 @@ from urllib.request import Request, urlopen
 
 from shl.utils.env_loader import get_env_value
 
-
 BASE = "https://api.mymemory.dev/v1"
 
 API_KEY = get_env_value("MYMEMORY_DEV_API_KEY")

@@ -20,17 +20,15 @@ import time
 from typing import Any
 from urllib.request import Request
 
+from shl._version import __version__ as SHL_VERSION
+from shl.utils.defaults import DEFAULT_LANGUAGE
+from shl.utils.lang_utils import base_language
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
     SafeHTTPError,
     read_limited_response,
 )
-
-from shl._version import __version__ as SHL_VERSION
-from shl.utils.defaults import DEFAULT_LANGUAGE
-from shl.utils.lang_utils import base_language
-
 
 logger = logging.getLogger(__name__)
 

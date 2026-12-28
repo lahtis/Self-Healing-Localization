@@ -52,7 +52,6 @@ Caveats
 """
 import http.client
 import socket
-import ssl
 import urllib.request
 from urllib.parse import urlsplit
 

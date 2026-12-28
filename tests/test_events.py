@@ -9,18 +9,16 @@ Description:
     fake translate_text and a temporary directory for locales.
 """
 
-import tempfile
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from shl.engine.preload import (
-    PreloadEvent,
     KIND_GLFM,
     KIND_LANGUAGE,
-    KIND_TRANSLATE,
     KIND_READY,
+    KIND_TRANSLATE,
+    PreloadEvent,
 )
 
 

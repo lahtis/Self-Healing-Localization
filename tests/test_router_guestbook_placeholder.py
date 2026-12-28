@@ -5,8 +5,8 @@ Description:
     placeholder when the provider denies HTML handling.
 """
 
-from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation import router
+from shl.engine.translation.metadata import TranslationRequest
 
 
 def test_router_guestbook_placeholder_behavior() -> None:

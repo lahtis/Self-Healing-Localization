@@ -37,14 +37,13 @@ from typing import NoReturn
 from urllib.parse import urlsplit
 
 from .safe_http_common import (
-    SafeHTTPError,
     DEFAULT_TIMEOUT,
     MAX_RESPONSE_BYTES,
     SHL_USER_AGENT,
-    resolve_all_ips,
+    SafeHTTPError,
     read_limited_response,
+    resolve_all_ips,
 )
-
 
 _ALLOWED_LOCAL_HOSTS = {
     "localhost",

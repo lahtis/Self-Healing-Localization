@@ -12,8 +12,8 @@ import json
 import sys
 from pathlib import Path
 
-from shl.language_validator import LanguageValidator
 from shl.language_parser import LanguageParser
+from shl.language_validator import LanguageValidator
 
 # Raw GLFM database. Override with: python3 -m tests.glfm_probe PATH
 DEFAULT_DB = "output/unified/languages_top20.json.gz"

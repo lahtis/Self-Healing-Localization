@@ -5,8 +5,8 @@ Description:
     when passing a TranslationRequest through TranslationProcessor.
 """
 
-from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation import router
+from shl.engine.translation.metadata import TranslationRequest
 
 
 def test_router_preserves_request_placeholder_pattern() -> None:

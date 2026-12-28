@@ -28,6 +28,7 @@ from typing import Any, NoReturn
 from urllib.parse import urlencode
 from urllib.request import Request
 
+from shl._version import __version__ as SHL_VERSION
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
@@ -35,18 +36,16 @@ from shl.utils.safe_http_common import (
     read_limited_response,
 )
 
-from shl._version import __version__ as SHL_VERSION
 from ..exceptions import (
-    TranslationError,
-    ServiceUnavailableError,
-    RateLimitExceededError,
+    InvalidRequestError,
     LanguageNotSupportedError,
     ProviderAccessError,
-    InvalidRequestError,
+    RateLimitExceededError,
+    ServiceUnavailableError,
+    TranslationError,
 )
 from ..metadata import TranslationRequest
 from .base import TranslationProvider
-
 
 logger = logging.getLogger(__name__)
 

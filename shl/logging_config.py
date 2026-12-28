@@ -26,13 +26,12 @@ Usage:
     logger.debug(f"API key: {mask_api_key(api_key)}")
 """
 
-import logging
-import sys
-import os
 import glob
+import logging
+import os
+import sys
 from logging.handlers import RotatingFileHandler
-from typing import Optional, List, Dict, Any
-
+from typing import Any
 
 # Default log levels
 DEFAULT_CONSOLE_LEVEL = logging.INFO
@@ -45,10 +44,10 @@ DEFAULT_BACKUP_COUNT = 3
 _logging_initialized = False
 
 # Store active log file for stats
-_active_log_files: List[str] = []
+_active_log_files: list[str] = []
 
 
-def mask_api_key(key: Optional[str]) -> str:
+def mask_api_key(key: str | None) -> str:
     """
     Mask API key for safe logging.
 
@@ -209,7 +208,7 @@ def get_logger(
 
 def set_level(
     level: int,
-    logger_name: Optional[str] = None
+    logger_name: str | None = None
 ) -> None:
     """
     Change log level on the fly.
@@ -229,7 +228,7 @@ def set_level(
 
 def remove_handler(
     handler_type: str,
-    logger_name: Optional[str] = None
+    logger_name: str | None = None
 ) -> int:
     """
     Remove handlers of a specific type from a logger.
@@ -271,7 +270,7 @@ def remove_handler(
     return removed
 
 
-def get_log_stats() -> Dict[str, Any]:
+def get_log_stats() -> dict[str, Any]:
     """
     Return logging statistics.
     
@@ -282,7 +281,7 @@ def get_log_stats() -> Dict[str, Any]:
         >>> stats = get_log_stats()
         >>> print(stats['log_files'])
     """
-    stats: Dict[str, Any] = {
+    stats: dict[str, Any] = {
         'initialized': _logging_initialized,
         'handlers': len(logging.getLogger().handlers),
         'log_files': list(_active_log_files),
@@ -351,12 +350,12 @@ if __name__ == "__main__":
         "abcdefghijklmnopqrstuvwxyz",
     ]
     for key in test_keys:
-        print(f"  {repr(key)} -> {mask_api_key(key)}")
+        print(f"  {key!r} -> {mask_api_key(key)}")
     
     # Test exception logging
     try:
         raise ValueError("Test error!")
-    except Exception as e:
+    except Exception:
         logger.exception("Exception logged:")
     
     # Show statistics

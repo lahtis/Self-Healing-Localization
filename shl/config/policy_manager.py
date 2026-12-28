@@ -12,13 +12,14 @@ import json
 import logging
 import os
 import threading
+from collections.abc import Callable
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any
 
 from shl.config.provider_capabilities import (
-    PROVIDER_CAPABILITIES,
     PROVIDER_ALLOW,
+    PROVIDER_CAPABILITIES,
     PROVIDER_DENY,
 )
 
@@ -40,24 +41,24 @@ class ConfigManager:
 
     def __init__(
         self,
-        path: Optional[Union[str, Path]] = None,
+        path: str | Path | None = None,
         check_interval: float = 1.0,
-        env_path: Optional[Union[str, Path]] = str(Path.home() / ".config" / "shl" / ".env"),
+        env_path: str | Path | None = str(Path.home() / ".config" / "shl" / ".env"),
     ):
         self.path = Path(path) if path else DEFAULT_POLICY_PATH
         self.check_interval = check_interval
         self.env_path = Path(env_path) if env_path else None
 
         self._lock = threading.RLock()
-        self._config: Dict[str, Any] = {}
+        self._config: dict[str, Any] = {}
 
         self._last_mtime: float = 0.0
         self._last_env_mtime: float = 0.0
 
         self._stop_event = threading.Event()
-        self._watcher: Optional[threading.Thread] = None
+        self._watcher: threading.Thread | None = None
 
-        self._callbacks: List[Callable[[Dict[str, Any]], None]] = []
+        self._callbacks: list[Callable[[dict[str, Any]], None]] = []
 
         # Debug: show where the policy is loaded from.
         logger.debug("Config path: %s", self.path)
@@ -129,8 +130,8 @@ class ConfigManager:
     def get_env(
         self,
         key: str,
-        default: Optional[str] = None,
-    ) -> Optional[str]:
+        default: str | None = None,
+    ) -> str | None:
         return os.environ.get(key, default)
 
     def reload(self, force: bool = False) -> bool:
@@ -340,7 +341,7 @@ class ConfigManager:
 
         logger.debug("Created default config at %s", self.path)
 
-    def get(self) -> Dict[str, Any]:
+    def get(self) -> dict[str, Any]:
         with self._lock:
             return deepcopy(self._config)
 
@@ -352,7 +353,7 @@ class ConfigManager:
         with self._lock:
             return deepcopy(self._config.get(key, default))
 
-    def get_provider(self, name: str) -> Dict[str, Any]:
+    def get_provider(self, name: str) -> dict[str, Any]:
         with self._lock:
             providers = self._config.get("providers", {})
             provider = providers.get(name)
@@ -453,7 +454,7 @@ class ConfigManager:
         except (TypeError, ValueError):
             return default
 
-    def get_enabled_providers(self) -> List[str]:
+    def get_enabled_providers(self) -> list[str]:
         """Return the names of all enabled providers."""
         with self._lock:
             providers = self._config.get("providers", {})
@@ -465,7 +466,7 @@ class ConfigManager:
                 and config.get("enabled", False) is True
             ]
 
-    def get_available_providers(self) -> List[str]:
+    def get_available_providers(self) -> list[str]:
         """Return enabled providers with satisfied env requirements,
         ordered by translation priority."""
         with self._lock:
@@ -498,8 +499,8 @@ class ConfigManager:
 
     def get_fallback_providers(
         self,
-        current_provider: Optional[str] = None,
-    ) -> List[str]:
+        current_provider: str | None = None,
+    ) -> list[str]:
         """Return enabled providers excluding the current one."""
         with self._lock:
             providers = self._config.get("providers", {})
@@ -514,7 +515,7 @@ class ConfigManager:
 
     def on_reload(
         self,
-        callback: Callable[[Dict[str, Any]], None],
+        callback: Callable[[dict[str, Any]], None],
     ) -> None:
         """Register a callback invoked after each successful reload."""
         if not callable(callback):
@@ -526,7 +527,7 @@ class ConfigManager:
 
     def remove_reload_callback(
         self,
-        callback: Callable[[Dict[str, Any]], None],
+        callback: Callable[[dict[str, Any]], None],
     ) -> None:
         """Remove a previously registered reload callback."""
         with self._lock:
@@ -594,7 +595,7 @@ class ConfigManager:
     ) -> None:
         self.close()
 
-    def get_available_detection_providers(self) -> List[str]:
+    def get_available_detection_providers(self) -> list[str]:
         """Return providers enabled for language detection, ordered by
         detection priority.
 
@@ -641,14 +642,14 @@ class ConfigManager:
             return [name for _, name in providers]
 
 
-    def validate_config(self) -> List[str]:
+    def validate_config(self) -> list[str]:
         """Return warnings about the current configuration.
 
         Empty list means the config looks usable. Callers can log
         these at startup to give the user a head start, before any
         runtime error appears.
         """
-        warnings: List[str] = []
+        warnings: list[str] = []
         providers = self.get().get("providers", {})
 
         enabled_translation = [
@@ -680,7 +681,7 @@ class ConfigManager:
     def get_memory_settings(
         self,
         backend: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Return configuration settings for a memory backend."""
         memory_config = self._config.get("memory", {})
         settings = memory_config.get(backend, {})
@@ -715,7 +716,7 @@ class ConfigManager:
 
             # Declared before the try block so the except handler can
             # safely check whether a partial temp file was created.
-            temp_path: Optional[Path] = None
+            temp_path: Path | None = None
 
             try:
                 temp_path = self.path.with_suffix(

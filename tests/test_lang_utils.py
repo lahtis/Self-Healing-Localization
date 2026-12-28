@@ -4,15 +4,15 @@ Tests for language utilities (BCP-47 parsing and normalization).
 """
 
 import pytest
-from shl.utils.lang_utils import (
-    parse_bcp47,
-    normalize_full_tag,
-    base_language,
-    has_region,
-    get_parent,
-    split_tag
-)
 
+from shl.utils.lang_utils import (
+    base_language,
+    get_parent,
+    has_region,
+    normalize_full_tag,
+    parse_bcp47,
+    split_tag,
+)
 
 # ---------------------------------------------------------------------------
 # parse_bcp47 tests

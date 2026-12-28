@@ -4,14 +4,14 @@ Tests for SHL Router HTML policy handling.
 
 import pytest
 
-from shl.engine.translation.cache import TranslationCache
-from shl.engine.translation.metadata import TranslationRequest
-from shl.engine.translation.providers.deepl import DeepLAdapter
 from shl.engine.translation import router
+from shl.engine.translation.cache import TranslationCache
 from shl.engine.translation.exceptions import (
     LanguageNotSupportedError,
     ServiceUnavailableError,
 )
+from shl.engine.translation.metadata import TranslationRequest
+from shl.engine.translation.providers.deepl import DeepLAdapter
 
 
 def test_provider_html_policy_deny() -> None:

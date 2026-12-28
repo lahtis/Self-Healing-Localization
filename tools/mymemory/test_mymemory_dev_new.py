@@ -4,7 +4,6 @@ from urllib.request import Request, urlopen
 
 from shl.utils.env_loader import get_env_value
 
-
 API_KEY = get_env_value("MYMEMORY_DEV_API_KEY")
 
 if not API_KEY:

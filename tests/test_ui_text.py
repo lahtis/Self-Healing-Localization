@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-import shl.engine.core as core
+from shl.engine import core
 from shl.engine.core import LocalizationEngine
 from shl.engine.translation.exceptions import LanguageNotSupportedError
 

@@ -35,36 +35,33 @@ import json
 import logging
 import re
 from typing import Any
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
-
-from urllib.error import URLError, HTTPError
-
-from shl.utils.safe_http_common import SafeHTTPError
-from shl.utils.safe_local_http import safe_local_urlopen as urlopen
 
 from shl._version import __version__ as SHL_VERSION
 from shl.config import get_config_value
 from shl.utils.env_loader import get_env_value, mask_api_key
+from shl.utils.safe_http_common import SafeHTTPError
+from shl.utils.safe_local_http import safe_local_urlopen as urlopen
 
+from ...errors.parser import ErrorParser
+from ...errors.providers import LOCAL
 from ..exceptions import (
-    TranslationError,
-    ServiceUnavailableError,
-    RateLimitExceededError,
+    InvalidRequestError,
     LanguageNotSupportedError,
     ProviderAccessError,
-    InvalidRequestError,
+    RateLimitExceededError,
+    ServiceUnavailableError,
+    TranslationError,
 )
+from ..local_languages_cache import get_local_supported_languages
 from ..metadata import TranslationRequest
 from ..placeholder import (
-    PlaceholderProtector,
     PlaceholderIntegrityError,
+    PlaceholderProtector,
 )
 from .base import TranslationProvider, TranslationResult
 from .local_translator_registry import LocalRegistry
-from ..local_languages_cache import get_local_supported_languages
-from ...errors.parser import ErrorParser
-from ...errors.providers import LOCAL
-
 
 logger = logging.getLogger(__name__)
 

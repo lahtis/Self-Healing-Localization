@@ -17,19 +17,16 @@ Description:
 """
 
 import logging
-import os
 from pathlib import Path
-from typing import Optional, Dict, Any, List
+from typing import Any
 
 from shl.utils.defaults import DEFAULT_LANGUAGE
+from shl.utils.lang_utils import base_language as extract_base_language
 from shl.utils.lang_utils import (
-    base_language as extract_base_language,
     normalize_full_tag,
     parse_bcp47,
     split_tag,
 )
-
-from shl.utils.glfm_load_database import load_language_data
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +36,7 @@ class LanguageValidator:
 
     def __init__(
         self,
-        glfm_path: Optional[str] = None,
+        glfm_path: str | None = None,
         base_language: str = DEFAULT_LANGUAGE,
         use_lite: bool = True,
     ):
@@ -53,7 +50,7 @@ class LanguageValidator:
         """
         self.base_language = base_language
         self._loaded = False
-        self.languages: Dict[str, Any] = {}
+        self.languages: dict[str, Any] = {}
         self._use_lite = use_lite
         self._glfm_path = glfm_path
 
@@ -61,11 +58,11 @@ class LanguageValidator:
         self._max_nearest = 20 if use_lite else None
 
         # O(1) lookup index ISO 639-1 -> language ID
-        self._iso1_index: Dict[str, str] = {}
+        self._iso1_index: dict[str, str] = {}
 
         # Results of _find_language() in the database they came from
-        self._found: Dict[str, Optional[Dict[str, Any]]] = {}
-        self._found_in: Optional[Dict[str, Any]] = None
+        self._found: dict[str, dict[str, Any] | None] = {}
+        self._found_in: dict[str, Any] | None = None
 
         # Load GLFM
         self._load_glfm()
@@ -179,11 +176,11 @@ class LanguageValidator:
         return self._use_lite
 
     @property
-    def max_nearest(self) -> Optional[int]:
+    def max_nearest(self) -> int | None:
         """Maximum number of nearest languages in fallback chain."""
         return self._max_nearest
 
-    def _find_language(self, lang_code: str) -> Optional[Dict[str, Any]]:
+    def _find_language(self, lang_code: str) -> dict[str, Any] | None:
         """
         Find a language in GLFM, and remember the result.
 
@@ -202,7 +199,7 @@ class LanguageValidator:
 
         return self._found[lang_code]
 
-    def _search_language(self, lang_code: str) -> Optional[Dict[str, Any]]:
+    def _search_language(self, lang_code: str) -> dict[str, Any] | None:
         """
         Find a language in GLFM by language ID, ISO 639 codes, BCP-47 tag,
         or language name.
@@ -368,7 +365,7 @@ class LanguageValidator:
 
         return self._find_language(lang_code) is not None
 
-    def get_bcp47(self, lang_code: str) -> Optional[str]:
+    def get_bcp47(self, lang_code: str) -> str | None:
         """Get BCP-47 tag for a language code."""
         if not lang_code or not isinstance(lang_code, str):
             return None
@@ -379,7 +376,7 @@ class LanguageValidator:
 
         return normalize_full_tag(lang_code)
 
-    def get_fallback(self, lang_code: str) -> Optional[str]:
+    def get_fallback(self, lang_code: str) -> str | None:
         """
         Get fallback language from GLFM.
 
@@ -418,13 +415,13 @@ class LanguageValidator:
 
         return fallback
 
-    def get_language_info(self, lang_code: str) -> Optional[Dict[str, Any]]:
+    def get_language_info(self, lang_code: str) -> dict[str, Any] | None:
         """Get full language information from GLFM."""
         if not lang_code or not isinstance(lang_code, str):
             return None
         return self._find_language(lang_code)
 
-    def get_name(self, lang_code: str) -> Optional[str]:
+    def get_name(self, lang_code: str) -> str | None:
         """Get language name from GLFM."""
         if not lang_code or not isinstance(lang_code, str):
             return None
@@ -441,7 +438,7 @@ class LanguageValidator:
             return f"Language: {parts['language']}"
         return None
 
-    def get_region(self, lang_code: str) -> Optional[str]:
+    def get_region(self, lang_code: str) -> str | None:
         """
         Get region from language code.
 
@@ -451,7 +448,7 @@ class LanguageValidator:
         _, _, region = parse_bcp47(lang_code)
         return region
 
-    def get_written_scripts(self, lang_code: str) -> Optional[List[str]]:
+    def get_written_scripts(self, lang_code: str) -> list[str] | None:
         """Get scripts used to write this language."""
         if not lang_code or not isinstance(lang_code, str):
             return None
@@ -461,7 +458,7 @@ class LanguageValidator:
             return info.get('written_scripts', [])
         return None
 
-    def get_default_script(self, lang_code: str) -> Optional[str]:
+    def get_default_script(self, lang_code: str) -> str | None:
         """Get default script for a language."""
         if not lang_code or not isinstance(lang_code, str):
             return None
@@ -471,7 +468,7 @@ class LanguageValidator:
             return info.get('default_script')
         return None
 
-    def get_family(self, lang_code: str) -> Optional[str]:
+    def get_family(self, lang_code: str) -> str | None:
         """Get language family."""
         if not lang_code or not isinstance(lang_code, str):
             return None
@@ -481,7 +478,7 @@ class LanguageValidator:
             return info.get('family') or None
         return None
 
-    def _language_group(self, info: Dict[str, Any]) -> str:
+    def _language_group(self, info: dict[str, Any]) -> str:
         """
         Return the ISO 639-5 group of a language, or its family.
 
@@ -503,8 +500,8 @@ class LanguageValidator:
     def get_nearest_languages(
         self,
         lang_code: str,
-        base_language: Optional[str] = None,
-    ) -> List[str]:
+        base_language: str | None = None,
+    ) -> list[str]:
         """
         Get the nearest languages whose texts can stand in for a language.
 
@@ -536,7 +533,7 @@ class LanguageValidator:
         group = self._language_group(info)
         _, tag_script, _ = parse_bcp47(lang_code)
         script = (tag_script or info.get('default_script') or '').title()
-        languages: List[str] = []
+        languages: list[str] = []
 
         for nearest in (info.get('nearest_languages') or [])[:self._max_nearest]:
             lang = nearest.get('lang')
@@ -559,9 +556,9 @@ class LanguageValidator:
     def get_fallback_chain(
         self,
         lang_code: str,
-        base_language: Optional[str] = None,
-        max_nearest: Optional[int] = None,
-    ) -> List[str]:
+        base_language: str | None = None,
+        max_nearest: int | None = None,
+    ) -> list[str]:
         """
         Get complete fallback chain for a language.
 
@@ -648,9 +645,9 @@ class LanguageValidator:
     def get_best_available_fallback(
         self,
         lang_code: str,
-        available_languages: List[str],
-        base_language: Optional[str] = None
-    ) -> Optional[str]:
+        available_languages: list[str],
+        base_language: str | None = None
+    ) -> str | None:
         """
         Find the best available fallback language from a list of supported languages.
 

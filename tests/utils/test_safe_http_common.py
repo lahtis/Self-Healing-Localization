@@ -7,8 +7,8 @@ import pytest
 
 from shl.utils.safe_http_common import (
     SafeHTTPError,
-    resolve_all_ips,
     read_limited_response,
+    resolve_all_ips,
 )
 
 

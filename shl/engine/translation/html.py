@@ -19,8 +19,8 @@ Description:
 
 import re
 from collections import Counter
+from collections.abc import Callable
 from html.parser import HTMLParser
-from typing import Callable, Optional
 
 
 class HTMLIntegrityError(ValueError):
@@ -79,7 +79,7 @@ class HTMLStructureParser(HTMLParser):
     def handle_starttag(
         self,
         tag: str,
-        attrs: list[tuple[str, Optional[str]]],
+        attrs: list[tuple[str, str | None]],
     ) -> None:
         self.structure.append(
             (
@@ -103,7 +103,7 @@ class HTMLStructureParser(HTMLParser):
     def handle_startendtag(
         self,
         tag: str,
-        attrs: list[tuple[str, Optional[str]]],
+        attrs: list[tuple[str, str | None]],
     ) -> None:
         self.structure.append(
             (
@@ -231,7 +231,7 @@ class _HTMLReplacementParser(HTMLParser):
     def handle_starttag(
         self,
         tag: str,
-        attrs: list[tuple[str, Optional[str]]],
+        attrs: list[tuple[str, str | None]],
     ) -> None:
         original = self.get_starttag_text()
 
@@ -250,7 +250,7 @@ class _HTMLReplacementParser(HTMLParser):
     def handle_startendtag(
         self,
         tag: str,
-        attrs: list[tuple[str, Optional[str]]],
+        attrs: list[tuple[str, str | None]],
     ) -> None:
         original = self.get_starttag_text()
 

@@ -17,9 +17,9 @@ Description:
 
 import ast
 import logging
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator, Sequence
 
 logger = logging.getLogger(__name__)
 

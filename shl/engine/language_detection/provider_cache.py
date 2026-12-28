@@ -30,16 +30,14 @@ from pathlib import Path
 # redirect validation, and a bounded response body.
 from urllib.request import Request
 
+from shl.config import get_config_value
+from shl.utils.env_loader import get_env_value
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
     SafeHTTPError,
     read_limited_response,
 )
-
-from shl.utils.env_loader import get_env_value
-from shl.config import get_config_value
-
 
 logger = logging.getLogger(__name__)
 

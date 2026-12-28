@@ -1,15 +1,15 @@
 """Application-specific configuration for SHL 2.0."""
 import json
-from typing import Any, Dict
+from typing import Any
 
-from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.gui.paths import Paths
+from shl.utils.defaults import DEFAULT_LANGUAGE
 
 
 class AppConfig:
     """Application-specific settings (language, theme, etc.)."""
 
-    DEFAULT_DATA: Dict[str, Any] = {
+    DEFAULT_DATA: dict[str, Any] = {
         "language": DEFAULT_LANGUAGE,
         "base_lang": DEFAULT_LANGUAGE,
     }
@@ -20,7 +20,7 @@ class AppConfig:
         Paths.ensure_app_dirs(app_name)
         self.data = self._load()
 
-    def _load(self) -> Dict[str, Any]:
+    def _load(self) -> dict[str, Any]:
         if not self.path.exists():
             self._save(self.DEFAULT_DATA.copy())
             return self.DEFAULT_DATA.copy()
@@ -33,7 +33,7 @@ class AppConfig:
         except (OSError, json.JSONDecodeError):
             return self.DEFAULT_DATA.copy()
 
-    def _save(self, data: Dict[str, Any]) -> bool:
+    def _save(self, data: dict[str, Any]) -> bool:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".json.tmp")

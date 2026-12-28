@@ -1,4 +1,5 @@
 from shl.language_validator import LanguageValidator
+
 v = LanguageValidator()
 for x in ["zh-TW", "zh-HK", "zh-CN"]:
     info = v.get_language_info(x)

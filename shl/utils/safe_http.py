@@ -35,22 +35,22 @@ urllib directly.
 import http.client
 import json
 import ssl
+
 # CHANGED: removed `socket` import — no longer used (socket.timeout
 # is an alias for TimeoutError in Python 3.10+, our minimum).
 import urllib.error
 import urllib.request
-from typing import cast, NoReturn
+from typing import NoReturn, cast
 from urllib.parse import urlsplit
 
 from .safe_http_common import (
-    SafeHTTPError,
     MAX_REDIRECTS,
     MAX_RESPONSE_BYTES,
     SHL_USER_AGENT,
-    resolve_all_ips,
+    SafeHTTPError,
     read_limited_response,
+    resolve_all_ips,
 )
-
 
 # CHANGED: cap on the length of response_body stored in SafeHTTPError,
 # so a 64 KB error page does not end up in logs verbatim.

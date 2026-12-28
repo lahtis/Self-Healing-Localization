@@ -7,12 +7,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import (
     _NoRedirectHandler,
     is_allowed_local_url,
     safe_local_http_post,
 )
-from shl.utils.safe_http_common import SafeHTTPError
 
 
 def _make_info(ip: str, port: int = 0):

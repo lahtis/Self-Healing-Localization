@@ -28,7 +28,6 @@ Description:
 
 from dataclasses import dataclass
 
-
 # Event kinds. These are stable strings; callers may compare against
 # them directly.
 KIND_GLFM = "glfm"

@@ -12,7 +12,7 @@ Description:
 """
 
 from .private_mymemory import (
-    MyMemoryAlreadyExistsError,      
+    MyMemoryAlreadyExistsError,
     MyMemoryAuthError,
     MyMemoryError,
     MyMemoryHTTPError,

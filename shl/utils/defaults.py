@@ -10,7 +10,6 @@ Description:
 import json
 from pathlib import Path
 
-
 _DEFAULTS_FILE = Path(__file__).resolve().parents[1] / "data" / "defaults.json"
 
 _DEFAULTS = json.loads(_DEFAULTS_FILE.read_text(encoding="utf-8"))

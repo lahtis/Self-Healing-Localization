@@ -17,7 +17,7 @@ from shl.utils.glfm_load_database import load_language_data
 
 LIBRARY = Path(shl.__file__).parent
 TAG = re.compile(r"[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*")
-ABOUT_LANGUAGE = re.compile(r"lang|locale|(^|_)(source|target)(_|$)", re.I)
+ABOUT_LANGUAGE = re.compile(r"lang|locale|(^|_)(source|target)(_|$)", re.IGNORECASE)
 
 # A collection is a language list when at least this many, and this share, of
 # its texts are language codes. Three-letter words are often valid codes.

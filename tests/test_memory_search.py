@@ -6,11 +6,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from shl.engine.translation.memory import private_mymemory
 from shl.engine.translation.memory.memory_manager import (
     MemoryManager,
     StoredTranslation,
 )
-from shl.engine.translation.memory import private_mymemory
 from shl.engine.translation.memory.private_mymemory import (
     MyMemoryHTTPError,
     PrivateMyMemoryBackend,

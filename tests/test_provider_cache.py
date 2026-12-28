@@ -18,7 +18,7 @@ def cache_file(tmp_path, monkeypatch):
     path = tmp_path / "languages_cache.json"
     monkeypatch.setattr(provider_cache, "CACHE_FILE", path)
     monkeypatch.setattr(provider_cache, "LOCAL_CACHE_FILE", tmp_path / "none")
-    monkeypatch.setattr(provider_cache, "load_endpoints", lambda: [])
+    monkeypatch.setattr(provider_cache, "load_endpoints", list)
     monkeypatch.setattr(provider_cache, "urlopen", no_network)
     monkeypatch.setattr(provider_cache, "get_env_value", lambda name: None)
     return path

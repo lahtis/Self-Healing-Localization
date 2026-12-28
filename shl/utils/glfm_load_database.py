@@ -19,8 +19,7 @@ import gzip
 import json
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional
-
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +42,9 @@ FULL_DB_PATH = (
 
 # Cache by key so different databases do not get mixed up.
 # This matters for the custom databases used in tests.
-_glfm_cache: Dict[
+_glfm_cache: dict[
     str,
-    Dict[str, Any],
+    dict[str, Any],
 ] = {}
 
 
@@ -72,7 +71,7 @@ def _is_gzip_file(db_path: Path) -> bool:
 
 def _load_json_file(
     db_path: Path,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Load an ordinary uncompressed JSON file."""
     with open(
         db_path,
@@ -86,7 +85,7 @@ def _load_json_file(
 
 def _load_gzip_json_file(
     db_path: Path,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Load a gzip-compressed JSON file."""
     with gzip.open(
         db_path,
@@ -99,8 +98,8 @@ def _load_gzip_json_file(
 
 
 def load_language_data(
-    db_path: Optional[Path] = None,
-) -> Dict[str, Any]:
+    db_path: Path | None = None,
+) -> dict[str, Any]:
     """
     Load GLFM language data from JSON or gzip JSON.
 
@@ -206,8 +205,8 @@ def load_language_data(
 
 
 def get_glfm_data(
-    db_path: Optional[Path] = None,
-) -> Optional[Dict[str, Any]]:
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
     """
     Get cached GLFM data.
 
@@ -224,7 +223,7 @@ def get_glfm_data(
 
 
 def clear_glfm_cache(
-    db_path: Optional[Path] = None,
+    db_path: Path | None = None,
 ) -> None:
     """
     Clear GLFM cache.
@@ -248,7 +247,7 @@ def clear_glfm_cache(
 
 
 def get_language_count(
-    db_path: Optional[Path] = None,
+    db_path: Path | None = None,
 ) -> int:
     """
     Get number of languages in the cache.
@@ -265,8 +264,8 @@ def get_language_count(
 
 def find_language(
     lang_code: str,
-    db_path: Optional[Path] = None,
-) -> Optional[Dict[str, Any]]:
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
     """
     Find a language by ISO 639-1, ISO 639-3, or BCP-47 tag.
 

@@ -16,16 +16,16 @@ Description:
 """
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
 class NormalizedError:
     code: str
     provider: str
-    message: Optional[str] = None
+    message: str | None = None
     temporary: bool = False
     retryable: bool = False
-    http_status: Optional[int] = None
-    provider_code: Optional[str] = None
-    details: Optional[Any] = None
+    http_status: int | None = None
+    provider_code: str | None = None
+    details: Any | None = None

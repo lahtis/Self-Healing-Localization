@@ -9,24 +9,21 @@ License: MIT
 import logging
 import time
 
-from .provider_cache import load_cache
+from shl.config.policy_manager import ConfigManager
+from shl.engine.errors import ErrorParser
+from shl.engine.errors.providers import DEEPL, DETECTLANGUAGE
 
+from .provider_cache import load_cache
 from .providers.base import (
     LanguageDetectionProvider,
     LanguageDetectionResult,
 )
-
-from .providers.detect_language import (
-    DetectLanguageAdapter,
-)
-
 from .providers.deepl import (
     DeepLDetectionAdapter,
 )
-
-from shl.config.policy_manager import ConfigManager
-from shl.engine.errors import ErrorParser
-from shl.engine.errors.providers import DEEPL, DETECTLANGUAGE
+from .providers.detect_language import (
+    DetectLanguageAdapter,
+)
 
 logger = logging.getLogger(__name__)
 

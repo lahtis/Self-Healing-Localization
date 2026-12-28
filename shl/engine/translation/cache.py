@@ -11,10 +11,9 @@ Description: Memory-backed translation cache with optional disk persistence.
 import hashlib
 import json
 import logging
-import time
 import threading
+import time
 from pathlib import Path
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +37,7 @@ class TranslationCache:
         ttl: int = TRANSLATION_CACHE_TTL,
         max_size: int = 10000,
         persist: bool = True,
-        persist_path: Optional[str] = None,
+        persist_path: str | None = None,
     ):
         self.cache: dict[str, tuple[str, float]] = {}
         self.ttl = ttl
@@ -61,9 +60,9 @@ class TranslationCache:
         text: str,
         source_lang: str,
         target_lang: str,
-        formality: Optional[str] = None,
-        context_type: Optional[str] = None,
-        style_id: Optional[str] = None,
+        formality: str | None = None,
+        context_type: str | None = None,
+        style_id: str | None = None,
         glossary: str = "",
     ) -> str:
         """Create a unique deterministic MD5 hex digest."""
@@ -155,11 +154,11 @@ class TranslationCache:
         text: str,
         source_lang: str,
         target_lang: str,
-        formality: Optional[str] = None,
-        context_type: Optional[str] = None,
-        style_id: Optional[str] = None,
+        formality: str | None = None,
+        context_type: str | None = None,
+        style_id: str | None = None,
         glossary: str = "",
-    ) -> Optional[str]:
+    ) -> str | None:
         """
         Retrieve localized strings from memory if signature is fresh.
         Returns None if cache is missing or contents have expired past TTL boundary.
@@ -185,12 +184,12 @@ class TranslationCache:
     def set(
         self,
         text: str,
-        translated: Optional[str],
+        translated: str | None,
         source_lang: str,
         target_lang: str,
-        formality: Optional[str] = None,
-        context_type: Optional[str] = None,
-        style_id: Optional[str] = None,
+        formality: str | None = None,
+        context_type: str | None = None,
+        style_id: str | None = None,
         glossary: str = "",
     ) -> None:
         """Commit a successful translation into the cache."""

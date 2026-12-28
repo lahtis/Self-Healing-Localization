@@ -6,10 +6,9 @@ Single source of truth for region/script subtag handling.
 
 import logging
 import re
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 from shl.utils.defaults import DEFAULT_LANGUAGE
-
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +23,10 @@ _BCP47_RE = re.compile(
 
 def parse_bcp47(
     lang_code: str,
-) -> Tuple[
-    Optional[str],
-    Optional[str],
-    Optional[str],
+) -> tuple[
+    str | None,
+    str | None,
+    str | None,
 ]:
     """
     Parse a language code into language, script, and region.
@@ -182,7 +181,7 @@ def get_parent(
 
 def split_tag(
     lang_code: str,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Return a structured language-tag dictionary.
 

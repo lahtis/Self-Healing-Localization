@@ -18,6 +18,7 @@ Description:
 
 from .codes import (
     ACCESS_DENIED,
+    ALREADY_EXISTS,
     API_NOT_FOUND,
     AUTH_BLOCKED,
     AUTH_EXPIRED,
@@ -27,7 +28,6 @@ from .codes import (
     LANG_UNSUPPORTED,
     METHOD_NOT_ALLOWED,
     NOT_FOUND,
-    ALREADY_EXISTS,
     QUOTA_EXCEEDED,
     RATE_LIMIT_EXCEEDED,
     REQUEST_TOO_LONG,
@@ -35,7 +35,6 @@ from .codes import (
     TEXT_TOO_LONG,
     TIMEOUT,
 )
-
 
 PAPAGO = {
     "failure_conditions": [

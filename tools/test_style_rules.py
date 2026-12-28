@@ -23,11 +23,10 @@ from dataclasses import replace
 
 from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation.router import (
-    translate_text_with_metadata,
-    _translation_cache,
     _memory_manager,
+    _translation_cache,
+    translate_text_with_metadata,
 )
-
 
 # ---------------------------------------------------------------------------
 # CONFIGURATION

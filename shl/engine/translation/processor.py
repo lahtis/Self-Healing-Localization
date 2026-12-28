@@ -25,12 +25,12 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Callable, Pattern
+from re import Pattern
 
 from .html import (
     HTMLDetector,
-    HTMLIntegrityError,
     HTMLTextProcessor,
     TranslationIntegrityValidator,
 )

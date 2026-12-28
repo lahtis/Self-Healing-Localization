@@ -19,10 +19,11 @@ Description:
 import json
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, TextIO
+from typing import TextIO
 
-from .scanner import ExtractedKey, ScanResult, DynamicCall
+from .scanner import DynamicCall, ExtractedKey, ScanResult
 
 
 @dataclass
@@ -134,16 +135,12 @@ def write_report(
 
     if collected.function_usage:
         out.write("\nFunction usage:\n")
-        for name, count in collected.function_usage.most_common():
-            out.write(f"  {name:<22} {count}\n")
+        out.writelines(f"  {name:<22} {count}\n" for name, count in collected.function_usage.most_common())
 
     if collected.duplicates:
         out.write(f"\nConflicting defaults: {len(collected.duplicates)}\n")
-        for entry in collected.duplicates:
-            out.write(
-                f"  {entry.file}:{entry.line}  "
-                f"{entry.key!r} -> {entry.default!r}\n"
-            )
+        out.writelines(f"  {entry.file}:{entry.line}  "
+                f"{entry.key!r} -> {entry.default!r}\n" for entry in collected.duplicates)
 
     if collected.dynamic:
         out.write(
@@ -165,8 +162,7 @@ def write_report(
 
     if collected.errors:
         out.write(f"\nScan errors: {len(collected.errors)}\n")
-        for file_path, message in collected.errors:
-            out.write(f"  {file_path}  {message}\n")
+        out.writelines(f"  {file_path}  {message}\n" for file_path, message in collected.errors)
 
     if (
         not collected.dynamic

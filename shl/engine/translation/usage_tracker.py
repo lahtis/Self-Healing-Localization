@@ -9,7 +9,7 @@ Description: Tracks character usage per provider, enforces maximum quotas,
 import json
 import logging
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class UsageTracker:
     and provider-specific usage statistics.
     """
 
-    def __init__(self, config: Dict[str, Any] = None):
+    def __init__(self, config: dict[str, Any] = None):
         # Defaults: tracking enabled, default budget per provider (e.g. 100,000 characters)
         self.config = config or {}
         self.enabled = self.config.get("enabled", True)
@@ -35,7 +35,7 @@ class UsageTracker:
         # Load existing statistics from disk
         self.stats = self._load_stats()
 
-    def _load_stats(self) -> Dict[str, Any]:
+    def _load_stats(self) -> dict[str, Any]:
         """Load saved usage statistics from the file."""
         if USAGE_CACHE_FILE.exists():
             try:
@@ -97,7 +97,7 @@ class UsageTracker:
 
         return char_count
 
-    def get_provider_stats(self, provider_name: str) -> Dict[str, Any]:
+    def get_provider_stats(self, provider_name: str) -> dict[str, Any]:
         """Return statistics for one provider (used, maximum, remaining)."""
         providers_stats = self.stats.get("providers", {})
         prov_stat = providers_stats.get(provider_name, {"used_chars": 0, "requests_count": 0})
@@ -116,7 +116,7 @@ class UsageTracker:
             "quota_exhausted": remaining == 0
         }
 
-    def get_all_stats(self) -> Dict[str, Any]:
+    def get_all_stats(self) -> dict[str, Any]:
         """Return statistics for all providers at once."""
         providers_stats = self.stats.get("providers", {})
         all_res = {}
@@ -131,7 +131,7 @@ class UsageTracker:
             "providers": all_res
         }
 
-    def reset_quota(self, provider_name: Optional[str] = None) -> None:
+    def reset_quota(self, provider_name: str | None = None) -> None:
         """Reset the counter for one provider or for all of them."""
         if provider_name:
             if provider_name in self.stats.get("providers", {}):

@@ -1,6 +1,6 @@
 import os
-from urllib.request import Request, urlopen
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 # Load .env first
 if os.path.exists(".env"):
@@ -22,7 +22,7 @@ try:
     req = Request(url, headers={"User-Agent": "SHL-Test/1.0"})
     with urlopen(req, timeout=10) as r:
         data = r.read().decode()
-        print(f"Status: OK")
+        print("Status: OK")
         print(f"Response: {data[:200]}")
 except Exception as e:
     print(f"Error: {type(e).__name__}: {e}")

@@ -2,13 +2,12 @@
 Shared pytest fixtures for all SHL tests.
 """
 
-import pytest
-import os
 import json
-import tempfile
 import logging
-import shutil
-from pathlib import Path
+import os
+import tempfile
+
+import pytest
 
 # Configure logging for tests
 logging.basicConfig(level=logging.DEBUG)
