@@ -74,7 +74,7 @@ class YandexAdapter(TranslationProvider):
         if not self.api_key:
             raise ValueError(
                 "Yandex API key must be provided as parameter or "
-                "set as YANDEX_API_KEY in ./.env/shl/.env"
+                "set as YANDEX_API_KEY in ~/.config/shl/.env"
             )
 
         if not self.folder_id:

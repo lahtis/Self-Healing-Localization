@@ -12,7 +12,7 @@ Run:
     python3 -m tools.test_style_rules
 
 Requires:
-    DEEPL_API_KEY in ./.env/shl/.env
+    DEEPL_API_KEY in ~/.config/shl/.env
     At least one valid style_id created via DeepL API
 """
 

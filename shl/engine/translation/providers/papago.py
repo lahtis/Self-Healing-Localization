@@ -75,7 +75,7 @@ class PapagoAdapter(TranslationProvider):
             raise ValueError(
                 "Papago client_id and client_secret must be provided "
                 "as parameters or set as NAVER_CLIENT_ID and "
-                "NAVER_CLIENT_SECRET in ./.env/shl/.env"
+                "NAVER_CLIENT_SECRET in ~/.config/shl/.env"
             )
 
         self.client_id: str = client_id.strip()

@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The messages about a missing API key name the right file,
+  `~/.config/shl/.env`.
 - `LOCAL_TRANSLATOR_API_KEY` is sent to the local service. The name of the field
   is `providers.local.request.api_key_field`, by default `api_key`.
 - The Local provider works when the text field has another name than `q`.

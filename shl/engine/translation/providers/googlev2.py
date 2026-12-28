@@ -72,7 +72,7 @@ class GoogleV2Adapter(TranslationProvider):
         if not api_key:
             raise ValueError(
                 "Google Cloud Translation API key must be provided as "
-                "parameter or set as GOOGLE_API_KEY in ./.env/shl/.env"
+                "parameter or set as GOOGLE_API_KEY in ~/.config/shl/.env"
             )
 
         self.api_key: str = api_key.strip()

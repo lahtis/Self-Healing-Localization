@@ -69,7 +69,7 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
             raise ValueError(
                 "Microsoft Translator API key must be provided as "
                 "parameter or set as MICROSOFT_TRANSLATOR_KEY in "
-                "./.env/shl/.env"
+                "~/.config/shl/.env"
             )
 
         self.api_key: str = api_key.strip()

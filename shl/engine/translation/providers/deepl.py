@@ -78,7 +78,7 @@ class DeepLAdapter(TranslationProvider):
         if not self.api_key:
             raise ValueError(
                 "DeepL API key must be provided as parameter or "
-                "set as DEEPL_API_KEY in ./.env/shl/.env"
+                "set as DEEPL_API_KEY in ~/.config/shl/.env"
             )
 
         self.api_key = self.api_key.strip()
