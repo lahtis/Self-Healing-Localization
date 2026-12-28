@@ -91,6 +91,8 @@ markers = [
     "unit: unit tests",
     "integration: integration tests",
     "glfm: tests requiring GLFM database",
+    "live: calls a real service, run only with --live",
+    "live_write: changes a real account, run only with --live-write",
 ]
 
 [tool.coverage.run]

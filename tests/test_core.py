@@ -698,6 +698,7 @@ def test_engine_fallback_glfm_first(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.live
 @pytest.mark.slow
 def test_integration_engine_with_real_translation(tmp_path):
     """

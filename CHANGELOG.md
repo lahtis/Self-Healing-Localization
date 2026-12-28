@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `pytest` calls real services only with `--live`, and changes a MyMemory.dev
+  account only with `--live-write`.
+- `docs/en/development/testing.md` tells which services have been verified live.
+  Google, Microsoft, Papago and Yandex are mocked / parity-only.
 - The code passes `ruff` and `mypy`, and `pyproject.toml` has their settings.
 - `translate_text()` is declared to return `None` when a text cannot be
   translated, as it already did.

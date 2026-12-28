@@ -170,6 +170,7 @@ def test_store_translation_returns_backend_result():
 
 
 
+@pytest.mark.live_write
 def test_store_translation_with_real_mymemory():
     """Test storing a translation in the real MyMemory.dev test space."""
 

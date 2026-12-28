@@ -1,42 +1,30 @@
-import requests
+"""Test of the spaces of a real MyMemory.dev account.
 
+The test creates a space in the account of MYMEMORY_DEV_API_KEY and deletes it
+again, so it runs only with ``pytest --live-write``.
+"""
+
+import uuid
+
+import pytest
+
+from shl.engine.translation.memory.private_mymemory import PrivateMyMemoryBackend
 from shl.utils.env_loader import get_env_value
 
-BASE_URL = "https://api.mymemory.dev/v1"
 
-api_key = get_env_value("MYMEMORY_DEV_API_KEY")
+@pytest.mark.live_write
+def test_space_is_created_and_deleted():
+    if not get_env_value("MYMEMORY_DEV_API_KEY"):
+        pytest.skip("MYMEMORY_DEV_API_KEY is not configured")
 
-if not api_key:
-    raise RuntimeError("MYMEMORY_DEV_API_KEY is not configured.")
-
-headers = {
-    "Authorization": f"Bearer {api_key}",
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-}
-
-
-payload = {
-    "spaceName": "SHL Test Space",
-    "isPublic": False,
-}
-
-
-try:
-    response = requests.post(
-        f"{BASE_URL}/spaces/create",
-        headers=headers,
-        json=payload,
-        timeout=30,
-    )
-
-    print("HTTP status:", response.status_code)
-    print("Response:")
+    backend = PrivateMyMemoryBackend()
+    # A new name, so that a space of the user is never touched.
+    name = f"SHL Test Space {uuid.uuid4()}"
+    space_uuid = backend.create_space(name)["space"]["uuid"]
 
     try:
-        print(response.json())
-    except ValueError:
-        print(response.text)
+        assert name in [space.get("name") for space in backend.list_spaces()]
+    finally:
+        backend.delete_space(space_uuid)
 
-except requests.exceptions.RequestException as error:
-    print("HTTP request failed:", error)
+    assert name not in [space.get("name") for space in backend.list_spaces()]

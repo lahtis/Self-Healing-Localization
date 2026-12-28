@@ -78,6 +78,9 @@ ruff check .
 mypy shl
 ```
 
+Real services are called only with `--live` or `--live-write`. See
+[Testing](docs/en/development/testing.md).
+
 ### 6. Submit a Pull Request
 
 Push your branch to Codeberg and open a pull request.

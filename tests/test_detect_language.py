@@ -7,6 +7,7 @@ from shl.engine.translation.exceptions import InvalidRequestError
 from shl.utils.env_loader import get_env_value
 
 
+@pytest.mark.live
 @pytest.mark.skipif(
     not get_env_value("DETECTLANGUAGE_API_KEY"),
     reason="calls the real service and needs DETECTLANGUAGE_API_KEY",

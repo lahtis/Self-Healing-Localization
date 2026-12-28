@@ -14,6 +14,33 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("shl.tests")
 
 
+def pytest_addoption(parser):
+    """Add the options that allow tests to use real services."""
+    parser.addoption(
+        "--live",
+        action="store_true",
+        help="run the tests that call real services",
+    )
+    parser.addoption(
+        "--live-write",
+        action="store_true",
+        help="run the tests that change a real account",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip the tests of real services unless they are asked for."""
+    for marker, option in (("live", "--live"), ("live_write", "--live-write")):
+        if config.getoption(option):
+            continue
+
+        skip = pytest.mark.skip(reason=f"needs {option}")
+
+        for item in items:
+            if item.get_closest_marker(marker):
+                item.add_marker(skip)
+
+
 @pytest.fixture(autouse=True)
 def _isolated_working_directory(tmp_path, monkeypatch):
     """Keep default folders such as locales/ out of the repository."""
