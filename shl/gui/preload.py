@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Dict, Iterator
 
 from shl.engine.translation import translate_text
+from shl.engine.translation.exceptions import LanguageNotSupportedError
 from shl.engine.preload import (
     PreloadEvent,
     KIND_SCAN,
@@ -67,8 +68,14 @@ def preload(
         1. Scan all .py files under source_path for translation keys.
         2. Load existing locales/<lang_code>.json.
         3. Determine which keys are missing.
-        4. Translate missing keys one by one.
-        5. Save the merged result once, at the end.
+        4. Translate missing keys one by one, saving after each
+           success so an interrupted run keeps its progress.
+        5. Save anything still unsaved.
+
+    A key is written to the locale file only when it has a real value:
+    its translation, or the source text when lang_code is the base
+    language. Keys that could not be translated stay missing, so the
+    next run tries them again.
 
     Every step yields PreloadEvent so the caller can display progress.
     """
@@ -111,43 +118,61 @@ def preload(
 
     # ---------- Step 3: translate missing ----------
     total = len(missing)
-    translated_count = 0
+    added_count = 0
     failed_count = 0
+    unsaved = False
+    is_base_lang = lang_code == base_lang
 
     for i, (key, default) in enumerate(missing.items()):
         source_text = default or key
-        translated_value = source_text
+        value = source_text if is_base_lang else None
 
-        if use_translation and lang_code != base_lang and source_text:
+        if use_translation and not is_base_lang:
             try:
-                result = translate_text(
+                value = translate_text(
                     text=source_text,
                     target_lang=lang_code,
                     source_lang=base_lang,
+                    raise_on_language_not_supported=True,
                 )
-                if result:
-                    translated_value = result
+            except LanguageNotSupportedError as exc:
+                # Every remaining key would fail the same way.
+                logger.warning(
+                    "Language pair %s -> %s is not supported: %s",
+                    base_lang, lang_code, exc,
+                )
+                failed_count += total - i
+                break
             except Exception as exc:
                 logger.warning(
                     "Translation failed for key %r: %s", key, exc
                 )
+
+            if not value:
                 failed_count += 1
 
-        existing[key] = translated_value
-        translated_count += 1
+        if value:
+            existing[key] = value
+            added_count += 1
+            unsaved = True
+            if not is_base_lang:
+                unsaved = not _save_json(lang_file, existing)
 
         yield PreloadEvent(
             kind=KIND_TRANSLATE,
             done=i + 1,
             total=total,
             message=f"Translating {i + 1}/{total}",
-            translated=translated_count,
-            missing=total - (i + 1),
+            translated=added_count,
+            missing=total - added_count,
             current_key=key,
         )
 
     # ---------- Step 4: save ----------
-    saved = _save_json(lang_file, existing)
+    if unsaved or not lang_file.exists():
+        saved = _save_json(lang_file, existing)
+    else:
+        saved = True
 
     if saved:
         message = f"Saved {len(existing)} keys to {lang_file.name}"
@@ -163,5 +188,5 @@ def preload(
         total=1,
         message=message,
         translated=len(existing),
-        missing=0,
+        missing=total - added_count,
     )

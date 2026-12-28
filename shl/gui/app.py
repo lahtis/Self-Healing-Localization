@@ -2,6 +2,8 @@
 
 Orchestrates: config → splash → preload → main window.
 """
+import logging
+import threading
 import time
 from pathlib import Path
 
@@ -16,6 +18,8 @@ from shl.gui.paths import Paths
 from shl.gui.preload import preload
 from shl.gui.splash import SplashWindow
 from shl.gui.window import MainWindow
+
+logger = logging.getLogger(__name__)
 
 MIN_SPLASH_SECONDS = 0.6
 
@@ -32,7 +36,6 @@ class ShlGuiApp(Gtk.Application):
         self.localizer = None
         self.splash = None
         self.main_window = None
-        self._preload_events = None
         self._start_time = 0.0
 
     def _parse_args(self):
@@ -55,40 +58,51 @@ class ShlGuiApp(Gtk.Application):
             self.main_window.present()
             return
 
+        if self.splash:
+            # Activated again while preload is still running.
+            self.splash.present()
+            return
+
         self.splash = SplashWindow(application=self)
         self.splash.present()
 
         self._start_time = time.monotonic()
-        self._preload_events = preload(
-            source_path=self.source_path,
-            app_name=self.app_name,
-            lang_code=self.lang_code,
-            base_lang=self.config.base_lang,
-        )
+        threading.Thread(
+            target=self._run_preload,
+            name="SHLPreload",
+            daemon=True,
+        ).start()
 
-        # Give splash one frame to draw
-        GLib.timeout_add(100, self._step_preload)
+    def _run_preload(self):
+        """Run preload in a worker thread.
 
-    def _step_preload(self):
+        GTK is not thread-safe, so widgets are only touched from
+        callbacks that GLib.idle_add() runs in the main loop.
+        """
         try:
-            event = next(self._preload_events)
-        except StopIteration:
-            self._finish_startup()
-            return False
+            for event in preload(
+                source_path=self.source_path,
+                app_name=self.app_name,
+                lang_code=self.lang_code,
+                base_lang=self.config.base_lang,
+            ):
+                GLib.idle_add(
+                    self._show_progress, event.message, event.phase_fraction
+                )
         except Exception as exc:
-            if self.splash:
-                self.splash.set_status(f"Error: {exc}", 1.0)
-            GLib.timeout_add(1500, self._finish_startup)
-            return False
+            logger.exception("Preload failed")
+            GLib.idle_add(self._show_error, f"Error: {exc}")
+        else:
+            GLib.idle_add(self._finish_startup)
 
-        fraction = event.phase_fraction
-        if event.kind == "translate" and event.total > 0:
-            fraction = event.key_fraction
-
+    def _show_progress(self, message, fraction):
         if self.splash:
-            self.splash.set_status(event.message, fraction)
+            self.splash.set_status(message, fraction)
+        return False
 
-        GLib.timeout_add(16, self._step_preload)
+    def _show_error(self, message):
+        self._show_progress(message, 1.0)
+        GLib.timeout_add(1500, self._finish_startup)
         return False
 
     def _finish_startup(self):

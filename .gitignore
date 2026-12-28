@@ -23,7 +23,7 @@ dist/
 # Test program
 /locales/
 /prompts/
-main.py
+/main.py
 error.log
 
 # Type checker cache
@@ -42,8 +42,11 @@ htmlcov/
 .DS_Store
 
 # test project
-_version.py
-Digital Guestbook.py
-data.db
-config.conf
+/_version.py
+/Digital Guestbook.py
+/data.db
+/config.conf
+
+# Policy Editor user settings
+/shl_policy_editor/config.conf
 .aider*

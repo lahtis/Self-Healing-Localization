@@ -32,8 +32,6 @@ def run_cli(argv=None):
         base_lang=config.base_lang,
     ):
         fraction = event.phase_fraction
-        if event.kind == "translate" and event.total > 0:
-            fraction = event.key_fraction
         bar = "#" * int(fraction * 30) + "-" * (30 - int(fraction * 30))
         print(f"[{bar}] {fraction * 100:3.0f}%  {event.message}")
 
