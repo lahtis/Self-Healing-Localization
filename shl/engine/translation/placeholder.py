@@ -57,6 +57,11 @@ class PlaceholderConfigurationError(ValueError):
 # Protects both {name} and {} style placeholders.
 DEFAULT_PLACEHOLDER_PATTERN = r"\{[^{}]*\}"
 
+# A letter and digits, like a product code. LibreTranslate kept this form more
+# often than digits in brackets or other signs.
+TOKEN_PREFIX = "X"
+TOKEN_PATTERN = TOKEN_PREFIX + r"[0-9]{6}"
+
 
 def same_placeholders(
     original: str,
@@ -121,17 +126,14 @@ class PlaceholderProtector:
     Protection state belongs to one translation request.
 
     The generated token contains only:
-        - curly braces
+        - the letter X
         - six different digits
 
-    No alphabetic characters are used in the token. This helps prevent
-    ordinary translation transformations from modifying the token.
-    Underscores, longer numbers and repeated digits are avoided, because
-    LibreTranslate changes them.
+    Services keep it like a product code. Brackets, underscores, longer
+    numbers and repeated digits are avoided, because LibreTranslate changes
+    them.
     """
 
-    _TOKEN_PREFIX = "{"
-    _TOKEN_SUFFIX = "}"
 
     def __init__(
         self,
@@ -473,7 +475,7 @@ class PlaceholderProtector:
             digits = "".join(
                 secrets.SystemRandom().sample("123456789", 6)
             )
-            token = f"{self._TOKEN_PREFIX}{digits}{self._TOKEN_SUFFIX}"
+            token = f"{TOKEN_PREFIX}{digits}"
 
             if (
                 token not in self._token_map
@@ -488,16 +490,7 @@ class PlaceholderProtector:
         """
         Find all SHL-generated placeholder tokens in text.
         """
-        pattern = (
-            re.escape(self._TOKEN_PREFIX)
-            + r"\d{6}"
-            + re.escape(self._TOKEN_SUFFIX)
-        )
-
-        return re.findall(
-            pattern,
-            text,
-        )
+        return re.findall(TOKEN_PATTERN, text)
 
 
 def protect_placeholders(

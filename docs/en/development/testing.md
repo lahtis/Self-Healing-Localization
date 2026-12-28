@@ -37,9 +37,16 @@ production use.**
 | Papago | **Mocked / parity-only** | No key was available |
 | Yandex | **Mocked / parity-only** | No key was available |
 
-LibreTranslate sometimes loses a placeholder, so a text such as `Welcome {name}!`
-may get no translation. In Finnish it kept the placeholder in 1 of 20 tries, in
-Swedish and German in all 20. SHL refuses a translation that lacks a placeholder.
+LibreTranslate sometimes loses a placeholder. SHL refuses such a translation, so
+the text may stay untranslated. SHL sends a placeholder as `X768415`, because
+this form was kept best. Eight sentences were sent five times in nine languages:
+
+| Form | fi | sv | ru | ar | zh-Hans | pl | it | ko | hu |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `X768415` | 97 % | 100 % | 97 % | 97 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| `{768415}` (earlier) | 72 % | 97 % | 80 % | 97 % | 87 % | 80 % | 92 % | 100 % | 87 % |
+
+DeepL and MyMemory kept both forms every time.
 
 - **Live**: the real service translated the text.
 - **Mocked**: a test server or a made-up response took the place of the service.

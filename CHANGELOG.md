@@ -55,6 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- LibreTranslate loses placeholders less often. A protected placeholder is sent as
+  `X768415` instead of `{768415}`.
 - LibreTranslate and LibreTranslate Community get HTML as HTML. They got it as
   plain text, so attributes such as `title` were translated.
 - LibreTranslate Community can use a server on this computer, such as

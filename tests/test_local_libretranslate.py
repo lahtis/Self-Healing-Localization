@@ -234,21 +234,21 @@ def test_live_service_on_this_computer(monkeypatch, service_name):
 
 def test_tokens_are_six_different_digits_and_unique():
     protector = PlaceholderProtector(pattern=r"\{[^{}]*\}")
-    tokens = re.findall(r"\{\d+\}", protector.protect("{a}{b}" * 50))
+    tokens = re.findall(r"X\d+?(?=X|$)", protector.protect("{a}{b}" * 50))
 
     assert len(set(tokens)) == 100
-    assert all(len(set(token[1:-1])) == 6 == len(token) - 2 for token in tokens)
+    assert all(len(set(token[1:])) == 6 == len(token) - 1 for token in tokens)
 
 
 def test_original_text_that_looks_like_a_token_is_accepted():
     protector = PlaceholderProtector(pattern=r"%\w+%")
-    protected = protector.protect("{123456} %name%")
+    protected = protector.protect("X123456 %name%")
 
     protector.validate(protected)
-    assert protector.restore(protected) == "{123456} %name%"
+    assert protector.restore(protected) == "X123456 %name%"
 
     with pytest.raises(PlaceholderIntegrityError):
-        protector.validate(protected + " {654321}")
+        protector.validate(protected + " X654321")
 
 
 def test_spaces_around_html_tags_are_kept(monkeypatch):

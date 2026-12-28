@@ -36,6 +36,7 @@ from .html import (
 )
 from .metadata import TranslationRequest
 from .placeholder import (
+    TOKEN_PATTERN,
     PlaceholderIntegrityError,
     PlaceholderProtector,
 )
@@ -84,7 +85,7 @@ class TranslationProcessor:
     _DEFAULT_PLACEHOLDER_PATTERN = r"\{[^{}]*\}"
 
     _PROTECTED_TOKEN_RE = re.compile(
-        r"^\s*(?:\{[0-9]{6}\}\s*)+$"
+        rf"^\s*(?:{TOKEN_PATTERN}\s*)+$"
     )
 
     def __init__(
