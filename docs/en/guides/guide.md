@@ -57,12 +57,9 @@ MYMEMORY_EMAIL=your@email.com
 # Or: best quality (paid)
 # DEEPL_API_KEY=your-api-key
 
-# Or: self-hosted
-# LIBRETRANSLATE_API_KEY=your-api-key
-# LIBRETRANSLATE_URL=http://localhost:5000
-
-# Or: local provider (if installed)
-# LOCAL_TRANSLATOR_API_KEY=your-api-key
+# Or: self-hosted LibreTranslate at http://localhost:5000, no key needed.
+# Enable the "Local" provider in ~/.config/shl/shl-policy-config.json.
+# The address is providers.local.url in ~/.config/shl/shl-config.json.
 
 # Language detection (optional)
 # DETECTLANGUAGE_API_KEY=your-api-key
@@ -98,7 +95,7 @@ json
     "Local": {
       "enabled": true,
       "priority": 1,
-      "requires_env": ["LOCAL_TRANSLATOR_API_KEY"]
+      "requires_env": []
     }
   }
 }
@@ -257,7 +254,8 @@ Free tier, quick start	MyMemory
 Best quality	DeepL
 Self-hosted	LibreTranslate
 Enterprise	Microsoft Translator / Google
-<!-- TARKISTA: Onko Local oikeasti ilmainen ja offline? Configissa Local vaatii LOCAL_TRANSLATOR_API_KEY:n. Jos se on paikallinen palvelin, kerro se tässä. -->
+Local is a LibreTranslate service that runs on your own computer, by default at
+http://localhost:5000. It is free, needs no API key and works offline.
 How it works
 text
 
@@ -501,7 +499,6 @@ MICROSOFT_TRANSLATOR_KEY=your-api-key
 NAVER_CLIENT_ID=your-api-key
 NAVER_CLIENT_SECRET=your-api-key
 YANDEX_API_KEY=your-api-key
-LOCAL_TRANSLATOR_API_KEY=your-api-key
 DETECTLANGUAGE_API_KEY=your-api-key
 ```
 

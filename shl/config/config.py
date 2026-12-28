@@ -71,7 +71,7 @@ def _create_default_config() -> dict:
                 }
             },
             "libretranslate": {
-                "url": "http://localhost:5002"
+                "url": "http://localhost:5000"
             },
             "yandex": {
                 "folder_id": None

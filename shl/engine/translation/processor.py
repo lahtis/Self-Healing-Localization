@@ -84,7 +84,7 @@ class TranslationProcessor:
     _DEFAULT_PLACEHOLDER_PATTERN = r"\{[^{}]*\}"
 
     _PROTECTED_TOKEN_RE = re.compile(
-        r"^\s*(?:\{[0-9]+_[0-9]+_[0-9]+\}\s*)+$"
+        r"^\s*(?:\{[0-9]{6}\}\s*)+$"
     )
 
     def __init__(
@@ -326,7 +326,20 @@ class TranslationProcessor:
                     )
                     return node_text
 
-            return translated
+            # Services drop the spaces around a text, which would join
+            # words on both sides of a tag.
+            text = node_text.strip()
+
+            if not text:
+                return node_text
+
+            start = node_text.index(text)
+
+            return (
+                node_text[:start]
+                + translated.strip()
+                + node_text[start + len(text):]
+            )
 
         processor = HTMLTextProcessor(
             translate_text_node

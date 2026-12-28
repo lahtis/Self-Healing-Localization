@@ -30,6 +30,8 @@ STANDARD_ISO_CODES = frozenset({
     "hi", "hu", "id", "it", "ja", "ko", "ky", "lt", "lv", "ms",
     "nb", "nl", "pb", "pl", "pt", "ro", "ru", "sk", "sl", "sq",
     "sv", "th", "tl", "tr", "uk", "ur", "vi", "zh", "zt",
+    # Codes used by newer LibreTranslate versions.
+    "pt-br", "sr", "sw", "zh-hans", "zh-hant",
 })
 
 

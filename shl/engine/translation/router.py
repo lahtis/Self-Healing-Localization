@@ -192,6 +192,55 @@ def get_provider_html_policy(
     return None
 
 
+def _require_provider_codes(
+    request: TranslationRequest,
+    find_code: Callable[[str], Optional[str]],
+    provider_name: str,
+) -> tuple[str, str]:
+    """
+    Return the provider's own codes for the languages of a request.
+
+    Raises LanguageNotSupportedError when the provider lacks either one.
+    """
+    codes = []
+
+    for language in (request.source_lang, request.target_lang):
+        code = find_code(language)
+
+        if not code:
+            raise LanguageNotSupportedError(
+                f"{provider_name} does not support language '{language}'"
+            )
+
+        codes.append(code)
+
+    return codes[0], codes[1]
+
+
+# ISO 639-3 languages that LibreTranslate has under another language's
+# code: its "Norwegian" is "nb".
+_LOCAL_CODE_ALIASES = {"nor": "nb"}
+
+
+def _local_language_code(
+    language: str,
+    local_codes: List[str],
+) -> Optional[str]:
+    """
+    Return the code of a language in the local service, or None.
+    """
+    if not local_codes:
+        return language_parser.get_iso639_1(language)
+
+    code = language_parser.match_code(language, local_codes)
+
+    if code is None:
+        alias = _LOCAL_CODE_ALIASES.get(language_parser.normalize(language))
+        code = alias if alias in local_codes else None
+
+    return code
+
+
 def _translate_with_processor(
     request: TranslationRequest,
     translator: Callable[[TranslationRequest], str],
@@ -880,13 +929,15 @@ def translate_text_with_metadata(
                 elif service == "libretranslate":
                     adapter = LibreTranslateAdapter()
 
-                    source_provider_lang = language_parser.get_provider_code(
-                        request.source_lang,
-                        service,
-                    )
-                    target_provider_lang = language_parser.get_provider_code(
-                        request.target_lang,
-                        service,
+                    source_provider_lang, target_provider_lang = (
+                        _require_provider_codes(
+                            request,
+                            lambda language: language_parser.get_provider_code(
+                                language,
+                                "libretranslate",
+                            ),
+                            service,
+                        )
                     )
 
                     provider_request = replace(
@@ -931,13 +982,17 @@ def translate_text_with_metadata(
                         registry=_local_registry,
                     )
 
-                    source_provider_lang = language_parser.get_provider_code(
-                        request.source_lang,
-                        service,
-                    )
-                    target_provider_lang = language_parser.get_provider_code(
-                        request.target_lang,
-                        service,
+                    # The running service tells which languages it has.
+                    local_codes = sorted(adapter.supported_languages)
+                    source_provider_lang, target_provider_lang = (
+                        _require_provider_codes(
+                            request,
+                            lambda language: _local_language_code(
+                                language,
+                                local_codes,
+                            ),
+                            service,
+                        )
                     )
 
                     provider_request = replace(

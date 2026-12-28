@@ -91,9 +91,9 @@ MYMEMORY_EMAIL=your@email.com
 # Or: best quality (paid)
 # DEEPL_API_KEY=your-api-key
 
-# Or: self-hosted
-# LIBRETRANSLATE_API_KEY=your-api-key
-# LIBRETRANSLATE_URL=http://localhost:5000
+# Or: self-hosted LibreTranslate at http://localhost:5000, no key needed.
+# Enable the "Local" provider in ~/.config/shl/shl-policy-config.json.
+# The address is providers.local.url in ~/.config/shl/shl-config.json.
 ```
 If you don't have any API keys, SHL will still work — but translations
 may be limited to the local provider.

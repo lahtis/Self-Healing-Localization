@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The Local provider does not need an API key. The default address of
+  LibreTranslate is `http://localhost:5000`.
 - `sync()` copies missing texts only from the base language, so a text in a
   fallback language is never saved as a translation.
 - Empty texts in a fallback language are skipped.
@@ -34,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Local provider works: the language codes come from the running service.
+  Before, it got no codes and every translation failed.
+- LibreTranslate can be used on the same computer. Its address was refused.
+- Placeholders survive LibreTranslate, which changed the tokens that protect them.
+- Spaces around HTML tags are kept when the texts between them are translated.
+- LibreTranslate accepts the codes `zh-hans`, `zh-hant`, `pt-br`, `sr` and `sw`.
+- A local service that is not running is reported as unavailable.
+- The guides no longer mention `LIBRETRANSLATE_URL`, which was never read.
 - Wrong translations in the Finnish, Swedish, Norwegian and Danish texts of the
   Policy Editor, including a new Finnish translation of the help page.
 - The Norwegian "View" in the Policy Editor is "Vis" instead of the Swedish

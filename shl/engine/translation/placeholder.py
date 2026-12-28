@@ -121,11 +121,12 @@ class PlaceholderProtector:
 
     The generated token contains only:
         - curly braces
-        - digits
-        - underscores
+        - six different digits
 
     No alphabetic characters are used in the token. This helps prevent
     ordinary translation transformations from modifying the token.
+    Underscores, longer numbers and repeated digits are avoided, because
+    LibreTranslate changes them.
     """
 
     _TOKEN_PREFIX = "{"
@@ -154,9 +155,8 @@ class PlaceholderProtector:
         self._matches: list[PlaceholderMatch] = []
         self._token_map: dict[str, str] = {}
 
-        self._session_id = str(
-            secrets.randbelow(10**12)
-        )
+        # Texts that look like a token but come from the original text.
+        self._literal_tokens: set[str] = set()
 
     @staticmethod
     def _build_matcher(
@@ -239,6 +239,8 @@ class PlaceholderProtector:
         if not spans:
             return text
 
+        self._literal_tokens.update(self._find_tokens(text))
+
         parts: list[str] = []
         cursor = 0
 
@@ -258,7 +260,7 @@ class PlaceholderProtector:
                 )
 
             index = base_index + local_index
-            token = self._make_token(index)
+            token = self._make_token()
 
             match = PlaceholderMatch(
                 index=index,
@@ -351,7 +353,7 @@ class PlaceholderProtector:
         )
 
         unknown_tokens = (
-            actual_tokens - expected_tokens
+            actual_tokens - expected_tokens - self._literal_tokens
         )
 
         if unknown_tokens:
@@ -392,6 +394,7 @@ class PlaceholderProtector:
         """
         self._matches.clear()
         self._token_map.clear()
+        self._literal_tokens.clear()
 
     def _get_spans(
         self,
@@ -459,24 +462,23 @@ class PlaceholderProtector:
 
         return spans
 
-    def _make_token(
-        self,
-        index: int,
-    ) -> str:
+    def _make_token(self) -> str:
         """
         Create a translation-resistant placeholder token.
-        """
-        random_number = secrets.randbelow(
-            10**12
-        )
 
-        return (
-            f"{self._TOKEN_PREFIX}"
-            f"{self._session_id}_"
-            f"{index}_"
-            f"{random_number}"
-            f"{self._TOKEN_SUFFIX}"
-        )
+        The token is unique within the protected text.
+        """
+        while True:
+            digits = "".join(
+                secrets.SystemRandom().sample("123456789", 6)
+            )
+            token = f"{self._TOKEN_PREFIX}{digits}{self._TOKEN_SUFFIX}"
+
+            if (
+                token not in self._token_map
+                and token not in self._literal_tokens
+            ):
+                return token
 
     def _find_tokens(
         self,
@@ -487,7 +489,7 @@ class PlaceholderProtector:
         """
         pattern = (
             re.escape(self._TOKEN_PREFIX)
-            + r"\d+_\d+_\d+"
+            + r"\d{6}"
             + re.escape(self._TOKEN_SUFFIX)
         )
 

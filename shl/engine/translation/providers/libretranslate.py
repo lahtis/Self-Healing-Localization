@@ -9,8 +9,9 @@ language-pair registry validation, configurable API endpoints, API
 authentication, error classification, and security checks for
 suspicious translation results.
 
-All outbound HTTP goes through safe_urlopen for SSRF prevention,
-redirect validation, and response size limits.
+All HTTP goes through safe_urlopen, or through safe_local_urlopen when
+the configured service runs on this computer. Both prevent SSRF, control
+redirects and limit the response size.
 """
 
 import json
@@ -19,12 +20,13 @@ from typing import Any, NoReturn
 from urllib.parse import urlencode
 from urllib.request import Request
 
-from shl.utils.safe_http import safe_urlopen as urlopen
+from shl.utils.safe_http import safe_urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
     SafeHTTPError,
     read_limited_response,
 )
+from shl.utils.safe_local_http import is_allowed_local_url, safe_local_urlopen
 
 from shl._version import __version__ as SHL_VERSION
 from shl.config import get_config_value
@@ -53,6 +55,14 @@ LIBRETRANSLATE_TIMEOUT = 15
 LIBRETRANSLATE_LANGUAGES_TIMEOUT = 10
 LIBRETRANSLATE_DEFAULT_URL = "https://libretranslate.com"
 LIBRETRANSLATE_DEFAULT_API_KEY = ""
+
+
+def urlopen(request: Request, timeout: float):
+    """Open a request with the safe HTTP layer that fits its address."""
+    if is_allowed_local_url(request.full_url):
+        return safe_local_urlopen(request, timeout=timeout)
+
+    return safe_urlopen(request, timeout=timeout)
 
 
 def _raise_normalized_error(error) -> NoReturn:

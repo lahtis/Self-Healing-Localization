@@ -461,6 +461,17 @@ class LanguageParser:
             provider_data if isinstance(provider_data, dict) else None,
         )
 
+    def match_code(
+        self,
+        language: str,
+        codes: list[str],
+    ) -> Optional[str]:
+        """
+        Return the code in codes that stands for the given language, or
+        None when the language is not among them.
+        """
+        return self._find_best_provider_match(self.parse(language), codes)
+
     # ------------------------------------------------------------------
     # Provider matching
     # ------------------------------------------------------------------

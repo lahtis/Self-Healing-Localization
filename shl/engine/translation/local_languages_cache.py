@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.request import Request
 from urllib.error import HTTPError, URLError
 
+from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import safe_local_urlopen as urlopen
 from shl._version import __version__ as SHL_VERSION
 
@@ -192,7 +193,13 @@ def fetch_local_languages(
 
         data = json.loads(raw.decode("utf-8"))
 
-    except (OSError, URLError, HTTPError, json.JSONDecodeError) as exc:
+    except (
+        SafeHTTPError,
+        OSError,
+        URLError,
+        HTTPError,
+        json.JSONDecodeError,
+    ) as exc:
         logger.debug("Local language fetch failed (%s): %s", url, exc)
         return None
 

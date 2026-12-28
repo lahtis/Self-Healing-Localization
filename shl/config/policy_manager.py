@@ -264,7 +264,7 @@ class ConfigManager:
                 "enabled": False,
                 "detection_enabled": False,
                 "timeout": 5,
-                "requires_env": ["LOCAL_API_KEY"],
+                "requires_env": [],
                 "priority": 8,
                 "detection_priority": None,
                 "retry": 2,

@@ -28,7 +28,7 @@ All outbound HTTP goes through safe_local_urlopen for SSRF prevention,
 redirect blocking, and response size limits. The configured
 `providers.local.url` hostname must appear in the allowlist defined in
 shl/utils/safe_local_http.py (_ALLOWED_LOCAL_HOSTS). The default
-`https://localhost` is already allowed.
+`http://localhost:5000` is already allowed.
 """
 
 import json
@@ -39,6 +39,7 @@ from urllib.request import Request
 
 from urllib.error import URLError, HTTPError
 
+from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import safe_local_urlopen as urlopen
 
 from shl._version import __version__ as SHL_VERSION
@@ -85,17 +86,12 @@ class LocalTranslatorAdapter(TranslationProvider):
             "LOCAL_TRANSLATOR_API_KEY"
         )
 
-        if not self.api_key:
-            raise ValueError(
-                "Local translator API key must be provided as parameter "
-                "or set as LOCAL_TRANSLATOR_API_KEY in ~/.config/shl/.env"
-            )
-
-        self.api_key = self.api_key.strip()
+        # A local service does not need a key.
+        self.api_key = (self.api_key or "").strip()
 
         self.base_url = get_config_value(
             "providers.local.url",
-            "https://localhost",
+            "http://localhost:5000",
         ).rstrip("/")
 
         self.registry = registry or LocalRegistry.shared()
@@ -371,6 +367,18 @@ class LocalTranslatorAdapter(TranslationProvider):
                     confidence=confidence,
                 )
 
+        # The safe HTTP layer raises SafeHTTPError for every failure.
+        except SafeHTTPError as e:
+            if e.status_code is None:
+                normalized = self.error_parser.parse(exception=e)
+            else:
+                normalized = self.error_parser.parse(
+                    e.response_body,
+                    http_status=e.status_code,
+                )
+
+            raise self._map_normalized_error(normalized) from e
+
         except HTTPError as e:
             response_body = None
 
@@ -453,6 +461,7 @@ class LocalTranslatorAdapter(TranslationProvider):
 
         if error.code in {
             "TIMEOUT",
+            "NETWORK_ERROR",
             "SERVICE_UNAVAILABLE",
         }:
             return ServiceUnavailableError(

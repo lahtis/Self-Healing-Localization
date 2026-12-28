@@ -28,7 +28,6 @@ If lang_code is not explicitly provided when initializing the engine, SHL automa
 ```ini
 MYMEMORY_EMAIL=your@email.com
 LIBRETRANSLATE_API_KEY=your-api-key
-LIBRETRANSLATE_URL=https://libretranslate.com
 DEEPL_API_KEY=your-api-key
 GOOGLE_API_KEY=your-api-key
 ```
@@ -38,6 +37,11 @@ GOOGLE_API_KEY=your-api-key
 | `DEEPL_API_KEY`          | DeepL API key                     | `your-deepl-key`  |
 | `GOOGLE_API_KEY`         | Google Cloud API key              | `your-google-key` |
 | `LIBRETRANSLATE_API_KEY` | LibreTranslate API key (optional) | `your-lt-key`     |
+
+The address of a LibreTranslate service is set in `shl-config.json`, not in an
+environment variable: `providers.local.url` for the Local provider and
+`providers.libretranslate.url` for LibreTranslate. Both default to
+`http://localhost:5000`. A service on your own computer needs no API key.
 
 Only API keys are fetched from environment variables:
 - Language settings (language, base_lang) are read exclusively from config.conf
