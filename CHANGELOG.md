@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- In a new policy file LibreTranslate requires `LIBRETRANSLATE_API_KEY`, and is
+  skipped without it. For your own server without a key, use Local, or remove the
+  name from `requires_env`. Existing policy files are not changed.
 - In a new installation the address of LibreTranslate is
   `https://libretranslate.com`, which requires an API key. Local uses the
   LibreTranslate on this computer. Existing settings are not changed.

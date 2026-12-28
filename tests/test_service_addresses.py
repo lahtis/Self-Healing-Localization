@@ -9,6 +9,7 @@ import pytest
 
 import shl
 from shl.config import config
+from shl.config.policy_manager import ConfigManager
 from shl.engine.translation import provider_cache
 from shl.engine.translation.providers import libretranslate, local_translator
 from shl.engine.translation.providers.libretranslate_community import (
@@ -56,6 +57,16 @@ def test_new_configuration_has_the_addresses():
     # LibreTranslate is a public service. Local is the one on this computer.
     assert ADDRESS.match(providers["libretranslate"]["url"])
     assert not is_allowed_local_url(providers["libretranslate"]["url"])
+
+
+def test_libretranslate_requires_a_key_in_a_new_policy(tmp_path):
+    path = tmp_path / "policy.json"
+    manager = ConfigManager(path, env_path=None)
+    manager.stop_watcher()
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    providers = policy["providers"]
+    assert providers["LibreTranslate"]["requires_env"] == ["LIBRETRANSLATE_API_KEY"]
+    assert providers["Local"]["requires_env"] == []
 
 
 def test_endpoint_file_is_created_empty(endpoint_file):

@@ -197,7 +197,7 @@ class ConfigManager:
                 "enabled": False,
                 "detection_enabled": False,
                 "timeout": 8,
-                "requires_env": [],
+                "requires_env": ["LIBRETRANSLATE_API_KEY"],
                 "priority": 2,
                 "detection_priority": 2,
                 "retry": 2,

@@ -45,6 +45,8 @@ environment variable: `providers.local.url` for the Local provider and
 `providers.libretranslate.url` for LibreTranslate. In a new installation Local
 uses `http://localhost:5000`, a LibreTranslate on your own computer that needs no
 API key. LibreTranslate uses `https://libretranslate.com`, which requires a key.
+SHL skips LibreTranslate without `LIBRETRANSLATE_API_KEY`. If your own server needs no
+key, use Local, or remove the name from `requires_env` in `shl-policy-config.json`.
 
 The servers of LibreTranslate Community are in
 `~/.config/shl/libretranslate_endpoints.json`. SHL has no servers of its own, so

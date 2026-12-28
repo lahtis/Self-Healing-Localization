@@ -73,6 +73,7 @@ missing texts are not translated.
 
 Local needs no API key when the service runs on your own computer. LibreTranslate
 uses `https://libretranslate.com` by default, which requires `LIBRETRANSLATE_API_KEY`.
+Without the key SHL skips it.
 
 ### config.conf
 
@@ -322,7 +323,7 @@ needs them.
 | MyMemory | ✅ | email | Rate-limited, good for small projects |
 | DeepL | ❌ | ✅ | Best quality, paid |
 | Local | ✅ | optional | LibreTranslate on your own computer |
-| LibreTranslate | ✅ | optional | Tested on a local server. libretranslate.com requires a key |
+| LibreTranslate | ❌ | ✅ | Uses libretranslate.com, which requires a key. Tested only on a local server |
 | LibreTranslate Community | ✅ | optional | Tested on a local server. Give the servers in `~/.config/shl/libretranslate_endpoints.json`. The file is empty at first |
 | DetectLanguage | ✅ | ✅ | Language detection only |
 
