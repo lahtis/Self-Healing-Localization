@@ -9,7 +9,7 @@ Description:
     Provides:
         - MyMemory.dev space creation and lookup
         - Memory storage
-        - Memory retrieval by UUID
+        - Memory retrieval and deletion by UUID
         - Semantic memory search
 
     All outbound HTTP goes through safe_urlopen for SSRF prevention,
@@ -18,6 +18,7 @@ Description:
 
 import json
 from typing import Any, NoReturn
+from urllib.parse import quote
 from urllib.request import Request
 
 from shl.utils.safe_http import safe_urlopen as urlopen
@@ -164,6 +165,21 @@ class PrivateMyMemoryBackend:
     def get_memory(self, memory_uuid: str) -> dict[str, Any]:
         """Return a MyMemory.dev memory by UUID."""
         return self._get(f"/memories/{memory_uuid}")
+
+    def delete_memory(self, memory_uuid: str) -> dict[str, Any]:
+        """Delete a MyMemory.dev memory by UUID.
+
+        On a free plan this is permanent. On a paid plan the memory is
+        moved to the Trash and the response has "trashed": true.
+        """
+        if not isinstance(memory_uuid, str) or not memory_uuid.strip(". "):
+            raise ValueError("A memory UUID is required.")
+
+        # Quoted so that an unexpected value cannot reach another endpoint.
+        return self._request(
+            "DELETE",
+            f"/memories/{quote(memory_uuid.strip(), safe='')}",
+        )
 
     # ------------------------------------------------------------
     # Search

@@ -446,7 +446,9 @@ def test_translation_without_the_glossary_is_not_reused(monkeypatch) -> None:
             return f"Tallenna {request.glossary_id}"
 
     monkeypatch.setattr(router, "LibreTranslateAdapter", FakeAdapter)
-    monkeypatch.setattr(router, "_translation_cache", TranslationCache())
+    monkeypatch.setattr(
+        router, "_translation_cache", TranslationCache(persist=False)
+    )
     monkeypatch.setattr(
         router, "get_provider_priority", lambda **kwargs: ["libretranslate"]
     )
