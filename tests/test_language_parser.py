@@ -140,13 +140,11 @@ def test_default_variant_comes_from_glfm(parser, language, expected):
         ("zh-Hans-CN", "zho", "Hans"),
         ("zh-Hant", "zho-Hant", "Hant"),
         ("zho_hant_tw", "zho-Hant", "Hant"),
-        ("zh-TW", "zho-Hant", "Hant"),
-        ("zh-HK", "zho-Hant", "Hant"),
-        ("zh-SG", "zho", "Hans"),
+        # GLFM does not tell the script of a region that is not the default.
+        ("zh-TW", "zho", None),
         ("sr-Cyrl", "srp", "Cyrl"),
         ("sr-Latn", "srp-Latn", "Latn"),
-        ("sr-ME", "srp-Latn", "Latn"),
-        ("pt-PT", "por", "Latn"),
+        ("pt-PT", "por", None),
         ("fi", "fin", "Latn"),
     ],
 )
@@ -168,16 +166,13 @@ REGION_CODES = ["zh-cn", "zh-tw"]
         ("zh-TW", REGION_CODES, "zh-tw"),
         ("zh-CN", SCRIPT_CODES, "zh-hans"),
         ("sr-Latn", ["sr-cyrl", "sr-latn"], "sr-latn"),
-        ("zh-TW", SCRIPT_CODES, "zh-hant"),
-        ("zh-SG", SCRIPT_CODES, "zh-hans"),
-        # A region of the provider tells its script.
-        ("zh-Hant", REGION_CODES, "zh-tw"),
-        ("zh-HK", REGION_CODES, "zh-tw"),
-        ("zh-Hant-CN", REGION_CODES, "zh-tw"),
         # The wrong script must not be used.
-        ("zh-Hant", ["zh-cn"], None),
+        ("zh-Hant", REGION_CODES, None),
+        ("zh-Hant-CN", REGION_CODES, None),
         ("zh-Hant", ["zh"], None),
         ("sr-Latn", ["sr"], None),
+        # The provider has two scripts, and GLFM does not tell which one.
+        ("zh-TW", SCRIPT_CODES, None),
         # One script only, so the region does not matter.
         ("en-GB", ["en"], "en"),
         ("pt-PT", ["pt"], "pt"),
@@ -187,16 +182,3 @@ def test_provider_code_has_the_script_of_the_language(
     parser, language, codes, expected
 ):
     assert parser.match_code(language, codes) == expected
-
-
-def test_script_of_a_region_is_unknown_without_the_glfm_data(
-    parser, tmp_path, monkeypatch
-):
-    """Nothing is guessed, but a script in the tag still works."""
-    monkeypatch.setenv("GLFM_DATA_DIR", str(tmp_path / "missing"))
-
-    assert parser.get_script("zh-TW") is None
-    assert parser.match_code("zh-TW", SCRIPT_CODES) is None
-    assert parser.match_code("zh-TW", REGION_CODES) == "zh-tw"
-    assert parser.match_code("zh-Hant-TW", SCRIPT_CODES) == "zh-hant"
-    assert parser.get_script("zh") == "Hans"

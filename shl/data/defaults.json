@@ -1,9 +1,3 @@
 {
-    "language": "en",
-    "glfm": {
-        "config_file": "glfm/config.toml",
-        "cache_dir_name": "glfm",
-        "data_subdir": "data",
-        "likely_subtags_file": "cldr/likelySubtags.json.gz"
-    }
+    "language": "en"
 }

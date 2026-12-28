@@ -242,23 +242,34 @@ class LanguageParser:
 
     def get_script(self, language: str) -> Optional[str]:
         """
-        Return the script of a language, or None when it is unknown.
+        Return the script of a language tag, or None when it is unknown.
 
-        The script is in the tag, or GLFM tells it: "zh" is "Hans" and
-        "zh-TW" is "Hant".
+        A tag without a script and region, or with the default region,
+        has the default script of GLFM. GLFM does not tell the script of
+        the other regions, so for them it must be in the tag, such as in
+        "zh-Hant-TW".
         """
-        self.parse(language)
-        return self.validator.get_script(language)
+        parsed = self.parse(language)
+
+        if parsed.script:
+            return parsed.script
+
+        if parsed.region in (None, "", parsed.glfm_info.get("default_region")):
+            return parsed.glfm_info.get("default_script") or None
+
+        return None
 
     def has_other_script(self, language: str) -> bool:
         """
         Return True when a language tag has another script than the
-        default one of the language, such as "zh-TW" or "sr-Latn".
+        default one of the language, such as in "zh-Hant" or "sr-Latn".
         """
-        script = self.get_script(language)
-        default_script = self.parse(language).glfm_info.get("default_script")
+        parsed = self.parse(language)
 
-        return bool(script and script != default_script)
+        return bool(
+            parsed.script
+            and parsed.script != parsed.glfm_info.get("default_script")
+        )
 
     def get_text_id(self, language: str) -> str:
         """
@@ -266,15 +277,15 @@ class LanguageParser:
 
         It is the ISO 639-3 code. Another script than the default one is
         added to it, because its texts cannot be used in place of the
-        others: "zh" is "zho", and "zh-TW" is "zho-Hant". A region with
-        the default script makes no difference.
+        others: "zh" is "zho", and "zh-Hant" is "zho-Hant". A region
+        makes no difference.
         """
-        iso639_3 = self.normalize(language)
+        parsed = self.parse(language)
 
         if self.has_other_script(language):
-            return f"{iso639_3}-{self.get_script(language)}"
+            return f"{parsed.iso639_3}-{parsed.script}"
 
-        return iso639_3
+        return parsed.iso639_3
 
     def normalize_pair(
         self,
@@ -559,7 +570,7 @@ class LanguageParser:
             # the region (e.g. zh-TW -> Hant). The implied script is
             # only used in the last step below, after the provider's
             # own region codes have been tried.
-            script = self.get_script(language.input)
+            script = language.script or self._infer_script(language)
 
             # Every candidate below must belong to the same language as
             # the input. Matching only the last subtag would let "uz-Latn"
@@ -618,27 +629,15 @@ class LanguageParser:
                             return code
 
         # --------------------------------------------------------------
-        # The codes below do not tell the script, so another script than
-        # the default one is found by the regions of the provider, such
-        # as "zh-TW" for "zh-Hant". Otherwise the language is not
-        # supported, because the texts would be in the wrong script.
+        # A code found below does not tell the script of the input, so it
+        # is not used when that would give texts in the wrong script.
         # --------------------------------------------------------------
 
         default_script = language.glfm_info.get("default_script")
         wanted_script = self.get_script(language.input)
 
         if self.has_other_script(language.input):
-            language_codes = self._language_base_codes(language)
-
-            return next(
-                (
-                    code
-                    for code in codes
-                    if parse_bcp47(code)[0] in language_codes
-                    and self.get_script(code) == wanted_script
-                ),
-                None,
-            )
+            return None
 
         if wanted_script is None and default_script:
             language_codes = self._language_base_codes(language)
@@ -650,8 +649,8 @@ class LanguageParser:
 
             if len(scripts) > 1:
                 logger.info(
-                    "GLFM does not tell the script of '%s', and the provider "
-                    "has several. Give the script in the language code.",
+                    "The provider has '%s' in several scripts. Give the "
+                    "script in the language code.",
                     language.input,
                 )
                 return None
@@ -821,6 +820,47 @@ class LanguageParser:
             codes.add(language.bcp47.split("-", 1)[0].casefold())
 
         return codes
+
+    @staticmethod
+    def _infer_script(language: ParsedLanguage) -> Optional[str]:
+        """
+        Return the script implied by the input's region, if any.
+
+        The script comes from the GLFM record the input resolved to,
+        never from parser-side tables. It is used only when the input
+        has a region but no explicit script, and only when that region
+        is the one the GLFM record describes, either through its
+        BCP-47 tag (e.g. "zh-Hant-TW") or through its default_region
+        and default_script fields. If the record describes a different
+        region, nothing is inferred.
+        """
+        if language.script or not language.region:
+            return None
+
+        region = language.region.upper()
+
+        if language.bcp47:
+            _, tag_script, tag_region = parse_bcp47(language.bcp47)
+
+            if (
+                tag_script
+                and tag_region
+                and tag_region.upper() == region
+            ):
+                return tag_script.title()
+
+        default_region = language.glfm_info.get("default_region")
+        default_script = language.glfm_info.get("default_script")
+
+        if (
+            isinstance(default_region, str)
+            and isinstance(default_script, str)
+            and default_script
+            and default_region.upper() == region
+        ):
+            return default_script.title()
+
+        return None
 
     @staticmethod
     def _find_case_insensitive(

@@ -42,8 +42,8 @@ def test_localizer_init_without_lang(
 def test_localizer_init_with_region(temp_locales_dir):
     """Test localizer initialization with region subtag."""
     loc = Localizer(lang_code="zh-TW", base_lang="en", folder=temp_locales_dir)
-    assert loc.lang_code == "zho-Hant"
-    assert os.path.exists(os.path.join(temp_locales_dir, "zho-Hant.json"))
+    assert loc.lang_code == "zho"
+    assert os.path.exists(os.path.join(temp_locales_dir, "zho.json"))
 
 
 def test_localizer_init_with_script(temp_locales_dir):
@@ -146,7 +146,7 @@ def test_localizer_set_language_with_region(temp_locales_dir):
     loc = Localizer(lang_code="en", base_lang="en", folder=temp_locales_dir)
     loc.set_language("zh-TW")
     
-    assert loc.lang_code == "zho-Hant"
+    assert loc.lang_code == "zho"
 
 
 def test_localizer_set_language_same(temp_locales_dir):
@@ -511,11 +511,7 @@ if __name__ == "__main__":
 
 @pytest.mark.parametrize(
     "default, other, other_file",
-    [
-        ("zh-CN", "zh-Hant", "zho-Hant.json"),
-        ("zh-SG", "zh-TW", "zho-Hant.json"),
-        ("sr-Cyrl", "sr-Latn", "srp-Latn.json"),
-    ],
+    [("zh-CN", "zh-Hant", "zho-Hant.json"), ("sr-Cyrl", "sr-Latn", "srp-Latn.json")],
 )
 def test_scripts_of_a_language_have_their_own_texts(
     temp_locales_dir, default, other, other_file

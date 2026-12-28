@@ -17,6 +17,3 @@ _DEFAULTS = json.loads(_DEFAULTS_FILE.read_text(encoding="utf-8"))
 
 # The base language when the application does not give one.
 DEFAULT_LANGUAGE: str = _DEFAULTS["language"]
-
-# Where GLFM keeps its data, when its own settings do not tell otherwise.
-GLFM_PATHS: dict[str, str] = _DEFAULTS["glfm"]
