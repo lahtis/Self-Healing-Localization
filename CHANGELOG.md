@@ -42,8 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
-- The old Tkinter Policy Editor in `shl_policy_editor/`. The GTK4 Policy Editor
-  is a project of its own: https://codeberg.org/lahtis/shl_policy_editor
+- The old Tkinter Policy Editor in `shl_policy_editor/` and its usage guide. The
+  GTK4 Policy Editor is a project of its own: https://codeberg.org/lahtis/shl_policy_editor
 
 ### Fixed
 
