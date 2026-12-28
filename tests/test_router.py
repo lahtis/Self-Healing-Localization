@@ -6,7 +6,10 @@ import pytest
 
 from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation import router
-from shl.engine.translation.exceptions import LanguageNotSupportedError
+from shl.engine.translation.exceptions import (
+    LanguageNotSupportedError,
+    ServiceUnavailableError,
+)
 
 
 def test_provider_html_policy_deny() -> None:
@@ -321,3 +324,87 @@ def test_style_id_reaches_the_deepl_api(monkeypatch, html_policy) -> None:
 
     assert result.source == "deepl"
     assert [payload.get("style_id") for payload in payloads] == ["style-1"]
+
+
+HTML_PROVIDERS = {
+    "deepl": "DeepLAdapter",
+    "google": "GoogleV2Adapter",
+    "libretranslate": "LibreTranslateAdapter",
+    "microsoft_translator": "MicrosoftTranslatorAdapter",
+    "yandex": "YandexAdapter",
+}
+
+
+@pytest.fixture
+def translate_with(monkeypatch):
+    """Translate through one provider that accepts HTML, with a fake reply."""
+
+    def run(service, reply, text):
+        sent: list[TranslationRequest] = []
+
+        class FakeAdapter:
+            def __init__(self, **kwargs):
+                pass
+
+            def translate(self, request):
+                sent.append(request)
+                return reply(request.text)
+
+        monkeypatch.setattr(router, HTML_PROVIDERS[service], FakeAdapter)
+        monkeypatch.setattr(
+            router, "get_provider_priority", lambda **kwargs: [service]
+        )
+        monkeypatch.setattr(
+            router, "get_provider_html_policy", lambda provider: True
+        )
+        monkeypatch.setattr(
+            router._deepl_registry, "is_pair_supported", lambda *pair: True
+        )
+        monkeypatch.setattr(
+            router.language_parser,
+            "_provider_cache",
+            {"providers": {service: ["en", "fi"]}},
+        )
+        monkeypatch.setattr(
+            router._memory_manager, "search_translation", lambda **kwargs: None
+        )
+        monkeypatch.setattr(
+            router._memory_manager, "store_translation", lambda **kwargs: None
+        )
+        monkeypatch.setattr(router, "detect_language", lambda *a, **k: [])
+
+        result = router.translate_text_with_metadata(
+            text,
+            target_lang="fi",
+            source_lang="en",
+            use_cache=False,
+            max_retries=1,
+        )
+        return result.translated_text, sent
+
+    return run
+
+
+@pytest.mark.parametrize("service", HTML_PROVIDERS)
+def test_html_provider_gets_markup_but_not_placeholder_names(
+    translate_with, service
+) -> None:
+    translated, sent = translate_with(
+        service,
+        lambda text: text.replace("Hello", "Hei").replace("name", "nimi"),
+        '<a href="{url}">Hello {name}</a>',
+    )
+
+    assert translated == '<a href="{url}">Hei {name}</a>'
+    assert len(sent) == 1
+    assert sent[0].html_format is True
+    assert sent[0].text.startswith('<a href="')
+    assert "{name}" not in sent[0].text
+
+
+@pytest.mark.parametrize("service", HTML_PROVIDERS)
+def test_html_provider_result_without_the_placeholder_is_rejected(
+    translate_with, service
+) -> None:
+    with pytest.raises(ServiceUnavailableError):
+        translate_with(service, lambda text: "Hei", "Hello {name}")

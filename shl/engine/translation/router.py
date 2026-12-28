@@ -206,8 +206,8 @@ def _translate_with_processor(
             Provider denies HTML. SHL preprocesses HTML.
 
         True:
-            Provider explicitly accepts HTML. Original request is sent
-            directly to the provider.
+            Provider explicitly accepts HTML. The markup is sent to
+            the provider unchanged.
 
         None:
             Preserve the request's existing html_format behavior.
@@ -215,21 +215,19 @@ def _translate_with_processor(
     Placeholder configuration is carried by TranslationRequest and
     passed to TranslationProcessor unchanged.
 
-    Placeholders are protected in every branch that goes through
-    TranslationProcessor. When html_policy is None and the request does
-    not carry HTML, the request still goes through TranslationProcessor
-    so that placeholder protection is applied.
+    Every branch goes through TranslationProcessor, so placeholders are
+    always protected before translation and checked after it.
     """
     if html_policy is True:
-        if request.html_format:
-            return translator(request)
-
         html_request = replace(
             request,
             html_format=True,
         )
 
-        return translator(html_request)
+        return TranslationProcessor(
+            translator,
+            placeholder_pattern=html_request.placeholder_pattern,
+        ).process(html_request, process_html=False).text
 
     if html_policy is False:
         if request.html_format:

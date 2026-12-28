@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Placeholders such as `{name}` are protected and checked for providers that
+  accept HTML too (by default DeepL, Google, LibreTranslate, Microsoft and
+  Yandex). A translation with a changed or lost placeholder could be saved.
 - `style` and `style_id` always reach the translation provider. They were
   dropped unless the policy allowed HTML for the provider, and DeepL style rules
   then had no effect.
