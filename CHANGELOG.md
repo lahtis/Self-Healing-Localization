@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Norwegian works with the codes `no`, `nor`, `nb` and `nob` in every provider
-  that has Norwegian. DeepL and LibreTranslate Community refused `no` and `nor`,
+  that has Norwegian. GLFM tells that they are the same written language. DeepL and LibreTranslate Community refused `no` and `nor`,
   and Yandex refused `nb`.
 - Microsoft, Google and Yandex get their own language codes instead of ISO 639-3
   codes such as `fin`.
@@ -46,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - LibreTranslate can be used on the same computer. Its address was refused.
 - Placeholders survive LibreTranslate, which changed the tokens that protect them.
 - Spaces around HTML tags are kept when the texts between them are translated.
-- LibreTranslate accepts the codes `zh-hans`, `zh-hant`, `pt-br`, `sr` and `sw`.
+- The languages of LibreTranslate come from the service instead of a fixed list,
+  which refused languages such as Swahili.
 - A local service that is not running is reported as unavailable.
 - The guides no longer mention `LIBRETRANSLATE_URL`, which was never read.
 - Wrong translations in the Finnish, Swedish, Norwegian and Danish texts of the

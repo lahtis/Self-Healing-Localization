@@ -17,6 +17,9 @@ from shl.engine.translation.placeholder import (
     PlaceholderProtector,
 )
 from shl.engine.translation.providers import libretranslate, local_translator
+from shl.engine.translation.providers.libretranslate_registry import (
+    LibreTranslateRegistry,
+)
 from shl.engine.translation.providers.local_translator import (
     LocalTranslatorAdapter,
 )
@@ -153,3 +156,13 @@ def test_spaces_around_html_tags_are_kept(monkeypatch):
     result = _translate("<p>Save <b>all</b> files\n</p>", "fin")
 
     assert result.translated_text == "<p>SAVE <b>ALL</b> FILES\n</p>"
+
+
+def test_libretranslate_pair_is_refused_only_after_the_service_refuses_it():
+    registry = LibreTranslateRegistry()
+
+    assert registry.is_pair_supported("en", "any-new-code")
+
+    registry.mark_pair_unsupported("en", "any-new-code")
+    assert not registry.is_pair_supported("en", "any-new-code")
+    assert registry.is_pair_supported("en", "fi")

@@ -55,13 +55,6 @@ from shl.utils.lang_utils import parse_bcp47
 logger = logging.getLogger(__name__)
 
 
-# Norwegian (nor) and Norwegian Bokmål (nob) are the same written language
-# for translation services. A service has only one of the codes "no" and
-# "nb", so this is the code to use when the language's own is missing.
-# Nynorsk (nno) is a different written language and is not replaced.
-NORWEGIAN_CODES = {"nor": "nb", "nob": "no"}
-
-
 class ParsedLanguage:
     """
     Represents a language resolved through GLFM.
@@ -662,16 +655,20 @@ class LanguageParser:
                     return str(code)
 
         # --------------------------------------------------------------
-        # 8. Match Norwegian, which providers call either "no" or "nb"
+        # 8. Match a language and its main variety through GLFM, such as
+        #    Norwegian "no" and Norwegian Bokmål "nb"
         # --------------------------------------------------------------
 
-        norwegian = NORWEGIAN_CODES.get(language.iso639_3)
+        for code in codes:
+            try:
+                other = self.parse(code).glfm_info
+            except ValueError:
+                continue
 
-        if norwegian is not None:
-            exact = self._find_case_insensitive(norwegian, codes)
-
-            if exact is not None:
-                return exact
+            if self._is_main_variety(
+                language.glfm_info, other
+            ) or self._is_main_variety(other, language.glfm_info):
+                return code
 
         logger.debug(
             "No provider language match for '%s' (%s).",
@@ -680,6 +677,47 @@ class LanguageParser:
         )
 
         return None
+
+    @staticmethod
+    def _is_main_variety(
+        language: Dict[str, Any],
+        variety: Dict[str, Any],
+    ) -> bool:
+        """
+        Return True when GLFM tells that variety is the main written form
+        of language: directly below it in the Glottolog lineage, its
+        nearest language, with the same script and the same name.
+
+        Every condition is needed. Nynorsk is not the nearest one to
+        Norwegian, South Ndebele has another name than Zulu, and Central
+        Kurdish has another script than Kurdish.
+        """
+        glottocode = language.get("glottocode")
+        lineage = (variety.get("glottolog") or {}).get("lineage") or []
+        nearest = language.get("nearest_languages") or []
+
+        return bool(
+            glottocode
+            and lineage
+            and lineage[0] == glottocode
+            and nearest
+            and nearest[0].get("lang") == variety.get("iso639_3")
+            and language.get("default_script") == variety.get("default_script")
+            and str(language.get("name")) in str(variety.get("name"))
+        )
+
+    def is_default_variant(self, language: str) -> bool:
+        """
+        Return True when the script and region of a language tag are the
+        ones GLFM has as its defaults, such as in "no-NO".
+        """
+        parsed = self.parse(language)
+        info = parsed.glfm_info
+
+        return (
+            parsed.script in (None, "", info.get("default_script"))
+            and parsed.region in (None, "", info.get("default_region"))
+        )
 
     @staticmethod
     def _language_base_codes(language: ParsedLanguage) -> set[str]:

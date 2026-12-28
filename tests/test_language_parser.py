@@ -110,3 +110,23 @@ def test_nynorsk_is_not_replaced_with_bokmal(parser):
 
 def test_norwegian_is_not_replaced_with_a_related_language(parser):
     assert parser.match_code("nor", ["da", "sv"]) is None
+
+
+@pytest.mark.parametrize(
+    "language, code",
+    [
+        ("zul", "nbl"),  # different languages
+        ("kur", "ckb"),  # different scripts
+        ("swe", "da"),  # near, but not a variety
+    ],
+)
+def test_different_languages_are_not_matched(parser, language, code):
+    assert parser.match_code(language, [code]) is None
+
+
+@pytest.mark.parametrize(
+    "language, expected",
+    [("no", True), ("no-NO", True), ("zh-Hant", False), ("en-GB", False)],
+)
+def test_default_variant_comes_from_glfm(parser, language, expected):
+    assert parser.is_default_variant(language) is expected

@@ -15,6 +15,15 @@
   `[Unreleased]` to the new version with its date and add a new, empty
   `[Unreleased]` section above it.
 
+## No hard-coding
+
+- Do not hard-code data anywhere in the code. This includes language codes,
+  language names, aliases and lists of supported languages.
+- Take the identity of a language and its relations from GLFM, the languages of
+  a service from the service itself, and settings from the configuration.
+- If a source lacks something, fix the lookup or report the gap. Do not add an
+  exception for one language or one service.
+
 ## Language
 
 - Write all code in English: names, comments, docstrings, log and error

@@ -4,11 +4,11 @@ Author: Tuomas Lähteenmäki
 Version: 0.3.0
 License: MIT
 Description:
-    Manages localized language validation and runtime learning for
-    unsupported LibreTranslate language pairs to avoid wasteful
-    network API calls.
+    Runtime learning of unsupported LibreTranslate language pairs, to
+    avoid wasteful network API calls.
 
-    Uses strict Argos OpenNMT index mapping (pb, zh, zt).
+    The languages are not listed here. The service itself knows which
+    ones it has.
 
     This module performs no HTTP calls. It only tracks which pairs
     LibreTranslate has rejected at runtime.
@@ -21,27 +21,12 @@ import time
 logger = logging.getLogger(__name__)
 
 
-# Complete language code mapping officially supported by standard
-# LibreTranslate instances. Strictly matches the official
-# argosmin-index constraints (e.g. 'pb', 'zh', 'zt').
-STANDARD_ISO_CODES = frozenset({
-    "ar", "az", "bg", "bn", "ca", "cs", "da", "de", "el", "en",
-    "eo", "es", "et", "eu", "fa", "fi", "fr", "ga", "gl", "he",
-    "hi", "hu", "id", "it", "ja", "ko", "ky", "lt", "lv", "ms",
-    "nb", "nl", "pb", "pl", "pt", "ro", "ru", "sk", "sl", "sq",
-    "sv", "th", "tl", "tr", "uk", "ur", "vi", "zh", "zt",
-    # Codes used by newer LibreTranslate versions.
-    "pt-br", "sr", "sw", "zh-hans", "zh-hant",
-})
-
-
 class LibreTranslateRegistry:
     """Runtime language pair support tracking and blacklisting for
     LibreTranslate.
 
-    A pair is considered supported if both language codes appear in
-    the local ISO set and the pair is not currently blacklisted by a
-    prior runtime failure.
+    A pair is considered supported unless it is currently blacklisted
+    by a prior runtime failure.
     """
 
     def __init__(self, cache_ttl: float = 86400.0):
@@ -57,8 +42,8 @@ class LibreTranslateRegistry:
         source_lang: str,
         target_lang: str,
     ) -> bool:
-        """Validate a pair using local ISO codes and the runtime
-        blacklist. Zero network overhead.
+        """Check a pair against the runtime blacklist. Zero network
+        overhead.
         """
 
         src = source_lang.lower().strip()
@@ -66,7 +51,6 @@ class LibreTranslateRegistry:
         pair = (src, tgt)
         now = time.time()
 
-        # 1. Check the runtime blacklist.
         if pair in self._unsupported_pairs_cache:
             expiry = self._unsupported_pairs_cache[pair]
 
@@ -80,8 +64,7 @@ class LibreTranslateRegistry:
             # TTL expired; allow the pair to be tested again.
             del self._unsupported_pairs_cache[pair]
 
-        # 2. Local fallback verification against supported code set.
-        return src in STANDARD_ISO_CODES and tgt in STANDARD_ISO_CODES
+        return True
 
     def mark_pair_unsupported(
         self,

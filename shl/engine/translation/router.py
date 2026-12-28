@@ -59,7 +59,7 @@ from .providers.local_translator_registry import LocalRegistry
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
 from shl.utils.env_loader import get_env_value
-from shl.language_parser import NORWEGIAN_CODES, LanguageParser
+from shl.language_parser import LanguageParser
 from shl.engine.language_detection.detection_router import detect_language
 
 
@@ -232,7 +232,7 @@ def _with_native_codes(
 
     A code that the provider knows, or that has no match, is kept. So is
     a variant such as "zh-Hant", because a match could lose the script or
-    the region. Norwegian has no such variants.
+    the region.
     """
     native = sorted(codes)
     known = {code.lower() for code in native}
@@ -241,10 +241,7 @@ def _with_native_codes(
         if not language or language.lower() in known:
             return language
 
-        if (
-            "-" in language
-            and language_parser.normalize(language) not in NORWEGIAN_CODES
-        ):
+        if not language_parser.is_default_variant(language):
             return language
 
         return language_parser.match_code(language, native) or language
