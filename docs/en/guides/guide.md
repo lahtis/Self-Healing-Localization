@@ -395,8 +395,8 @@ startup. If it stays empty:
 
 "Translation failed for key X"
 
-This is logged when a provider returns an error. The key is saved with
-its default value, and the next run will try again.
+This is logged when a provider returns an error. The default value is
+shown, but the key is not saved, so the next run will try again.
 See also
 
     README — quick overview

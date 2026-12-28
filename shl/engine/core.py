@@ -125,6 +125,11 @@ class LocalizationEngine:
         # every remaining key through the same unavailable providers.
         self._unavailable_translation_pairs: set[tuple[str, str]] = set()
 
+        # (language, key) pairs whose translation failed. They are not
+        # written to the locale file, so without this every ui_text()
+        # call would contact the providers again. A new engine retries.
+        self._failed_translations: set[tuple[str, str]] = set()
+
         self.validator = LanguageValidator(glfm_path)
 
         self.glfm_fallback: list[str] = []
@@ -334,7 +339,7 @@ class LocalizationEngine:
         This is localization fallback, not translation-provider fallback.
         """
 
-        value = localizer.get_text(key)
+        value = localizer.get_text(key, fallback=False)
 
         if value is not None:
             return value
@@ -342,31 +347,33 @@ class LocalizationEngine:
         if not self.fallback_to_base:
             return None
 
-        for language in self.glfm_fallback:
-            fallback_localizer = Localizer(
+        for language in (*self.glfm_fallback, self.base_lang):
+            value = localizer.get_text(
+                key,
                 lang_code=language,
-                base_lang=self.base_lang,
-                folder=self.ui_folder,
+                fallback=False,
             )
-
-            value = fallback_localizer.get_text(key)
-
-            if value is not None:
-                return value
-
-        if self.lang_code != self.base_lang:
-            base_localizer = Localizer(
-                lang_code=self.base_lang,
-                base_lang=self.base_lang,
-                folder=self.ui_folder,
-            )
-
-            value = base_localizer.get_text(key)
 
             if value is not None:
                 return value
 
         return None
+
+    def _is_base_language(self) -> bool:
+        """Return True when the active language is the base language.
+
+        Compares canonical codes, so "en" and "eng" are the same.
+        """
+
+        return self.ui_localizer.lang_code == self.ui_localizer.base_lang
+
+    def _can_translate(self) -> bool:
+        """Return True when missing UI texts should be translated."""
+
+        return (
+            self.m_translation_enabled
+            and not self._is_base_language()
+        )
 
     # ------------------------------------------------------------------
     # UI localization
@@ -377,24 +384,13 @@ class LocalizationEngine:
         key: str,
         default: str = "",
     ) -> str:
-        """Ensure a UI key exists and return its localized value."""
+        """Return the localized value of a key, creating it if missing.
 
-        validated_key = self._validate_key(key)
+        Follows the same rules as ui_text(): with machine translation
+        enabled, a key that cannot be translated is not created.
+        """
 
-        value = self._get_with_fallback(
-            self.ui_localizer,
-            validated_key,
-        )
-
-        if value is not None:
-            return value
-
-        self.ui_localizer.set_text(
-            validated_key,
-            default,
-        )
-
-        return default
+        return self.ui_text(key, default)
 
     def ui_text(
         self,
@@ -403,15 +399,42 @@ class LocalizationEngine:
     ) -> str:
         """Return localized UI text.
 
-        Existing localization always has priority. Missing text may be
-        machine-translated when translation is explicitly enabled.
+        A text in the active language always has priority. When it is
+        missing and machine translation is enabled, the text is
+        translated and saved.
 
-        Translation failures are not converted into successful
-        translations. The translation subsystem is responsible for
-        provider failover and translation caching.
+        A failed translation is never saved: the fallback languages or
+        default_value are returned instead, the key stays missing, and
+        the next engine instance tries it again.
+
+        When machine translation is disabled, or the active language is
+        the base language, a missing key is created with default_value.
         """
 
         validated_key = self._validate_key(key)
+
+        value = self.ui_localizer.get_text(
+            validated_key,
+            fallback=False,
+        )
+
+        if value is not None:
+            return value
+
+        can_translate = self._can_translate()
+
+        if can_translate:
+            translated = self._translate_ui_key(
+                validated_key,
+                default_value,
+            )
+
+            if translated:
+                self.ui_localizer.set_text(
+                    validated_key,
+                    translated,
+                )
+                return translated
 
         value = self._get_with_fallback(
             self.ui_localizer,
@@ -421,75 +444,75 @@ class LocalizationEngine:
         if value is not None:
             return value
 
-        if (
-            self.m_translation_enabled
-            and self.lang_code != self.base_lang
-            and default_value
-            and (
-                self.base_lang,
-                self.lang_code,
-            ) not in self._unavailable_translation_pairs
-        ):
-            try:
-                translated = translate_text(
-                    text=default_value,
-                    target_lang=self.lang_code,
-                    source_lang=self.base_lang,
-                    raise_on_language_not_supported=True,
-                )
-
-                if translated is not None:
-                    self.ui_localizer.set_text(
-                        validated_key,
-                        translated,
-                    )
-                    return translated
-
-            except LanguageNotSupportedError as error:
-                language_pair = (
-                    self.base_lang,
-                    self.lang_code,
-                )
-                self._unavailable_translation_pairs.add(language_pair)
-
-                logger.warning(
-                    "Machine translation is unavailable for '%s' -> '%s'; "
-                    "falling back to base language '%s': %s",
-                    self.base_lang,
-                    self.lang_code,
-                    self.base_lang,
-                    error,
-                )
-
-                # Guard against re-entry: set_language may not change
-                # lang_code if validation fails, which would recurse.
-                if self.lang_code != self.base_lang:
-                    self.set_language(self.base_lang)
-                    return self.ui_text(
-                        key=validated_key,
-                        default_value=default_value,
-                    )
-
-                # Already on the base language — accept the default.
-                self.ui_localizer.set_text(
-                    validated_key,
-                    default_value,
-                )
-                return default_value
-
-            except Exception as error:
-                logger.warning(
-                    "Machine translation failed for key '%s': %s",
-                    validated_key,
-                    error,
-                )
-
-        self.ui_localizer.set_text(
-            validated_key,
-            default_value,
-        )
+        if not can_translate:
+            self.ui_localizer.set_text(
+                validated_key,
+                default_value,
+            )
 
         return default_value
+
+    def _translate_ui_key(
+        self,
+        key: str,
+        default_value: str,
+    ) -> str | None:
+        """Translate the source text of a key, or return None.
+
+        Each failing key is tried once per engine instance, and an
+        unsupported language pair only once in total.
+        """
+
+        language_pair = (self.base_lang, self.lang_code)
+        attempt = (self.lang_code, key)
+
+        if (
+            language_pair in self._unavailable_translation_pairs
+            or attempt in self._failed_translations
+        ):
+            return None
+
+        source_text = default_value or self.ui_localizer.get_text(
+            key,
+            lang_code=self.base_lang,
+        )
+
+        if not source_text:
+            return None
+
+        translated = None
+
+        try:
+            translated = translate_text(
+                text=source_text,
+                target_lang=self.lang_code,
+                source_lang=self.base_lang,
+                raise_on_language_not_supported=True,
+            )
+
+        except LanguageNotSupportedError as error:
+            self._unavailable_translation_pairs.add(language_pair)
+
+            logger.warning(
+                "Machine translation is unavailable for '%s' -> '%s'; "
+                "missing texts are shown in a fallback language: %s",
+                self.base_lang,
+                self.lang_code,
+                error,
+            )
+
+        except Exception as error:
+            logger.warning(
+                "Machine translation failed for key '%s': %s",
+                key,
+                error,
+            )
+
+        if not translated:
+            self._failed_translations.add(attempt)
+            return None
+
+        return translated
 
     # ------------------------------------------------------------------
     # Prompt templates
@@ -558,7 +581,13 @@ class LocalizationEngine:
         self,
         source_lang: str,
     ) -> None:
-        """Synchronize missing UI and template keys from one language."""
+        """Synchronize missing UI and template keys from one language.
+
+        With machine translation enabled, UI texts are translated from
+        the base language instead of copied. Failed keys, and keys found
+        only in another fallback language, stay missing; ui_text() still
+        finds them through the fallback chain.
+        """
 
         source_ui = Localizer(
             lang_code=source_lang,
@@ -572,8 +601,19 @@ class LocalizationEngine:
             folder=self.template_folder,
         )
 
-        for key, value in source_ui.texts.items():
-            if key not in self.ui_localizer.texts:
+        can_translate = self._can_translate()
+
+        if not can_translate or source_lang == self.base_lang:
+            for key, value in source_ui.texts.items():
+                if key in self.ui_localizer.texts:
+                    continue
+
+                if can_translate:
+                    value = self._translate_ui_key(key, value)
+
+                    if not value:
+                        continue
+
                 self.ui_localizer.set_text(key, value)
 
         for key, value in source_templates.templates.items():
@@ -581,7 +621,13 @@ class LocalizationEngine:
                 self.template_localizer.set_template(key, value)
 
     def sync(self) -> None:
-        """Synchronize missing keys from fallback languages and base."""
+        """Synchronize missing keys from fallback languages and base.
+
+        With machine translation enabled this calls the providers once
+        for every missing UI key, including keys that failed earlier.
+        """
+
+        self._failed_translations.clear()
 
         for language in self.glfm_fallback:
             if language != self.lang_code:
@@ -686,6 +732,8 @@ class LocalizationEngine:
                     base_localizer.set_text(key, default or key)
             # Persist the populated base locale so UI reads it back.
             base_localizer.save()
+            # Drop the base texts cached before this save.
+            self.ui_localizer._invalidate_cache()
 
         existing = set(self.ui_localizer.keys())
         missing = [key for key in keys if key not in existing]
@@ -709,7 +757,7 @@ class LocalizationEngine:
             include_translation
             and missing
             and self.m_translation_enabled
-            and self.lang_code != self.base_lang
+            and not self._is_base_language()
         ):
             total = len(missing)
             translated_count = 0
