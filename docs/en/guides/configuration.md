@@ -25,6 +25,8 @@ If lang_code is not explicitly provided when initializing the engine, SHL automa
 ---
 
 ## Environment Variables (.env)
+The file is `~/.config/shl/.env`.
+
 ```ini
 MYMEMORY_EMAIL=your@email.com
 LIBRETRANSLATE_API_KEY=your-api-key
@@ -47,11 +49,9 @@ Only API keys are fetched from environment variables:
 - Language settings (language, base_lang) are read exclusively from config.conf
 - Environment variables are used only for API keys
 
-SHL automatically selects the provider in this order:
-- DeepL – if an API key is set
-- Google Cloud – if an API key is set
-- LibreTranslate – default, does not require a key
-- MyMemory – last resort
+SHL uses the providers that are enabled in `~/.config/shl/shl-policy-config.json`,
+in the order of their `priority`. In a new installation every provider is
+disabled.
 
 ---
 
@@ -68,12 +68,12 @@ Note: Providing an explicit lang_code argument during initialization always take
 ---
 
 ## Translation Services
-Both integrated services can be used out of the box without any API keys. Optional API keys and service-specific configurations can be provided via environment variables or a .env file.
+Enable a service in `~/.config/shl/shl-policy-config.json` before use, and turn on `m_translation_enabled`. The services with an API key also need it in the `.env` file. [Testing](../development/testing.md) tells which services have been tested.
 
 | Service | Role | Limits | Notes |
 |---------|------|--------|-------|
-| **MyMemory** | Primary provider | 1,000 chars/day (30,000 with email) | Translation memory with machine-translation fallback |
-| **LibreTranslate** | Fallback provider | Public instances are rate-limited | Open-source machine-translation service |
+| **MyMemory** | Free provider | 1,000 chars/day (30,000 with email) | Translation memory with machine-translation fallback |
+| **LibreTranslate** | Self-hosted provider | libretranslate.com requires an API key | Open-source machine-translation service |
 | **DeepL** | Premium provider (optional) | API key required | Highest quality, supports formality & glossary |
 | **Google Cloud Translation** | Premium provider (optional) | API key required | Supports HTML formatting, automatic failover |
 

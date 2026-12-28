@@ -81,7 +81,11 @@ pip install self-healing-localization
 ```
 
 ### 2. Configure a provider (optional)
-SHL works without API keys — it falls back to a local provider if available. For the best results, create a .env file in your project root with at least one provider:
+Without a provider SHL creates the missing keys with their default text. To get
+them translated, enable at least one provider in
+`~/.config/shl/shl-policy-config.json`: in a new installation every provider is
+disabled. SHL creates the file on the first run. Put the API key in
+`~/.config/shl/.env`:
 
 ```ini
 # Free tier — good for small projects
@@ -94,18 +98,17 @@ MYMEMORY_EMAIL=your@email.com
 # Enable the "Local" provider in ~/.config/shl/shl-policy-config.json.
 # The address is providers.local.url in ~/.config/shl/shl-config.json.
 ```
-If you don't have any API keys, SHL will still work — but translations
-may be limited to the local provider.
 
-> **Note:** SHL works out of the box with the local provider.
-> For better quality, add a `.env` file with an API key.
+> **Note:** Machine translation is off by default. Turn it on with
+> `m_translation_enabled`, as in the example below.
 
-### Three-line example
+### Short example
 
-```bash
+```python
 from shl.engine import LocalizationEngine
 
-engine = LocalizationEngine(base_lang="eng", lang_code="fin")
+config = {"m_translation_enabled": True}
+engine = LocalizationEngine(base_lang="eng", lang_code="fin", config=config)
 print(engine.ui_text("greeting", "Hello!"))
 ```
 

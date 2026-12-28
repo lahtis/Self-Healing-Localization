@@ -26,8 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The guide tells that every provider is disabled in a new installation, and which
-  providers have been tested.
+- The README and the guides tell that every provider and machine translation are
+  off in a new installation, and which providers have been tested.
 - `pytest` calls real services only with `--live`, and changes a MyMemory.dev
   account only with `--live-write`.
 - `docs/en/development/testing.md` tells which services have been verified live.
