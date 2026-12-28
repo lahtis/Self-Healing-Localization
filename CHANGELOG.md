@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- The engine uses GLFM's nearest languages as fallback languages. A missing UI
-  text that cannot be translated is shown in the nearest related language that
-  has it, before the base language. Only languages with the same language group
-  and script, and nearer than the base language, are used.
-- `LanguageValidator.get_nearest_languages()`.
+- When a language has no UI texts and cannot be translated, the engine shows the
+  whole UI in the nearest related GLFM language that has texts. One language is
+  chosen for the whole UI, so languages are never mixed text by text. Only
+  languages with the same language group and script, and nearer than the base
+  language, are used.
+- `LanguageValidator.get_nearest_languages()` and `Localizer.has_texts()`.
 
 ### Changed
 

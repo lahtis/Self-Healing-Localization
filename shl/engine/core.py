@@ -132,7 +132,12 @@ class LocalizationEngine:
 
         self.validator = LanguageValidator(glfm_path)
 
+        # Candidates for the substitute language, nearest first.
         self.glfm_fallback: list[str] = []
+
+        # Language that stands in for the whole UI. None means not
+        # decided yet, "" means that no substitute is used.
+        self._substitute: str | None = None
 
         self._validate_language()
         self._build_fallback_chain()
@@ -220,6 +225,7 @@ class LocalizationEngine:
         """
 
         self.glfm_fallback = []
+        self._substitute = None
 
         if not self.validator.is_loaded:
             return
@@ -328,6 +334,42 @@ class LocalizationEngine:
     # Localization fallback
     # ------------------------------------------------------------------
 
+    def _substitute_language(self) -> str:
+        """Return the language that stands in for the whole UI, or "".
+
+        A substitute is used only when the active language has no texts
+        at all and cannot be translated. It is the first GLFM fallback
+        language that has texts. The choice is made once and kept, so
+        that the UI never mixes texts from several related languages.
+        """
+
+        if self._substitute is not None:
+            return self._substitute
+
+        if self._can_translate() and (
+            (self.base_lang, self.lang_code)
+            not in self._unavailable_translation_pairs
+        ):
+            # Translation may still work, so do not decide yet.
+            return ""
+
+        self._substitute = ""
+
+        if self.fallback_to_base and not self.ui_localizer.has_texts():
+            self._substitute = next(
+                filter(self.ui_localizer.has_texts, self.glfm_fallback),
+                "",
+            )
+
+        if self._substitute:
+            logger.info(
+                "No UI texts for '%s'; showing the UI in '%s'",
+                self.lang_code,
+                self._substitute,
+            )
+
+        return self._substitute
+
     def _get_with_fallback(
         self,
         localizer: Any,
@@ -337,7 +379,7 @@ class LocalizationEngine:
 
         Order:
             active language
-            GLFM fallback languages
+            substitute language, if one stands in for the whole UI
             base language
 
         Empty texts in a fallback language are skipped.
@@ -353,7 +395,9 @@ class LocalizationEngine:
         if not self.fallback_to_base:
             return None
 
-        for language in (*self.glfm_fallback, self.base_lang):
+        languages = [self._substitute_language(), self.base_lang]
+
+        for language in filter(None, languages):
             value = localizer.get_text(
                 key,
                 lang_code=language,
@@ -409,12 +453,14 @@ class LocalizationEngine:
         missing and machine translation is enabled, the text is
         translated and saved.
 
-        A failed translation is never saved: the fallback languages or
-        default_value are returned instead, the key stays missing, and
-        the next engine instance tries it again.
+        A failed translation is never saved: the text of the substitute
+        or base language, or default_value, is returned instead, the key
+        stays missing, and the next engine instance tries it again.
 
         When machine translation is disabled, or the active language is
         the base language, a missing key is created with default_value.
+        It is not created while a substitute language is shown, because
+        the active language would then no longer be empty.
         """
 
         validated_key = self._validate_key(key)
@@ -450,7 +496,7 @@ class LocalizationEngine:
         if value is not None:
             return value
 
-        if not can_translate:
+        if not can_translate and not self._substitute_language():
             self.ui_localizer.set_text(
                 validated_key,
                 default_value,
@@ -637,6 +683,7 @@ class LocalizationEngine:
         """
 
         self._failed_translations.clear()
+        self._substitute = None
 
         if self.base_lang != self.lang_code:
             self._sync_from_lang(self.base_lang)

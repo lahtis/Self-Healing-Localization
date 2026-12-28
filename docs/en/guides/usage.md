@@ -84,17 +84,21 @@ print(stats["lang_code"])      # fi
 print(stats["glfm_fallback"])  # e.g. ["izh", "vep", "krl", ...] for Finnish
 ```
 
-### 4. Nearest Languages as Fallback
-When a UI text is missing and cannot be translated, the engine looks for it in
-this order:
+### 4. Nearest Language as a Substitute
+When the active language has no UI texts at all and cannot be translated, the
+engine shows the whole UI in one related language instead. It picks the nearest
+language in GLFM that has texts in your `locales` folder. With only `est.json`
+present, a Finnish user sees the UI in Estonian.
 
-1. The language's nearest languages in GLFM, nearest first
-2. The base language
-3. The default text given in the code
+Languages are never mixed text by text:
+
+- As soon as the active language has any texts, no substitute is used. A missing
+  text is translated, or shown in the base language.
+- The substitute is chosen once for the whole UI. A text missing from it is
+  shown in the base language.
+- Substitute texts are never saved to the active language's file.
 
 Only languages with the same language group and script are used, and only those
-nearer than the base language. A language takes part when your `locales` folder
-has a file for it: with `est.json` present, a Finnish user can see an Estonian
-text. The text is shown but never saved to the Finnish file. Set
-`fallback_to_base` to `False` in `config` to turn off steps 1 and 2.
+nearer than the base language. Set `fallback_to_base` to `False` in `config` to
+turn off both the substitute and the base language.
 

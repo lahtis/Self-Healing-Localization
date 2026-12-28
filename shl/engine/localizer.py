@@ -435,6 +435,17 @@ class Localizer:
                 )
             return None
 
+    def has_texts(self, lang_code: Optional[str] = None) -> bool:
+        """Return True when a language has at least one non-empty text."""
+        language = self._parser.normalize(lang_code or self.lang_code)
+
+        if language == self.lang_code:
+            return any(self.texts.values())
+
+        # Any lookup loads the language file into the cache.
+        self._get_text_from_lang("", language)
+        return any(self._loaded_langs.get(language, {}).values())
+
     def set_text(self, key: str, value: Optional[str]) -> bool:
         validated_key = self._validate_key(key)
         if not validated_key:

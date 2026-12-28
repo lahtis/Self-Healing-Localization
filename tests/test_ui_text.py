@@ -207,7 +207,6 @@ def test_sync_does_not_copy_other_fallback_languages(
 
     assert translator.calls == []
     assert _read(tmp_path, "fin") == {}
-    assert engine.ui_text("greeting") == "Hej"
 
 
 def test_sync_copies_base_texts_when_translation_is_disabled(
@@ -220,17 +219,71 @@ def test_sync_copies_base_texts_when_translation_is_disabled(
     assert _read(tmp_path, "fin") == {"greeting": "Hello"}
 
 
-def test_missing_text_comes_from_the_nearest_language(
+def test_empty_language_is_replaced_by_one_nearest_language(
     make_engine, translator, tmp_path
 ):
-    """Shown, not saved, so it can still be translated later."""
-    _write(tmp_path, "eng", {"greeting": "Hello"})
-    _write(tmp_path, "est", {"greeting": "Tere"})
+    """krl is nearer than est, so est is not used even for a missing key."""
+    _write(tmp_path, "eng", {"greeting": "Hello", "save": "Save"})
+    _write(tmp_path, "est", {"greeting": "Tere", "save": "Salvesta"})
     _write(tmp_path, "krl", {"greeting": "Terveh"})
     engine = make_engine(m_translation_enabled=False)
 
-    assert engine.ui_text("greeting", "Hello") == "Terveh"
+    assert engine.ui_text("greeting") == "Terveh"
+    assert engine.ui_text("save") == "Save"
+    assert engine.ui_text("new", "New") == "New"
+    assert engine.ui_text("greeting") == "Terveh"
     assert _read(tmp_path, "fin") == {}
+
+
+def test_language_with_texts_is_not_mixed_with_a_nearest_language(
+    make_engine, translator, tmp_path
+):
+    _write(tmp_path, "fin", {"save": "Tallenna"})
+    _write(tmp_path, "est", {"greeting": "Tere"})
+    _write(tmp_path, "eng", {"greeting": "Hello"})
+    engine = make_engine(m_translation_enabled=False)
+
+    assert engine.ui_text("save") == "Tallenna"
+    assert engine.ui_text("greeting") == "Hello"
+
+
+def test_nearest_language_is_used_when_the_pair_is_not_supported(
+    make_engine, translator, tmp_path
+):
+    def reject(text):
+        raise LanguageNotSupportedError("pair not supported")
+
+    translator.reply = reject
+    _write(tmp_path, "est", {"greeting": "Tere", "save": "Salvesta"})
+    engine = make_engine()
+
+    assert engine.ui_text("greeting", "Hello") == "Tere"
+    assert engine.ui_text("save", "Save") == "Salvesta"
+    assert _read(tmp_path, "fin") == {}
+
+
+def test_one_failed_translation_does_not_bring_in_another_language(
+    make_engine, translator, tmp_path
+):
+    """The next text may be translated, so the UI would be mixed."""
+    translator.reply = lambda text: None if text == "Hello" else f"fi:{text}"
+    _write(tmp_path, "est", {"greeting": "Tere"})
+    engine = make_engine()
+
+    assert engine.ui_text("greeting", "Hello") == "Hello"
+    assert engine.ui_text("save", "Save") == "fi:Save"
+
+
+def test_substitute_language_is_chosen_again_after_a_language_change(
+    make_engine, translator, tmp_path
+):
+    _write(tmp_path, "est", {"greeting": "Tere"})
+    _write(tmp_path, "nob", {"greeting": "Hei"})
+    engine = make_engine(m_translation_enabled=False)
+    assert engine.ui_text("greeting") == "Tere"
+
+    engine.set_language("sv")
+    assert engine.ui_text("greeting") == "Hei"
 
 
 def test_translation_goes_before_the_nearest_language(
