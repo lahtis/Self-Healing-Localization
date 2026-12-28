@@ -24,6 +24,18 @@
 - If a source lacks something, fix the lookup or report the gap. Do not add an
   exception for one language or one service.
 
+## GLFM
+
+- Read the [GLFM README](https://github.com/lahtis/GLFM) before you touch
+  anything that concerns languages.
+- The GLFM database in `shl/data/` is the only language data. Do not add other
+  sources, copies, downloads or dependencies.
+- Do not change GLFM or its data. The user updates it about once a year, and SHL
+  must then work without code changes.
+- The script and region of a language are in `bcp47`, `default_script` and
+  `default_region`. Another script is given in the language code, such as
+  `zh-Hant`.
+
 ## Language
 
 - Write all code in English: names, comments, docstrings, log and error

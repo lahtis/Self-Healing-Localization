@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `AGENTS.md` tells coding agents how SHL uses GLFM.
 - The code has no fixed language codes or language lists, and a test keeps it so.
   The default language is in `shl/data/defaults.json`. The languages of Google
   and Yandex come from the services and need an API key. Google, Yandex, Papago
