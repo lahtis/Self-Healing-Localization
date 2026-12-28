@@ -55,6 +55,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- LibreTranslate and LibreTranslate Community get HTML as HTML. They got it as
+  plain text, so attributes such as `title` were translated.
+- LibreTranslate Community can use a server on this computer, such as
+  `http://localhost:5000`.
+- The languages of LibreTranslate come from the configured address, not always
+  from `libretranslate.com`.
 - The tests run without `MYMEMORY_DEV_API_KEY`.
 - The messages about a missing API key name the right file,
   `~/.config/shl/.env`.

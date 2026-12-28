@@ -318,7 +318,7 @@ class LibreTranslateAdapter(TranslationProvider):
             "q": request.text,
             "source": request.source_lang,
             "target": request.target_lang,
-            "format": "text",
+            "format": "html" if request.html_format else "text",
         }
 
         if self.api_key:

@@ -18,7 +18,6 @@ from urllib.request import Request
 
 from shl._version import __version__ as SHL_VERSION
 from shl.utils.env_loader import get_env_value, mask_api_key
-from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
     SafeHTTPError,
@@ -37,6 +36,7 @@ from ...exceptions import (
 )
 from ...metadata import TranslationRequest
 from ..base import TranslationProvider
+from ..libretranslate import urlopen
 from .endpoints import load_endpoints
 from .libretranslate_community_registry import (
     LibreTranslateCommunityRegistry,
@@ -195,7 +195,7 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
             "q": request.text,
             "source": request.source_lang,
             "target": request.target_lang,
-            "format": "text",
+            "format": "html" if request.html_format else "text",
         }
 
         if self.api_key:

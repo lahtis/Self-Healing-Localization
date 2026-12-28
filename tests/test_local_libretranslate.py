@@ -17,6 +17,13 @@ from shl.engine.translation.placeholder import (
     PlaceholderProtector,
 )
 from shl.engine.translation.providers import libretranslate, local_translator
+from shl.engine.translation.providers.libretranslate import (
+    LibreTranslateAdapter,
+)
+from shl.engine.translation.providers.libretranslate_community import (
+    LibreTranslateCommunityAdapter,
+    libretranslate_community,
+)
 from shl.engine.translation.providers.libretranslate_registry import (
     LibreTranslateRegistry,
 )
@@ -159,6 +166,70 @@ def test_libretranslate_uses_the_http_layer_of_its_address(
     )
 
     assert libretranslate.urlopen(libretranslate.Request(url), 5) == layer
+
+
+LIVE_SERVICES = ["libretranslate", "libretranslate_community", "local"]
+
+
+@pytest.mark.parametrize("html_format, name", [(True, "html"), (False, "text")])
+@pytest.mark.parametrize(
+    "adapter", [LibreTranslateAdapter, LibreTranslateCommunityAdapter]
+)
+def test_html_is_sent_as_html(monkeypatch, adapter, html_format, name):
+    monkeypatch.setattr(libretranslate_community, "load_endpoints", list)
+    request = TranslationRequest(
+        text="Hello", source_lang="en", target_lang="fi", html_format=html_format
+    )
+
+    assert adapter().build_request(request)["format"] == name
+
+
+@pytest.mark.live
+@pytest.mark.parametrize("service_name", LIVE_SERVICES)
+def test_live_service_on_this_computer(monkeypatch, service_name):
+    """All the services use the LibreTranslate on http://localhost:5000."""
+    monkeypatch.undo()
+    url = "http://localhost:5000"
+    codes = local_languages_cache.fetch_local_languages(url)
+
+    if not codes:
+        pytest.skip(f"no LibreTranslate at {url}")
+
+    for module in (libretranslate, local_translator):
+        monkeypatch.setattr(module, "get_env_value", lambda name: None)
+        monkeypatch.setattr(
+            module,
+            "get_config_value",
+            lambda key, default=None: url if key.endswith(".url") else default,
+        )
+
+    monkeypatch.setattr(
+        local_translator, "get_local_supported_languages", lambda base_url: codes
+    )
+    monkeypatch.setattr(libretranslate_community, "load_endpoints", lambda: [url])
+    monkeypatch.setattr(
+        libretranslate_community.LibreTranslateCommunityRegistry,
+        "is_pair_supported",
+        lambda *args: True,
+    )
+    monkeypatch.setattr(LocalRegistry, "_shared_status", {})
+    adapter = {
+        "libretranslate": LibreTranslateAdapter,
+        "libretranslate_community": LibreTranslateCommunityAdapter,
+        "local": LocalTranslatorAdapter,
+    }[service_name]()
+
+    request = TranslationRequest(
+        text="Save the file", source_lang="en", target_lang="fi"
+    )
+    assert adapter.translate(request) == "Tallenna tiedosto"
+
+    if service_name != "local":
+        request.text = '<a href="x.html" title="Go">Open the file</a>'
+        request.html_format = True
+        translated = adapter.translate(request)
+        assert translated.startswith('<a href="x.html" title="Go">')
+        assert "Open" not in translated
 
 
 def test_tokens_are_six_different_digits_and_unique():

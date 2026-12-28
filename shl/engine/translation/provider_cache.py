@@ -36,13 +36,13 @@ from urllib.request import Request
 
 from shl.config import get_config_value
 from shl.utils.env_loader import get_env_value
-from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
     SafeHTTPError,
     read_limited_response,
 )
 
+from .providers.libretranslate import LIBRETRANSLATE_DEFAULT_URL, urlopen
 from .providers.libretranslate_community.endpoints import (
     load_endpoints,
 )
@@ -592,9 +592,11 @@ def fetch_microsoft_translator() -> dict:
 def fetch_libretranslate() -> dict:
     """Fetch supported languages from LibreTranslate."""
 
-    languages = fetch_json(
-        "https://libretranslate.com/languages"
+    base_url = get_config_value(
+        "providers.libretranslate.url",
+        LIBRETRANSLATE_DEFAULT_URL,
     )
+    languages = fetch_json(f"{base_url.rstrip('/')}/languages")
 
     if not isinstance(languages, list):
         return {}

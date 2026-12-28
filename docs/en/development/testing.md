@@ -14,6 +14,9 @@ A plain `pytest` does not call real services. Two options allow it:
 Do not use `--live-write` with an account that is in production use. A test that
 calls a service must have the marker `live` or `live_write`.
 
+LibreTranslate, LibreTranslate Community and Local use the same interface, so
+`--live` tests all three against the LibreTranslate on `http://localhost:5000`.
+
 ## What has been verified
 
 Status on 2026-12-28. **A mocked or parity-only service is not verified for
@@ -26,13 +29,17 @@ production use.**
 | MyMemory | Live | One text |
 | MyMemory.dev memory | Live, reading | Search. Writing was not part of this check |
 | DetectLanguage | Live | 14 languages |
-| LibreTranslate | Live on a local server, otherwise mocked | A remote server that requires a key was not tried |
-| LibreTranslate Community | **Does not work** | One default server requires a key, the other redirects the request |
+| LibreTranslate | Live on a local server | The same texts. A remote server that requires a key was not tried |
+| LibreTranslate Community | Live on a local server | The same texts. The two public default servers do not work: one requires a key, the other redirects the request |
 | Google v2 | **Mocked / parity-only** | No key was available |
 | Google v3 | **Mocked / parity-only** | Not used by the router |
 | Microsoft | **Mocked / parity-only** | No key was available |
 | Papago | **Mocked / parity-only** | No key was available |
 | Yandex | **Mocked / parity-only** | No key was available |
+
+LibreTranslate sometimes loses a placeholder, so a text such as `Welcome {name}!`
+may get no translation. In Finnish it kept the placeholder in 1 of 20 tries, in
+Swedish and German in all 20. SHL refuses a translation that lacks a placeholder.
 
 - **Live**: the real service translated the text.
 - **Mocked**: a test server or a made-up response took the place of the service.

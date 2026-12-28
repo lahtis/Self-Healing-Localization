@@ -1,10 +1,12 @@
 """Tests for the cache of provider languages. No network is used."""
 
+import io
 import json
 
 import pytest
 
 from shl.engine.translation import provider_cache
+from shl.engine.translation.providers import libretranslate
 from shl.utils.safe_http_common import SafeHTTPError
 
 
@@ -32,6 +34,35 @@ def test_cache_of_an_older_version_is_completed_without_losing_data(cache_file):
     assert providers["deepl"] == ["en", "fi"]
     assert set(provider_cache.PROVIDERS) == set(providers)
     assert json.loads(cache_file.read_text())["providers"] == providers
+
+
+@pytest.mark.parametrize(
+    "fetch",
+    [
+        provider_cache.fetch_libretranslate,
+        lambda: provider_cache.fetch_libretranslate_community(
+            "http://localhost:5000"
+        ),
+    ],
+)
+def test_libretranslate_languages_come_from_the_configured_address(
+    monkeypatch, fetch
+):
+    addresses = []
+
+    def local(request, timeout):
+        addresses.append(request.full_url)
+        return io.BytesIO(b'[{"code": "fi", "name": "Finnish"}]')
+
+    monkeypatch.setattr(libretranslate, "safe_local_urlopen", local)
+    monkeypatch.setattr(
+        provider_cache,
+        "get_config_value",
+        lambda key, default=None: "http://localhost:5000/",
+    )
+
+    assert fetch() == {"fi": "Finnish"}
+    assert addresses == ["http://localhost:5000/languages"]
 
 
 def test_complete_cache_is_used_as_it_is(cache_file, monkeypatch):
