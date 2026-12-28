@@ -16,6 +16,7 @@ from shl.engine.translation.providers.libretranslate_community import (
     endpoints,
     load_endpoints,
 )
+from shl.utils.safe_local_http import is_allowed_local_url
 
 ADDRESS = re.compile(r"https?://(localhost|127\.|[\w.-]*libretranslate)")
 
@@ -51,8 +52,10 @@ def test_code_has_no_address_of_libretranslate():
 def test_new_configuration_has_the_addresses():
     providers = config._create_default_config()["providers"]
 
-    assert ADDRESS.match(providers["local"]["url"])
+    assert is_allowed_local_url(providers["local"]["url"])
+    # LibreTranslate is a public service. Local is the one on this computer.
     assert ADDRESS.match(providers["libretranslate"]["url"])
+    assert not is_allowed_local_url(providers["libretranslate"]["url"])
 
 
 def test_endpoint_file_is_created_empty(endpoint_file):

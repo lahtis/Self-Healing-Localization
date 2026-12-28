@@ -71,8 +71,8 @@ installation**, also Local. Enable the ones you want in
 `shl-policy-config.json`, see below. Without an enabled provider SHL works, but
 missing texts are not translated.
 
-Local and LibreTranslate need no API key when the service runs on your own
-computer.
+Local needs no API key when the service runs on your own computer. LibreTranslate
+uses `https://libretranslate.com` by default, which requires `LIBRETRANSLATE_API_KEY`.
 
 ### config.conf
 
@@ -275,7 +275,7 @@ Internally, files use the canonical ISO 639-3 form:
 | Offline / no API key | Local |
 | Free tier, quick start | MyMemory |
 | Best quality | DeepL |
-| Self-hosted | LibreTranslate |
+| Self-hosted | Local |
 | Enterprise | Microsoft Translator / Google |
 
 Local is a LibreTranslate service that runs on your own computer, by default at

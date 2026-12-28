@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- In a new installation the address of LibreTranslate is
+  `https://libretranslate.com`, which requires an API key. Local uses the
+  LibreTranslate on this computer. Existing settings are not changed.
 - The addresses of LibreTranslate are only in `~/.config/shl`, not in the code. If
   an address is missing, the provider is skipped and the log names the setting.
   LibreTranslate no longer falls back to `libretranslate.com`, and a new
@@ -47,8 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and MyMemory decide themselves which language pairs they support.
 - The language cache of an older version is completed when a provider is missing,
   and a provider that does not answer keeps its earlier languages.
-- The Local provider does not need an API key. The default address of
-  LibreTranslate is `http://localhost:5000`.
+- The Local provider does not need an API key.
 - `sync()` copies missing texts only from the base language, so a text in a
   fallback language is never saved as a translation.
 - Empty texts in a fallback language are skipped.

@@ -31,7 +31,7 @@
             }
         },
         "libretranslate": {
-            "url": "http://localhost:5000"
+            "url": "https://libretranslate.com"
         },
         "yandex": {
             "folder_id": null

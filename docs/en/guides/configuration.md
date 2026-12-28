@@ -38,12 +38,13 @@ GOOGLE_API_KEY=your-api-key
 | ------------------------ | --------------------------------- | ----------------- |
 | `DEEPL_API_KEY`          | DeepL API key                     | `your-deepl-key`  |
 | `GOOGLE_API_KEY`         | Google Cloud API key              | `your-google-key` |
-| `LIBRETRANSLATE_API_KEY` | LibreTranslate API key (optional) | `your-lt-key`     |
+| `LIBRETRANSLATE_API_KEY` | LibreTranslate API key, required by libretranslate.com | `your-lt-key`     |
 
 The address of a LibreTranslate service is set in `shl-config.json`, not in an
 environment variable: `providers.local.url` for the Local provider and
-`providers.libretranslate.url` for LibreTranslate. In a new installation both are
-`http://localhost:5000`. A service on your own computer needs no API key.
+`providers.libretranslate.url` for LibreTranslate. In a new installation Local
+uses `http://localhost:5000`, a LibreTranslate on your own computer that needs no
+API key. LibreTranslate uses `https://libretranslate.com`, which requires a key.
 
 The servers of LibreTranslate Community are in
 `~/.config/shl/libretranslate_endpoints.json`. SHL has no servers of its own, so
@@ -83,7 +84,7 @@ Enable a service in `~/.config/shl/shl-policy-config.json` before use, and turn 
 | Service | Role | Limits | Notes |
 |---------|------|--------|-------|
 | **MyMemory** | Free provider | 1,000 chars/day (30,000 with email) | Translation memory with machine-translation fallback |
-| **LibreTranslate** | Self-hosted provider | libretranslate.com requires an API key | Open-source machine-translation service |
+| **LibreTranslate** | Public or self-hosted provider | libretranslate.com requires an API key | Open-source machine-translation service |
 | **DeepL** | Premium provider (optional) | API key required | Highest quality, supports formality & glossary |
 | **Google Cloud Translation** | Premium provider (optional) | API key required | Supports HTML formatting, automatic failover |
 
