@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The `shl` command no longer crashes on start. `shl version` works, and
+  `shl extract` does the same as `shl-extract extract`.
+- SHL's own preload hook (`shl.preloaders`) registers its features instead of
+  failing with a `NameError`.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

@@ -56,7 +56,7 @@ Issues = "https://codeberg.org/lahtis/Self_Healing_Localization/issues"
 Documentation = "https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/doc"
 
 [project.scripts]
-shl = "shl.preloader:preload"
+shl = "shl.cli:main"
 shl-extract = "shl.extract.cli:main"
 shl-gui = "shl.gui.main:main"
 
