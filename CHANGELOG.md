@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The tests run without `MYMEMORY_DEV_API_KEY`.
 - The messages about a missing API key name the right file,
   `~/.config/shl/.env`.
 - `LOCAL_TRANSLATOR_API_KEY` is sent to the local service. The name of the field
