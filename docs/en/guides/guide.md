@@ -29,28 +29,30 @@ For a quick overview, see the [README](../README.md).
 ```bash
 pip install self-healing-localization
 ```
-Latest development (TestPyPI)
 
-Latest development (TestPyPI)
-bash
+### Latest development (TestPyPI)
 
+```bash
 pip install -i https://test.pypi.org/simple/ self-healing-localization==0.3.0
+```
 
-Virtual environment (recommended)
-bash
+### Virtual environment (recommended)
 
+```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install self-healing-localization
+```
 
-Configuration
-Environment variables (.env)
+## Configuration
+
+### Environment variables (.env)
 
 SHL works without API keys — it falls back to a local provider if
 available. For the best results, create a .env file in your project
 root with at least one provider:
-ini
 
+```ini
 # Free tier — good for small projects
 MYMEMORY_EMAIL=your@email.com
 
@@ -63,28 +65,31 @@ MYMEMORY_EMAIL=your@email.com
 
 # Language detection (optional)
 # DETECTLANGUAGE_API_KEY=your-api-key
+```
 
 If you don't have any API keys, SHL will still work — but translations
 may be limited to the local provider.
 <!-- TARKISTA: Onko Local-provider oletuksena käytössä ilman .env:iä? Jos ei, kerro se tässä. -->
-config.conf
+
+### config.conf
 
 Create a config.conf in your project root:
-ini
 
+```ini
 [SETTINGS]
 language = fin
 base_lang = eng
 m_translation_enabled = true
+```
 
-    The library generates shl-config.json and shl-policy-config.json
-    automatically in ~/.config/shl.
+> The library generates shl-config.json and shl-policy-config.json
+> automatically in ~/.config/shl.
 
-shl-policy-config.json (provider policy)
+### shl-policy-config.json (provider policy)
 
 For fine-grained control over providers, use shl-policy-config.json:
-json
 
+```json
 {
   "providers": {
     "MyMemory": {
@@ -99,21 +104,24 @@ json
     }
   }
 }
+```
 
-    Tip: Use the SHL Policy Editor
-    to edit this file visually.
+> Tip: Use the SHL Policy Editor
+> to edit this file visually.
 
-Basic usage
-UI localization
-python
+## Basic usage
 
+### UI localization
+
+```python
 from shl.engine import LocalizationEngine
 
 engine = LocalizationEngine(base_lang="eng", lang_code="fin")
 title = engine.ui_text("welcome_msg", "Welcome to the App!")
 print(title)  # "Tervetuloa sovellukseen!" (if translation exists)
+```
 
-Filesystem behavior
+### Filesystem behavior
 
 Creating a `LocalizationEngine` reads SHL configuration and creates the
 configured UI and prompt directories if they do not exist. Its localizers
@@ -127,47 +135,46 @@ Python process exits. To save earlier, call `save()` or `close()` on
 localization paths are writable, or pass explicit paths to `ui_folder` and
 `template_folder`.
 
-How SHL interprets base_lang and lang_code
+### How SHL interprets base_lang and lang_code
 
-    base_lang — the language your source code is written in.
-    SHL uses it to know which JSON file is the authoritative source,
-    and which language to translate from.
+- base_lang — the language your source code is written in.
+  SHL uses it to know which JSON file is the authoritative source,
+  and which language to translate from.
+- lang_code — the language the user wants to see.
+  SHL uses it to decide which JSON file to read and write.
+- Example:
+- base_lang="eng" → source strings are English.
+- lang_code="fin" → user wants Finnish UI.
 
-    lang_code — the language the user wants to see.
-    SHL uses it to decide which JSON file to read and write.
-
-Example:
-
-    base_lang="eng" → source strings are English.
-
-    lang_code="fin" → user wants Finnish UI.
-
-Enable machine translation
+### Enable machine translation
 
 Machine translation is disabled by default. Enable it when you want
 missing texts to be translated automatically:
-python
 
+```python
 config = {"m_translation_enabled": True}
 engine = LocalizationEngine(lang_code="fin", config=config)
 
 text = engine.ui_text("new_key", "Hello World!")
 # → "Hei maailma!" (automatically translated to Finnish)
+```
 
-Prompt templates
+### Prompt templates
 
 SHL handles localized AI prompt templates the same way as UI text:
-python
 
+```python
 prompt = engine.template("summarize_task", "Please summarize the following text:")
+```
 
 If the template file for the current language does not exist, it is
 created automatically using the base language as the source.
-Dynamic language switching
+
+### Dynamic language switching
 
 Switch languages at runtime without restarting the application:
-python
 
+```python
 engine = LocalizationEngine(lang_code="eng", config={"m_translation_enabled": True})
 
 # Switch to Finnish
@@ -177,10 +184,11 @@ print(engine.ui_text("greeting", "Hello!"))  # "Hei!" (machine-translated)
 # Switch to Swedish
 engine.set_language("swe")
 print(engine.ui_text("greeting", "Hello!"))  # "Hej!" (machine-translated)
+```
 
-Region subtag support
-python
+### Region subtag support
 
+```python
 # UI texts: another script has its own file, a region does not
 engine = LocalizationEngine(lang_code="zh-Hans")  # → zho.json
 engine = LocalizationEngine(lang_code="zh-Hant")  # → zho-Hant.json
@@ -188,77 +196,91 @@ engine = LocalizationEngine(lang_code="pt-BR")    # → por.json
 engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
 
 # Give the script for traditional Chinese: "zh-Hant-TW", not "zh-TW".
+```
 
-Direct translation (smart routing)
-python
+### Direct translation (smart routing)
 
+```python
 from shl.engine.translation import translate_text
 
 # Automatically chooses the best provider
 result = translate_text("Hello World", target_lang="fin")
 print(result)  # "Hei maailma"
+```
 
-Adding a new string
+## Adding a new string
 
 Before:
-python
 
+```python
 menu = Gtk.Menu()
 menu.append(ui_text("File", "File"))
 menu.append(ui_text("Edit", "Edit"))
+```
 
 You add a new item:
-python
 
+```python
 menu.append(ui_text("Settings", "Settings"))   # ← new key
+```
 
 Next time the app starts:
-json
 
+```json
 {
   "File": "Tiedosto",
   "Edit": "Muokkaa",
   "Settings": "Asetukset"   // ← translated automatically
 }
+```
 
 No xgettext. No .po file. No msgfmt. No manual translation.
-You stay in control
+
+## You stay in control
 
 Machine translation is a starting point, not the final word.
-Once a translation is saved to locales/<lang>.json, you can edit it
+Once a translation is saved to `locales/<lang>.json`, you can edit it
 by hand. SHL will not overwrite your edits — it only fills in what's
 missing.
 
 If you want to translate everything manually, just disable
 m_translation_enabled in your config:
-python
 
+```python
 config = {"m_translation_enabled": False}
 engine = LocalizationEngine(lang_code="fin", config=config)
 # Missing keys are created with the default value, but not translated.
+```
 
-Language codes
+## Language codes
 
 SHL accepts ISO 639-1, ISO 639-3, and BCP-47 language codes.
 Internally, files use the canonical ISO 639-3 form:
-Input	File
-fin, fi, fi-FI	fin.json
-fra, fr, fr-FR	fra.json
-pt-BR, pt-PT	por.json
-zh, zh-CN, zh-TW	zho.json
-zh-Hant, zh-Hant-TW	zho-Hant.json
-Which provider should I use?
-Situation	Recommended
-Offline / no API key	Local
-Free tier, quick start	MyMemory
-Best quality	DeepL
-Self-hosted	LibreTranslate
-Enterprise	Microsoft Translator / Google
+
+| Input | File |
+| --- | --- |
+| fin, fi, fi-FI | fin.json |
+| fra, fr, fr-FR | fra.json |
+| pt-BR, pt-PT | por.json |
+| zh, zh-CN, zh-TW | zho.json |
+| zh-Hant, zh-Hant-TW | zho-Hant.json |
+
+## Which provider should I use?
+
+| Situation | Recommended |
+| --- | --- |
+| Offline / no API key | Local |
+| Free tier, quick start | MyMemory |
+| Best quality | DeepL |
+| Self-hosted | LibreTranslate |
+| Enterprise | Microsoft Translator / Google |
+
 Local is a LibreTranslate service that runs on your own computer, by default at
 http://localhost:5000. It is free, needs no API key and works offline.
-How it works
-text
 
+## How it works
+
+```text
 ┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
 │  Your app       │────▶│  LocalizationEngine │───▶│  Provider router │
 │  ui_text(...)   │     │  (fallback chain)  │     │  (10 providers)  │
@@ -268,18 +290,15 @@ text
                                                  ┌─────────────────┐
                                                  │ locales/fra.json │
                                                  └─────────────────┘
+```
 
-    Your app calls ui_text("key", "Default text").
+1. Your app calls ui_text("key", "Default text").
+2. If the key exists in `locales/<lang>.json`, it is returned immediately.
+3. If not, SHL asks the provider router for a translation.
+4. The router tries providers in priority order (configurable).
+5. The result is saved to `locales/<lang>.json` and returned.
 
-    If the key exists in locales/<lang>.json, it is returned immediately.
-
-    If not, SHL asks the provider router for a translation.
-
-    The router tries providers in priority order (configurable).
-
-    The result is saved to locales/<lang>.json and returned.
-
-Eager translation, not lazy
+### Eager translation, not lazy
 
 Most localization libraries translate lazily: when the user opens a
 menu, the string is translated on demand — and the UI lags.
@@ -290,134 +309,118 @@ When the user opens a menu, the translation is already on disk.
 
 No lazy loading. No UI lag. Translations are ready before the user
 needs them.
-Supported providers
-Tested and operational
-Provider	Free tier	API key	Notes
-MyMemory	✅	email	Rate-limited, good for small projects
-DeepL	❌	✅	Best quality, paid
-LibreTranslate	✅	optional	Self-hosted or community
-LibreTranslate Community	✅	optional	Public instance
+
+## Supported providers
+
+### Tested and operational
+
+| Provider | Free tier | API key | Notes |
+| --- | --- | --- | --- |
+| MyMemory | ✅ | email | Rate-limited, good for small projects |
+| DeepL | ❌ | ✅ | Best quality, paid |
+| LibreTranslate | ✅ | optional | Self-hosted or community |
+| LibreTranslate Community | ✅ | optional | Public instance |
+
 <!-- TARKISTA: Onko Local testattu? Configissa se on enabled. Lisää se taulukkoon, jos se on tuotantokäytössä. -->
-Implemented, not yet fully tested
-Provider	Notes
-Google Translate	Requires API key
-Microsoft Translator	Requires API key
-Papago	Korean-focused, requires Naver keys
-Yandex	Russian-focused, requires API key
-DetectLanguage	Language detection only
 
-    Developer note: SHL is a zero-budget project. Providers are
-    implemented first, tested as resources allow. If you can test a
-    provider, please open an issue with your results.
+### Implemented, not yet fully tested
 
-Memory providers
+| Provider | Notes |
+| --- | --- |
+| Google Translate | Requires API key |
+| Microsoft Translator | Requires API key |
+| Papago | Korean-focused, requires Naver keys |
+| Yandex | Russian-focused, requires API key |
+| DetectLanguage | Language detection only |
+
+> Developer note: SHL is a zero-budget project. Providers are
+> implemented first, tested as resources allow. If you can test a
+> provider, please open an issue with your results.
+
+### Memory providers
 
 The following memory providers have been tested and are currently
 operational (as of v0.2.17):
 
-    MyMemory.dev
+- MyMemory.dev
 
-    Note that MYMEMORY_API_KEY (translated.com) and
-    MYMEMORY_DEV_API_KEY (mymemory.dev) are separate variables for
-    separate services.
+> Note that MYMEMORY_API_KEY (translated.com) and
+> MYMEMORY_DEV_API_KEY (mymemory.dev) are separate variables for
+> separate services.
 
-Coming from gettext?
+## Coming from gettext?
 
 If your code already uses gettext-style calls:
-python
 
+```python
 from gettext import gettext as _
 
 label = _("Welcome")
 count = ngettext("%d message", "%d messages", n)
+```
 
 SHL's scanner will pick up "Welcome" and the plural forms. You can:
 
-    Keep using gettext for runtime translation, and use SHL only to
-    generate JSON files from your existing code.
-
-    Migrate gradually: replace _() with L() one file at a time.
-
-    Run both side by side — gettext for legacy code, SHL for new code.
+- Keep using gettext for runtime translation, and use SHL only to
+  generate JSON files from your existing code.
+- Migrate gradually: replace _() with L() one file at a time.
+- Run both side by side — gettext for legacy code, SHL for new code.
 
 SHL does not read or write .po / .mo files. If you need full
 gettext interoperability (round-trip between JSON and .po), that is
 not built in — but the scanner can read gettext-style calls, so SHL
 can coexist with an existing gettext setup.
-Limitations
 
-    SHL does not translate user-generated content. If your users
-    write messages, comments, or reviews, those stay in the language
-    they were written in. SHL is a localization library, not a content
-    translation service.
+## Limitations
 
-    SHL does not modify user data or configuration files. It only
-    operates on the application's own localization layer.
+- SHL does not translate user-generated content. If your users
+  write messages, comments, or reviews, those stay in the language
+  they were written in. SHL is a localization library, not a content
+  translation service.
+- SHL does not modify user data or configuration files. It only
+  operates on the application's own localization layer.
+- Machine translation quality depends on the provider. Review
+  translations before shipping.
+- Some providers require paid subscriptions or API keys.
+- SHL is in beta. APIs may change before 1.0.
 
-    Machine translation quality depends on the provider. Review
-    translations before shipping.
+## Troubleshooting
 
-    Some providers require paid subscriptions or API keys.
+### "My translations don't appear"
 
-    SHL is in beta. APIs may change before 1.0.
+- Check that m_translation_enabled is True.
+- Check that a provider is enabled in shl-policy-config.json.
+- Check error.log for provider errors.
+- Verify the JSON file exists: `locales/<lang>.json`.
 
-Troubleshooting
-"My translations don't appear"
-
-    Check that m_translation_enabled is True.
-
-    Check that a provider is enabled in shl-policy-config.json.
-
-    Check error.log for provider errors.
-
-    Verify the JSON file exists: locales/<lang>.json.
-
-"The JSON file is empty"
+### "The JSON file is empty"
 
 The file may be created empty on first run and filled on the next
 startup. If it stays empty:
 
-    Check that preload() ran to completion.
+- Check that preload() ran to completion.
+- Check that the scanner found keys: grep -rn "ui_text" .
+- Check that the provider returned a translation.
 
-    Check that the scanner found keys: grep -rn "ui_text" .
+### "Wrong language in the UI"
 
-    Check that the provider returned a translation.
+- Check lang_code in your config.
+- Check that `locales/<lang>.json` exists and contains the right keys.
+- If the language is not supported, SHL falls back to base_lang.
 
-"Wrong language in the UI"
-
-    Check lang_code in your config.
-
-    Check that locales/<lang>.json exists and contains the right keys.
-
-    If the language is not supported, SHL falls back to base_lang.
-
-"Translation failed for key X"
+### "Translation failed for key X"
 
 This is logged when a provider returns an error. The default value is
 shown, but the key is not saved, so the next run will try again.
-See also
 
-    README — quick overview
+## See also
 
-    Policy Editor — visual config editor
+- [README](../../../README.md) — quick overview
+- [Policy Editor](https://codeberg.org/lahtis/shl_policy_editor) — visual config editor
+- Digital Guestbook — demo application
+- [Codeberg repository](https://codeberg.org/lahtis/Self_Healing_Localization)
 
-    Digital Guestbook — demo application
-
-    Codeberg repository
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+---
 
 ## Overview
 Self‑Healing Localization Library (SHL) is a dependency‑free Python library that automates application localization and independently repairs missing translations. The library creates, updates, and synchronizes translation files throughout the application’s lifecycle without manual maintenance.

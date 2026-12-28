@@ -8,10 +8,10 @@
 
 ## Table of Contents
 
-1. [Core Public API](#1-core-public-api)
-2. [Logging Configuration](#2-logging-configuration)
-3. [Language Utilities](#3-language-utilities)
-4. [GLFM Database Loader](#4-glfm-database-loader)
+1. [Core Public API](#1-core-public-api-shl__init__py)
+2. [Logging Configuration](#2-logging-configuration-shllogging_configpy)
+3. [Language Utilities](#3-language-utilities-utilslang_utilspy)
+4. [GLFM Database Loader](#4-glfm-database-loader-utilsglfm_load_databasepy)
 5. [Language Validation and Fallback](#5-language-validation-and-fallback)
 6. [Translation Subsystem Overview](#6-translation-subsystem-overview)
 7. [Provider Architecture](#7-provider-architecture)
@@ -279,6 +279,7 @@ chain = validator.get_fallback_chain(
 The nearest-language records are read from:
 ```python
 info["nearest_languages"]
+```
 
 Each item contains a language code and a precomputed distance:
 ```python
@@ -1379,7 +1380,6 @@ best = validator.get_best_available_fallback(
     base_language="en"
 )
 # Returns "est" (nearest available)
-```
 
 ## 13. Self-Healing Features
 ## What Makes SHL Self-Healing?

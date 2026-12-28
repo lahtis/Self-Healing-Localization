@@ -179,7 +179,7 @@ arrange localization files in a location your application can write to.
 - Canonical Repository (Codeberg): https://codeberg.org/lahtis/Self_Healing_Localization
 - GitHub Mirror: https://github.com/lahtis/Self-Healing-Localization
 - Documentation: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs
-- Full guide: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/guide.md
+- Full guide: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md
 - Demo video: https://www.youtube.com/watch?v=t5veRZtt3dU
 - SHL Policy Editor: https://codeberg.org/lahtis/shl_policy_editor
 

@@ -12,12 +12,12 @@ Tervetuloa itsekorjautuvan lokalisointikirjaston dokumentaatioon. SHL on älykä
 
 ## Pikalinkit
 
-- [Aloittaminen](oppaat/v0_2_0/getting_started.md)
-- [Määritysopas](oppaat/v0_2_0/configuration.md)
-- [Käyttöopas](oppaat/v0_2_0/usage.md)
-- [API-viite](api/v0_2_0/engine.md)
-- [Täydellinen opas](api/v0_2_3/SHL_Complete_API_Reference_v023.md)
-- [Kehitys](kehitys/readme.md)
+- [Aloittaminen (englanniksi)](../en/guides/getting_started.md)
+- [Määritysopas (englanniksi)](../en/guides/configuration.md)
+- [Käyttöopas (englanniksi)](../en/guides/usage.md)
+- [API-viite (englanniksi)](../en/api/v0_2_0/engine.md)
+- [Täydellinen opas (englanniksi)](../en/api/v0_2_3/SHL_Complete_API_Reference_v023.md)
+- [Kehitys (englanniksi)](../en/development/readme.md)
 
 ---
 

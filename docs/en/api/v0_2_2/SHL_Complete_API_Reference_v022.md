@@ -26,9 +26,9 @@
 ## Table of Contents
 
 1. [Core Public API (`shl/__init__.py`)](#1-core-public-api-shl__init__py)
-2. [Logging Configuration (`logging_config.py`)](#2-logging-configuration-logging_configpy)
+2. [Logging Configuration (`logging_config.py`)](#2-logging-configuration-shllogging_configpy)
 3. [Language Utilities (`utils/lang_utils.py`)](#3-language-utilities-utilslang_utilspy)
-4. [GLFM Database Loader (`glfm_load_database.py`)](#4-glfm-database-loader-glfm_load_databasepy)
+4. [GLFM Database Loader (`glfm_load_database.py`)](#4-glfm-database-loader-utilsglfm_load_databasepy)
 5. [Language Validation and Fallback](#5-language-validation-and-fallback)
 6. [Translation Subsystem Overview](#6-translation-subsystem-overview)
 7. [Provider Architecture](#7-provider-architecture)

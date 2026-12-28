@@ -55,6 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The broken links of the documentation, and the headings, code blocks and tables of
+  `docs/en/guides/guide.md`.
 - HTML with punctuation or a number between tags is translated, such as
   `<p>Save <b>all</b>.</p>`. The Local provider refused the whole text.
 - A label such as `Saved: {}` that a service returns unchanged is translated

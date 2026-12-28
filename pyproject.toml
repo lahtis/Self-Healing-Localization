@@ -55,7 +55,7 @@ doc = [
 Homepage = "https://codeberg.org/lahtis/Self_Healing_Localization"
 Repository = "https://codeberg.org/lahtis/Self_Healing_Localization"
 Issues = "https://codeberg.org/lahtis/Self_Healing_Localization/issues"
-Documentation = "https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/doc"
+Documentation = "https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs"
 
 [project.scripts]
 shl = "shl.cli:main"
