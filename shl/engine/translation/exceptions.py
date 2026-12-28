@@ -12,6 +12,10 @@ class TranslationError(Exception):
     """Base exception for all translation lifecycle errors within the SHL ecosystem."""
 
 
+class UnchangedTranslationError(TranslationError):
+    """Raised when a provider returns the original text."""
+
+
 class ServiceUnavailableError(TranslationError):
     """Raised when an external translation microservice or mirror is down, timed out, or unreachable."""
 

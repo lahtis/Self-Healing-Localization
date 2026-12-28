@@ -29,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from re import Pattern
 
+from .exceptions import TranslationError, UnchangedTranslationError
 from .html import (
     HTMLDetector,
     HTMLTextProcessor,
@@ -84,8 +85,9 @@ class TranslationProcessor:
     # placeholders so translation providers cannot mangle them.
     _DEFAULT_PLACEHOLDER_PATTERN = r"\{[^{}]*\}"
 
-    _PROTECTED_TOKEN_RE = re.compile(
-        rf"^\s*(?:{TOKEN_PATTERN}\s*)+$"
+    # A label before a colon, such as "Saved: {}", with a protected token.
+    _LABEL_RE = re.compile(
+        rf"(\s*)(.*\w)(\s*[:：]\s*(?:{TOKEN_PATTERN}\W*)*)"
     )
 
     def __init__(
@@ -296,13 +298,7 @@ class TranslationProcessor:
                 protector,
             )
 
-            if (
-                protector is not None
-                and protector.protected_count() > 0
-                and self._contains_only_protected_tokens(
-                    prepared_request.text
-                )
-            ):
+            if not self._has_words(prepared_request.text):
                 translated = prepared_request.text
             else:
                 translated = self._translate(
@@ -387,23 +383,17 @@ class TranslationProcessor:
             self._find_placeholders(translated)
         )
 
-    @classmethod
-    def _contains_only_protected_tokens(
-        cls,
-        text: str,
-    ) -> bool:
+    @staticmethod
+    def _has_words(text: str) -> bool:
         """
-        Return True when text contains only SHL-generated protected tokens.
+        Return True when text has letters outside the protected tokens.
 
-        Protected tokens are technical placeholders created by
-        PlaceholderProtector. They must never be sent to a translation
-        provider as standalone text.
+        Punctuation, numbers and placeholders are not sent to a service on
+        their own, because it can only return them unchanged.
         """
-        if not isinstance(text, str) or not text:
-            return False
-
-        return bool(
-            cls._PROTECTED_TOKEN_RE.fullmatch(text)
+        return any(
+            character.isalpha()
+            for character in re.sub(TOKEN_PATTERN, "", text)
         )
 
     def _prepare_request(
@@ -433,14 +423,58 @@ class TranslationProcessor:
         """
         Execute the externally supplied translation callable.
         """
-        translated = self._translator(request)
+        try:
+            translated = self._translator(request)
+        except UnchangedTranslationError:
+            label = self._translate_label(request)
+
+            if label is None:
+                raise
+
+            return label
 
         if not isinstance(translated, str):
             raise TypeError(
                 "translator must return a string."
             )
 
+        if translated.strip() == request.text.strip():
+            return self._translate_label(request) or translated
+
         return translated
+
+    def _translate_label(
+        self,
+        request: TranslationRequest,
+    ) -> str | None:
+        """
+        Translate the label of a text such as "Saved: {}" on its own.
+
+        A service may return such a text unchanged, although it knows the
+        word. Return None when there is no label or it does not change
+        either, as with a name.
+        """
+        match = self._LABEL_RE.fullmatch(request.text)
+
+        if match is None:
+            return None
+
+        start, label, end = match.groups()
+
+        try:
+            translated = self._translator(
+                self._copy_request_with_text(request, label)
+            )
+        except TranslationError:
+            return None
+
+        # A service may add a full stop to a single word.
+        translated = translated.strip().rstrip(".:：")
+
+        if not translated or translated == label:
+            return None
+
+        return f"{start}{translated}{end}"
 
     @staticmethod
     def _copy_request_with_text(

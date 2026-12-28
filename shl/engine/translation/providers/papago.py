@@ -36,6 +36,7 @@ from ..exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
+    UnchangedTranslationError,
 )
 from ..metadata import TranslationRequest
 from .base import TranslationProvider
@@ -248,7 +249,7 @@ class PapagoAdapter(TranslationProvider):
                 )
 
             if translated.strip() == payload["text"].strip():
-                raise TranslationError(
+                raise UnchangedTranslationError(
                     "Papago returned unchanged text."
                 )
 

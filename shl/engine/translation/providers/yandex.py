@@ -36,6 +36,7 @@ from ..exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
+    UnchangedTranslationError,
 )
 from ..metadata import TranslationRequest
 from .base import TranslationProvider
@@ -217,7 +218,7 @@ class YandexAdapter(TranslationProvider):
                 translated.strip()
                 == payload["texts"][0].strip()
             ):
-                raise TranslationError(
+                raise UnchangedTranslationError(
                     "Yandex returned unchanged text."
                 )
 

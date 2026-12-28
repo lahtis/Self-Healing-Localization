@@ -36,6 +36,7 @@ from ..exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
+    UnchangedTranslationError,
 )
 from ..metadata import TranslationRequest
 from .base import TranslationProvider
@@ -290,7 +291,7 @@ class MyMemoryAdapter(TranslationProvider):
                 )
 
             if translated.strip() == payload["q"].strip():
-                raise TranslationError(
+                raise UnchangedTranslationError(
                     "MyMemory returned unchanged text."
                 )
 

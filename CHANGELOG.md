@@ -55,6 +55,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- HTML with punctuation or a number between tags is translated, such as
+  `<p>Save <b>all</b>.</p>`. The Local provider refused the whole text.
+- A label such as `Saved: {}` that a service returns unchanged is translated
+  without the placeholder.
 - LibreTranslate loses placeholders less often. A protected placeholder is sent as
   `X768415` instead of `{768415}`.
 - LibreTranslate and LibreTranslate Community get HTML as HTML. They got it as

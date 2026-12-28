@@ -53,6 +53,7 @@ from ..exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
+    UnchangedTranslationError,
 )
 from ..local_languages_cache import get_local_supported_languages
 from ..metadata import TranslationRequest
@@ -308,7 +309,7 @@ class LocalTranslatorAdapter(TranslationProvider):
                     translated = protector.restore(translated)
 
                 if translated.strip() == request.text.strip():
-                    raise TranslationError(
+                    raise UnchangedTranslationError(
                         "Local returned unchanged text."
                     )
 

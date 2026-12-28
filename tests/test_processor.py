@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from shl.engine.translation.exceptions import UnchangedTranslationError
 from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation.processor import (
     TranslationProcessor,
@@ -187,7 +188,6 @@ def test_html_text_is_processed_when_enabled() -> None:
     assert received == [
         "Hello ",
         "world",
-        "!",
     ]
 
 
@@ -409,6 +409,53 @@ def test_duplicated_placeholder_is_detected() -> None:
     )
 
     assert processor.process(request).text == "Hello {name}"
+
+
+@pytest.mark.parametrize("raises", [True, False])
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Saved: {}", "Sparad: {}"),
+        ("Saved:", "Sparad:"),
+        ("GitHub: {}", None),
+        ("GitHub", None),
+    ],
+)
+def test_label_that_comes_back_unchanged_is_translated_alone(
+    raises, text, expected
+) -> None:
+    """Some services translate "Saved" but return "Saved: {}" as it is."""
+
+    def translator(request: TranslationRequest) -> str:
+        if request.text == "Saved":
+            return "Sparad."
+        if raises:
+            raise UnchangedTranslationError("unchanged")
+        return request.text
+
+    processor = TranslationProcessor(translator)
+
+    if expected is None and raises:
+        with pytest.raises(UnchangedTranslationError):
+            processor.process(make_request(text))
+    else:
+        assert processor.process(make_request(text)).text == (expected or text)
+
+
+def test_html_text_without_words_is_not_sent() -> None:
+    """A service can only return punctuation unchanged."""
+    sent = []
+
+    def translator(request: TranslationRequest) -> str:
+        sent.append(request.text)
+        return request.text.upper()
+
+    result = TranslationProcessor(translator).process(
+        make_request("<p>Save <b>all</b>. <i>{count}</i> / <i>5 %</i></p>")
+    )
+
+    assert sent == ["Save ", "all"]
+    assert result.text == "<p>SAVE <b>ALL</b>. <i>{count}</i> / <i>5 %</i></p>"
 
 
 def test_missing_custom_placeholder_is_detected() -> None:

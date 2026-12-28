@@ -36,6 +36,7 @@ from ..exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
+    UnchangedTranslationError,
 )
 from ..metadata import TranslationRequest
 from .base import TranslationProvider
@@ -258,7 +259,7 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                 )
 
             if translated.strip() == request.text.strip():
-                raise TranslationError(
+                raise UnchangedTranslationError(
                     "Microsoft Translator returned unchanged text."
                 )
 
