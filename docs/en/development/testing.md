@@ -181,6 +181,33 @@ ones of the audit test: 26 in Finnish, Swedish and German, and 19 in Spanish, to
   often busy, and then a program was left partly translated. The next start continued from there.
 - ChatGPT and Claude have not been measured as translators.
 
+### Do related languages help with a small language
+
+On 2026-12-29 `gemini-flash-lite-latest` translated texts of KDE and MediaWiki from English into
+Northern Sami. It got the same text also in other languages, translated by people. The answers
+were compared with the Northern Sami of the human translators. The score is chrF, from 0 to 100,
+and the range is a 95 % confidence interval of the change.
+
+| Help | Texts | Alone | With help | Change |
+| --- | --- | --- | --- | --- |
+| Norwegian and Swedish | 700, KDE | 48.2 | 50.3 | +2.2 (0.7 to 3.7) |
+| Finnish and Estonian | 700, KDE | 48.2 | 47.9 | -0.3 (-1.9 to 1.2) |
+| Inari and Skolt Sami | 200, MediaWiki | 59.6 | 62.1 | +2.5 (-0.6 to 5.5) |
+| Southern Sami | 70, MediaWiki | 66.7 | 69.6 | +2.8 (-1.1 to 7.6) |
+
+- **Norwegian and Swedish** helped a little, although they are not related to Northern Sami. In
+  texts of three words or more the change was +2.9, and in shorter ones it was not certain. In
+  the first 200 texts the change was +4.4, and in the next 500 only +1.3.
+- **Finnish and Estonian** did not help. They are the nearest ones in GLFM that KDE has.
+- **The other Sami languages** may help, but there were too few texts to be sure. There was no
+  human Lule Sami to test.
+- **It does not help that the model writes the related language itself first.** This was tried
+  with 200 texts in Finnish and Estonian, in Lule and Southern Sami, and in Inari Sami. The change was
+  from -0.8 to +0.5.
+- `muse-glimmer:30b-q4_K_M` in Ollama got 26 with and without Finnish and Estonian, in 100 texts.
+- No help was enough. At most 16 % of the KDE texts were the same as those of the human
+  translators, so somebody who knows the language must still read them.
+
 ## Before a service is called verified
 
 Do this by hand, with a test account or a staging server:

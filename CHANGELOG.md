@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The testing guide tells whether related languages help a language model to translate into
+  Northern Sami.
 - Translation with a language model: Ollama, ChatGPT, Gemini or Claude. Each one is turned on
   separately in the new `language_models` section of `shl-policy-config.json`. By default a
   model gets the texts that the translation services could not translate. Preloading sends

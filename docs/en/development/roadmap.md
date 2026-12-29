@@ -102,6 +102,9 @@ Nothing here has been started or scheduled.
 
 **Translation quality**
 
+- Giving a language model the finished translations of the program in other languages. In a
+  [measurement](testing.md#do-related-languages-help-with-a-small-language) it helped Northern
+  Sami only a little. Southern, Inari and Skolt Sami have to be measured with more texts first
 - One way to address the user, formal or informal, in all the texts of a language model
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value
