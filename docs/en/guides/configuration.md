@@ -50,6 +50,19 @@ Each setting is taken from the first place that has it:
 A saved language always comes before the language of the system. The settings are read
 when `LocalizationEngine` is created.
 
+### Why there is no config.toml
+
+SHL does not read `config.toml`. This is a deliberate choice:
+
+- **Two files are enough.** `config.conf` has the settings of a project and
+  `shl-config.json` those of the user. A third place for the same settings would make
+  it harder to see where a value comes from.
+- **Python 3.10 would no longer be supported.** Python can read TOML without other
+  packages only from version 3.11 on (`tomllib`), and SHL has no dependencies. Support
+  for `config.toml` would raise the oldest supported version from 3.10 to 3.11.
+- **The name is common.** Many applications have a `config.toml` of their own for other
+  settings.
+
 ---
 
 ## Environment Variables (.env)

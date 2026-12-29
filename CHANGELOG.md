@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The configuration guide tells why SHL does not read `config.toml`: two files are
+  enough, and support for it would drop Python 3.10.
 - The README starts with the installation and the basic use, and then leads to the
   guides in `docs/en`. It also tells how to install and use the SHL Policy Editor,
   which has a guide of its own, `docs/en/guides/policy_editor.md`, and a new
