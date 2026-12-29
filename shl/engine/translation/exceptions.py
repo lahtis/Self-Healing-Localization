@@ -24,6 +24,10 @@ class ServiceUnavailableError(TranslationError):
     """The services did not answer or did not translate the text."""
 
 
+class NoServiceAnsweredError(ServiceUnavailableError):
+    """No service can be used now, so other texts would fail as well."""
+
+
 class RateLimitExceededError(TranslationError):
     """The quota of a service, or its limit in SHL, is used up."""
 
@@ -38,3 +42,7 @@ class ProviderAccessError(TranslationError):
 
 class InvalidRequestError(TranslationError):
     """The request is not valid."""
+
+
+class TextTooLongError(RateLimitExceededError, InvalidRequestError):
+    """The text is longer than a service takes at once."""

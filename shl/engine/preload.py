@@ -26,7 +26,11 @@ Description:
     to display.
 """
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
+
+from shl.engine.translation.exceptions import NoServiceAnsweredError
 
 # Event kinds. These are stable strings; callers may compare against
 # them directly.
@@ -35,6 +39,42 @@ KIND_SCAN = "scan"
 KIND_LANGUAGE = "language"
 KIND_TRANSLATE = "translate"
 KIND_READY = "ready"
+
+# The translating stops after this many texts in a row without an answer, or
+# when they have taken this many seconds.
+MAX_TEXTS_WITHOUT_ANSWER = 2
+MAX_SECONDS_WITHOUT_ANSWER = 10.0
+
+
+class ServiceWatch:
+    """Notices that no service answers, so that the user need not wait."""
+
+    def __init__(self) -> None:
+        self._texts = 0
+        self._seconds = 0.0
+
+    @property
+    def stopped(self) -> bool:
+        """True when it is useless to try more texts."""
+        return (
+            self._texts >= MAX_TEXTS_WITHOUT_ANSWER
+            or self._seconds >= MAX_SECONDS_WITHOUT_ANSWER
+        )
+
+    def translate(self, translate: Callable[[], str | None]) -> str | None:
+        """Call the function, and return None if no service answers."""
+        start = time.monotonic()
+
+        try:
+            translated = translate()
+        except NoServiceAnsweredError:
+            self._texts += 1
+            self._seconds += time.monotonic() - start
+            return None
+
+        self._texts = 0
+        self._seconds = 0.0
+        return translated
 
 
 @dataclass(frozen=True)

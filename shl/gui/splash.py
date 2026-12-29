@@ -8,7 +8,7 @@ from gi.repository import Gtk
 class SplashWindow(Gtk.Window):
     """Borderless splash with progress bar and status text."""
 
-    def __init__(self, application):
+    def __init__(self, application, title="SHL"):
         super().__init__(application=application)
         self.set_decorated(False)
         self.set_resizable(False)
@@ -21,19 +21,17 @@ class SplashWindow(Gtk.Window):
         box.set_margin_end(32)
         self.set_child(box)
 
-        title = Gtk.Label(label="SHL")
-        title.add_css_class("title-1")
-        box.append(title)
-
-        subtitle = Gtk.Label(label="Translating UI...")
-        box.append(subtitle)
+        self.set_title(title)
+        heading = Gtk.Label(label=title)
+        heading.add_css_class("title-1")
+        box.append(heading)
 
         self.progress = Gtk.ProgressBar()
         self.progress.set_show_text(True)
         self.progress.set_fraction(0.0)
         box.append(self.progress)
 
-        self.status = Gtk.Label(label="Starting up...")
+        self.status = Gtk.Label(label="")
         self.status.set_wrap(True)
         box.append(self.status)
 

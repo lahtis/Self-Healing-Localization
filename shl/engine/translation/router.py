@@ -18,11 +18,13 @@ from shl.engine.language_detection.detection_router import detect_language
 from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value
+from shl.utils.safe_http import SafeHTTPError
 
 from .cache import TranslationCache
 from .exceptions import (
     InvalidRequestError,
     LanguageNotSupportedError,
+    NoServiceAnsweredError,
     NoTranslationError,
     ProviderAccessError,
     RateLimitExceededError,
@@ -920,6 +922,38 @@ def _has_only_kept_words(request: TranslationRequest) -> bool:
 # TRANSLATION EXECUTION
 # ---------------------------------------------------------------------------
 
+def _is_answer(error: BaseException) -> bool:
+    """Return True if a service answered, so another text may succeed.
+
+    Without a network the services raise different errors, so the original
+    reason decides.
+    """
+    if isinstance(error, InvalidRequestError | NoTranslationError):
+        return True
+
+    if not isinstance(error, TranslationError) or isinstance(
+        error,
+        LanguageNotSupportedError
+        | ProviderAccessError
+        | RateLimitExceededError
+        | ServiceUnavailableError,
+    ):
+        return False
+
+    reason: BaseException | None = error
+
+    while reason is not None:
+        if isinstance(reason, SafeHTTPError):
+            return reason.status_code is not None
+
+        if isinstance(reason, OSError):
+            return False
+
+        reason = reason.__cause__ or reason.__context__
+
+    return True
+
+
 def translate_text_with_metadata(
     text: str,
     target_lang: str,
@@ -963,6 +997,8 @@ def translate_text_with_metadata(
         LanguageNotSupportedError: No enabled service supports the language
             pair.
         ServiceUnavailableError: No service translated the text.
+        NoServiceAnsweredError: The same, but because no service can be used
+            now.
     """
     if not text:
         return TranslationResult(
@@ -1057,6 +1093,7 @@ def translate_text_with_metadata(
     logger.debug("Router provider order: %s", order)
 
     unsupported_services = set()
+    answered = False
 
     ms_key = (
         microsoft_api_key
@@ -1356,6 +1393,8 @@ def translate_text_with_metadata(
                     )
 
                 if translated is not None:
+                    answered = True
+
                     if not _accept_unchanged_translation(
                         text,
                         translated,
@@ -1454,20 +1493,25 @@ def translate_text_with_metadata(
 
                 break
 
-            except RateLimitExceededError:
+            except RateLimitExceededError as error:
+                answered = answered or _is_answer(error)
                 break
 
             except (InvalidRequestError, ProviderAccessError) as error:
+                answered = answered or _is_answer(error)
+
                 # The answer would be the same again: the text is too long
                 # for the service, or the key is wrong.
                 logger.warning("Provider '%s' refused: %s", service, error)
                 break
 
             except NoTranslationError as error:
+                answered = True
                 logger.debug("Provider '%s' was skipped: %s", service, error)
                 break
 
             except TranslationError as error:
+                answered = answered or _is_answer(error)
                 logger.debug(
                     "Provider '%s' failed for '%s' -> '%s' "
                     "(attempt %d/%d): %s: %s",
@@ -1516,7 +1560,8 @@ def translate_text_with_metadata(
             f"'{source_lang}' -> '{target_lang}'."
         )
 
-    raise ServiceUnavailableError(
+    failure = ServiceUnavailableError if answered else NoServiceAnsweredError
+    raise failure(
         f"All translation services failed or timed out "
         f"within {total_timeout}s."
     )
@@ -1625,12 +1670,14 @@ def translate_text(
     placeholder_pattern: str | None = None,
     request: TranslationRequest | None = None,
     raise_on_language_not_supported: bool = False,
+    raise_on_no_answer: bool = False,
 ) -> str | None:
     """Translate a text, or return None when it cannot be translated.
 
     The parameters are the same as in translate_text_with_metadata(), and
     raise_on_language_not_supported raises LanguageNotSupportedError instead
-    of returning None.
+    of returning None. raise_on_no_answer raises NoServiceAnsweredError when
+    no service can be used now.
     """
 
     try:
@@ -1670,6 +1717,9 @@ def translate_text(
         return None
 
     except ServiceUnavailableError as error:
+        if raise_on_no_answer and isinstance(error, NoServiceAnsweredError):
+            raise
+
         logger.debug(
             "Translation failed for '%s...' (%s -> %s): %s",
             text[:50],

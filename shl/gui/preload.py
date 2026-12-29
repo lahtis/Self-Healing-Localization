@@ -10,6 +10,7 @@ other GUI toolkit.
 import json
 import logging
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 
 from shl.engine.localizer import Localizer
@@ -19,6 +20,7 @@ from shl.engine.preload import (
     KIND_SCAN,
     KIND_TRANSLATE,
     PreloadEvent,
+    ServiceWatch,
 )
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
@@ -133,6 +135,7 @@ def preload(
     failed_count = 0
     unsaved = False
     unsupported = False
+    services = ServiceWatch()
     parser = LanguageParser()
     is_base_lang = parser.get_text_id(lang_code) == parser.get_text_id(base_lang)
 
@@ -144,13 +147,23 @@ def preload(
             # The glossary works also for a language that no service has.
             value = get_own_translation(source_text, lang_code, base_lang)
 
-        if use_translation and not is_base_lang and not value and not unsupported:
+        if (
+            use_translation
+            and not is_base_lang
+            and not value
+            and not unsupported
+            and not services.stopped
+        ):
             try:
-                value = translate_text(
-                    text=source_text,
-                    target_lang=lang_code,
-                    source_lang=base_lang,
-                    raise_on_language_not_supported=True,
+                value = services.translate(
+                    partial(
+                        translate_text,
+                        text=source_text,
+                        target_lang=lang_code,
+                        source_lang=base_lang,
+                        raise_on_language_not_supported=True,
+                        raise_on_no_answer=True,
+                    )
                 )
             except LanguageNotSupportedError as exc:
                 # Every remaining key would fail the same way.
@@ -195,7 +208,9 @@ def preload(
     else:
         message = f"Failed to save {lang_file.name}"
 
-    if failed_count:
+    if services.stopped:
+        message += " (the translation services do not answer)"
+    elif failed_count:
         message += f" ({failed_count} translations failed)"
 
     yield PreloadEvent(

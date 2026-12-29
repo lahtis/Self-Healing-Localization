@@ -40,6 +40,54 @@ not be translated, so the interface does not wait even if no service answers. Th
 text is shown, and the next start of the program tries again. Only a text that `preload()`
 does not find, such as one with a key made in the code, is translated when it is needed.
 
+If two texts in a row get no answer from any service, the rest are not tried, so the start
+does not take long without a network.
+
+### In a GTK program
+
+`open_after_preload()` shows a small window with the progress, translates the missing texts
+in the background, and then opens the window of your program:
+
+```python
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
+
+from shl.engine import LocalizationEngine
+from shl.gui.startup import open_after_preload
+
+
+class Program(Gtk.Application):
+    def do_activate(self):
+        open_after_preload(
+            self,
+            create_engine=self.create_engine,
+            open_window=self.open_window,
+            source_path=Path(__file__).parent,
+            title="My program",
+        )
+
+    def create_engine(self):
+        return LocalizationEngine(config={"m_translation_enabled": True})
+
+    def open_window(self, engine):
+        window = Gtk.ApplicationWindow(application=self, title="My program")
+        window.set_child(Gtk.Label(label=engine.ui_text("hello", "Hello")))
+        window.present()
+
+
+Program(application_id="org.example.program").run()
+```
+
+- `create_engine` is called in a worker thread, so do not touch the widgets in it.
+- `open_window` must open the window before it returns. A GTK program without windows ends.
+- The progress is shown in English. To show it in another way, give `get_status`, a function
+  that gets a [PreloadEvent](../reference/api.md#preloadevent) and returns a text.
+- If the user closes the progress window, the program ends. The finished translations stay.
+
 ## Synchronizing a language
 
 `sync()` adds the texts of the base language that the active language does not have.

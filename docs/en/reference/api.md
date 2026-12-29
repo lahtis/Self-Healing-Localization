@@ -57,7 +57,7 @@ A missing text is translated and saved, when machine translation is on.
 | `ensure_template_key(key, default='')` | Return a prompt template, and create it if it is missing. |
 | `template(key, default='', **kwargs)` | Return a prompt template with the values filled in. |
 | `sync()` | Synchronize missing keys from the base language. Texts of the GLFM fallback languages are only shown, never copied: a saved copy would pass for a real translation. With machine translation enabled this calls the providers once for every missing UI key, including keys that failed earlier. |
-| `preload(include_translation=True, source_path=None)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. ui_text() does not try it again, so that the interface does not wait. The next start of the program does. |
+| `preload(include_translation=True, source_path=None)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. ui_text() does not try it again, so that the interface does not wait. The next start of the program does. If no service answers, the rest of the texts are not tried. |
 | `reload_glfm()` | Read the GLFM file again and rebuild the fallback chain. If the file cannot be read, the data in use is kept. |
 | `get_stats()` | Return the languages, the number of texts and the settings in use. |
 
@@ -163,11 +163,11 @@ They return a [TranslationResult](#translationresult) or its text, and raise the
 
 ### translate_text
 
-`translate_text(text, target_lang, source_lang='en', use_cache=True, mymemory_email=None, deepl_key=None, google_api_key=None, google_backup_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, yandex_api_key=None, local_api_key=None, max_retries=None, retry_delay=None, total_timeout=30.0, placeholder_pattern=None, request=None, raise_on_language_not_supported=False)`
+`translate_text(text, target_lang, source_lang='en', use_cache=True, mymemory_email=None, deepl_key=None, google_api_key=None, google_backup_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, yandex_api_key=None, local_api_key=None, max_retries=None, retry_delay=None, total_timeout=30.0, placeholder_pattern=None, request=None, raise_on_language_not_supported=False, raise_on_no_answer=False)`
 
 Translate a text, or return None when it cannot be translated.
 
-The parameters are the same as in translate_text_with_metadata(), and raise_on_language_not_supported raises LanguageNotSupportedError instead of returning None.
+The parameters are the same as in translate_text_with_metadata(), and raise_on_language_not_supported raises LanguageNotSupportedError instead of returning None. raise_on_no_answer raises NoServiceAnsweredError when no service can be used now.
 
 ### translate_text_with_metadata
 
@@ -194,6 +194,7 @@ Translate a text with the first service that succeeds.
 | --- | --- |
 | `LanguageNotSupportedError` | No enabled service supports the language pair. |
 | `ServiceUnavailableError` | No service translated the text. |
+| `NoServiceAnsweredError` | The same, but because no service can be used now. |
 
 ### get_provider_priority
 
@@ -409,6 +410,7 @@ from shl.engine.translation import (
     TranslationError,
     LanguageNotSupportedError,
     ServiceUnavailableError,
+    NoServiceAnsweredError,
     RateLimitExceededError,
     ProviderAccessError,
     InvalidRequestError,
@@ -420,6 +422,7 @@ from shl.engine.translation import (
 | `TranslationError` | The translation failed. All the other exceptions are its subclasses. |
 | `LanguageNotSupportedError` | No enabled service supports the language pair. |
 | `ServiceUnavailableError` | The services did not answer or did not translate the text. |
+| `NoServiceAnsweredError` | No service can be used now, so other texts would fail as well. |
 | `RateLimitExceededError` | The quota of a service, or its limit in SHL, is used up. |
 | `ProviderAccessError` | The key is missing or wrong. |
 | `InvalidRequestError` | The request is not valid. |

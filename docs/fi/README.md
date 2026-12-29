@@ -51,6 +51,13 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän
 kielen.
 
+## Kielitiedostot ennen ohjelman avautumista
+
+GTK-ohjelma voi päivittää kielitiedostot käynnistyessään, jotta käyttöliittymä ei jumita.
+`open_after_preload()` näyttää latausikkunan, kääntää puuttuvat tekstit taustalla ja avaa
+sitten ohjelman oman ikkunan. Jos käännöspalvelu ei vastaa, ohjelma avautuu ilman uusia
+käännöksiä. Esimerkki on [oppaassa](../en/guides/usage.md#in-a-gtk-program).
+
 ## Oma sanasto
 
 Sana, jota ei käännetä, ja oma käännös koko tekstille:

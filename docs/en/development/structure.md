@@ -28,6 +28,7 @@ shl/
 │   └── provider_capabilities.py What each service can do
 ├── extract/                     shl-extract: finds the texts in the source code
 ├── gui/                         shl-gui: GTK 4 window
+│   └── startup.py               Loads the texts before a GTK program opens its window
 ├── utils/                       Language codes, .env, safe HTTP connections
 │   ├── language_lists.py        When the language lists of the services are fetched
 │   ├── safe_http.py             Connections to public servers

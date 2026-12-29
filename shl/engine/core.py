@@ -23,6 +23,7 @@ Description:
 
 import logging
 import threading
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -35,6 +36,7 @@ from shl.engine.preload import (
     KIND_SCAN,
     KIND_TRANSLATE,
     PreloadEvent,
+    ServiceWatch,
 )
 from shl.engine.template_localizer import TemplateLocalizer
 from shl.engine.translation import get_own_translation, translate_text
@@ -793,6 +795,7 @@ class LocalizationEngine:
         A text that cannot be translated does not stop it. The text is written
         to the log and counted as missing. ui_text() does not try it again, so
         that the interface does not wait. The next start of the program does.
+        If no service answers, the rest of the texts are not tried.
         """
 
         # ------------------------------------------------------------------
@@ -903,6 +906,7 @@ class LocalizationEngine:
             total = len(missing)
             translated_count = 0
             unsupported = False
+            services = ServiceWatch()
 
             for index, key in enumerate(missing, 1):
                 yield PreloadEvent(
@@ -931,12 +935,17 @@ class LocalizationEngine:
                     continue
 
                 try:
-                    translated = translated or translate_text(
-                        text=default,
-                        target_lang=language,
-                        source_lang=self.base_lang,
-                        raise_on_language_not_supported=True,
-                    )
+                    if translated is None and not services.stopped:
+                        translated = services.translate(
+                            partial(
+                                translate_text,
+                                text=default,
+                                target_lang=language,
+                                source_lang=self.base_lang,
+                                raise_on_language_not_supported=True,
+                                raise_on_no_answer=True,
+                            )
+                        )
                 except LanguageNotSupportedError as error:
                     logger.warning(
                         "Language pair not supported (%s -> %s): %s",
@@ -975,6 +984,8 @@ class LocalizationEngine:
                     f"Language pair {self.base_lang} -> "
                     f"{language} is not supported"
                     if unsupported
+                    else "The translation services do not answer"
+                    if services.stopped
                     else f"Translated {translated_count} keys"
                 ),
                 translated=translated_count,

@@ -17,6 +17,7 @@ from .cache import TranslationCache
 from .exceptions import (
     InvalidRequestError,
     LanguageNotSupportedError,
+    NoServiceAnsweredError,
     ProviderAccessError,
     RateLimitExceededError,
     ServiceUnavailableError,
@@ -99,6 +100,7 @@ __all__ = [
     # Exception Taxonomy
     "TranslationError",
     "ServiceUnavailableError",
+    "NoServiceAnsweredError",
     "RateLimitExceededError",
     "LanguageNotSupportedError",
     "ProviderAccessError",

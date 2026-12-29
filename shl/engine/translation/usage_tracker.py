@@ -24,7 +24,11 @@ from typing import Any
 
 from shl.utils.env_loader import get_env_value
 
-from .exceptions import RateLimitExceededError, UnchangedTranslationError
+from .exceptions import (
+    RateLimitExceededError,
+    TextTooLongError,
+    UnchangedTranslationError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -222,6 +226,7 @@ class UsageTracker:
 
         Raises:
             RateLimitExceededError: The text does not fit in a limit.
+            TextTooLongError: The text alone is too long.
         """
         day = _today()
 
@@ -253,7 +258,7 @@ class UsageTracker:
             limits = self._limits(connection, service, given)
 
             if characters > limits.get("text", characters):
-                raise RateLimitExceededError(
+                raise TextTooLongError(
                     f"The text has {characters} characters, and '{service}' "
                     f"takes at most {limits['text']}."
                 )

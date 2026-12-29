@@ -111,6 +111,9 @@ The window needs GTK 4 and PyGObject. On Debian and Ubuntu:
 sudo apt install python3-gi gir1.2-gtk-4.0
 ```
 
+To load the texts in a program of your own, see
+[In a GTK program](usage.md#in-a-gtk-program).
+
 The window shows the progress, and then the texts in a list. The list is a test: the texts
 cannot be edited in it. They are in `~/.config/<app>/locales/`, in a file with the same name
 as in the library: `fi`, `fin` and `fi-FI` are all `fin.json`.

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `open_after_preload()` in `shl.gui.startup` for GTK programs: it shows the progress in a
+  small window, translates the missing texts in the background and then opens the window of
+  the program.
+- `preload()` stops translating when no service answers, so that the program starts soon
+  also without a network. `NoServiceAnsweredError` tells it apart from a text that could not
+  be translated.
 - Glossary: words that are not translated, such as the names of programs, and translations
   of your own that are used when the whole text is the same. The command is `shl glossary`.
   In Python there are `keep_word()`, `add_translation()`, `remove_from_glossary()`,
