@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap has a plan for the audit of translations with a language model.
 - The roadmap no longer lists the release on PyPI, because 0.6.0 is there.
 
 ### Fixed
