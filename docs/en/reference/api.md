@@ -41,7 +41,7 @@ from shl.engine import LocalizationEngine
 | `ensure_language(lang_code)` | Creates the files of a language |
 | `ensure_ui_key(key, default="")` | The same as `ui_text()` |
 | `ensure_template_key(key, default="")` | Creates a missing prompt template |
-| `reload_glfm()` | Reads the GLFM database again |
+| `reload_glfm()` | Reads the same GLFM file again. Keeps the data in use if the file cannot be read |
 | `get_stats()` | Returns the languages, the number of texts and the settings in use |
 
 The attributes `ui_localizer` and `template_localizer` are the objects that handle the

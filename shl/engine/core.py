@@ -920,13 +920,13 @@ class LocalizationEngine:
     # ------------------------------------------------------------------
 
     def reload_glfm(self) -> None:
-        """Reload GLFM data and rebuild the localization fallback chain."""
+        """Read the GLFM file again and rebuild the fallback chain.
 
-        self.validator = LanguageValidator(
-            self.validator.path
-            if hasattr(self.validator, "path")
-            else None
-        )
+        If the file cannot be read, the data in use is kept.
+        """
+
+        if not self.validator.reload():
+            return
 
         self._validate_language()
         self._build_fallback_chain()

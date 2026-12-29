@@ -84,6 +84,30 @@ class LanguageValidator:
             self.languages = {}
             self._loaded = False
 
+    def reload(self) -> bool:
+        """Read the same database file again.
+
+        Returns False and keeps the data in use if the file cannot be read.
+        """
+        from shl.utils.glfm_load_database import LITE_DB_PATH, clear_glfm_cache
+
+        path = self._glfm_path or str(LITE_DB_PATH)
+
+        # Without this the loader returns the data it read the last time.
+        clear_glfm_cache(Path(path))
+        new = LanguageValidator(self._glfm_path, self.base_language)
+
+        if not new._loaded:
+            logger.warning("GLFM was not reloaded, the old data is kept: %s", path)
+            return False
+
+        self.languages = new.languages
+        self._iso1_index = new._iso1_index
+        self._found = {}
+        self._found_in = None
+        self._loaded = True
+        return True
+
     def _build_iso1_index(self) -> None:
         """Build ISO 639-1 index for O(1) lookups.
 

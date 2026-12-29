@@ -86,6 +86,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `reload_glfm()` reads the same GLFM file again. Before, it replaced the file given in
+  `glfm_path` with the one that comes with SHL, and did not notice changes in the file.
+  `preload()` had the same fault, because it reloads GLFM. If the file cannot be read, the
+  data in use is kept.
 - `LocalizationEngine` reads `language`, `base_lang`, `m_translation_enabled` and
   `fallback_to_base` from `config.conf` of the project and from `general` in
   `~/.config/shl/shl-config.json`, as the guides say. The project comes first, and a
