@@ -84,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- `libretranslate_mirrors.py` and `local_translator_mirrors.py`, which nothing used.
 - `shl/utils/config.py`, which nothing used. It read `config.json` instead of
   `shl-config.json`.
 - The `glfm_lite` option of `LocalizationEngine`, which did nothing, and the choice between

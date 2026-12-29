@@ -13,6 +13,8 @@ These are settled. Do not plan against them.
 - **The desktop interface is GTK 4 on Linux.** There will be no web interface.
 - **One language at a time.** Languages are never mixed text by text in the interface.
 - **No dependencies.** The library uses only the standard library of Python.
+- **`googlev3.py` stays in reserve.** Nothing uses it, because Google Cloud Translation v3
+  needs the sign-in of a service account. SHL uses `googlev2.py`.
 - **No `config.toml`.** The reasons are in the
   [configuration guide](../guides/configuration.md#why-there-is-no-configtoml).
 
@@ -20,6 +22,7 @@ These are settled. Do not plan against them.
 
 | What | Why |
 | --- | --- |
+| Finish `usage_tracker.py` | It counts the characters that each service translates and stops at a limit, but the router does not use it yet, and it would save its file in the folder of the library |
 | Release a new version on PyPI | PyPI has 0.4.0. It saves untranslated texts when no service is enabled, and the example of the README does not work with it |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 | Read the languages of Papago and MyMemory from the services | Their list is a fixed file that comes with SHL |
@@ -30,7 +33,6 @@ These are settled. Do not plan against them.
 | --- | --- | --- |
 | Scanner | `shl-extract` does not understand plural forms or contexts | Read the plural of `ngettext` and add a way to give a context |
 | Migration | Old language files stay in the folder after they have been moved to the new names | An option that removes them |
-| Unused code | `googlev3.py`, `libretranslate_mirrors.py`, `local_translator_mirrors.py` and `usage_tracker.py` are not used by anything | Finish them or remove them |
 | Documentation | The API reference is written by hand | Generate it from the docstrings |
 
 ## MyMemory.dev
