@@ -35,6 +35,14 @@
         "cache.cache_persist",
         "cache.ttl",
         "cache.max_size",
-        "ttl.microsoft_translator"
+        "ttl.local",
+        "ttl.mymemory",
+        "ttl.libretranslate",
+        "ttl.libretranslate_community",
+        "ttl.deepl",
+        "ttl.google",
+        "ttl.microsoft_translator",
+        "ttl.papago",
+        "ttl.yandex"
     ]
 }

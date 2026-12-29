@@ -20,6 +20,7 @@ Description:
 """
 
 import json
+import re
 import socket
 import ssl
 import urllib.error
@@ -115,6 +116,8 @@ class ErrorParser:
         self.error_code_map = dict(
             self.config.get("error_codes", {})
         )
+
+        self.language_message: str | None = self.config.get("language_message")
 
     def parse(
         self,
@@ -213,6 +216,13 @@ class ErrorParser:
         details: Mapping[str, Any] | None,
     ) -> NormalizedError:
         """Build a normalized SHL error."""
+        if (
+            self.language_message
+            and isinstance(message, str)
+            and re.search(self.language_message, message.strip(), re.IGNORECASE)
+        ):
+            code = LANG_PAIR_UNSUPPORTED
+
         return NormalizedError(
             code=code,
             provider=self.provider,

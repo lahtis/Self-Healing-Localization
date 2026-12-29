@@ -391,6 +391,16 @@ class LocalTranslatorAdapter(TranslationProvider):
                     http_status=e.status_code,
                 )
 
+            if normalized is not None and normalized.code in {
+                "LANG_UNSUPPORTED",
+                "LANG_PAIR_UNSUPPORTED",
+            }:
+                self.registry.mark_failure(
+                    self.name,
+                    request.source_lang,
+                    request.target_lang,
+                )
+
             raise self._map_normalized_error(normalized) from e
 
         except HTTPError as e:

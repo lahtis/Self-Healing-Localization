@@ -3,6 +3,7 @@
         "local": 86400,
         "mymemory": 86400,
         "libretranslate": 86400,
+        "libretranslate_community": 86400,
         "deepl": 86400,
         "google": 86400,
         "microsoft_translator": 86400,

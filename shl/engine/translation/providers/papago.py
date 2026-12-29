@@ -18,7 +18,6 @@ from typing import Any
 from urllib.request import Request
 
 from shl._version import __version__ as SHL_VERSION
-from shl.config import get_config_value
 from shl.utils.env_loader import get_env_value, mask_api_key
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
@@ -65,6 +64,7 @@ class PapagoAdapter(TranslationProvider):
         self,
         client_id: str | None = None,
         client_secret: str | None = None,
+        registry: PapagoRegistry | None = None,
     ):
         # Use the supplied credentials or read from environment.
         client_id = client_id or get_env_value("NAVER_CLIENT_ID")
@@ -83,9 +83,8 @@ class PapagoAdapter(TranslationProvider):
         self.client_secret: str = client_secret.strip()
         self.base_url = PAPAGO_ENDPOINT
 
-        # TTL-based registry.
-        ttl_env = float(get_config_value("ttl.papago", "86400"))
-        self.registry = PapagoRegistry(cache_ttl=ttl_env)
+        # Runtime language pair registry.
+        self.registry = registry or PapagoRegistry()
 
         self.error_parser = ErrorParser(
             provider=self.name,
@@ -94,9 +93,8 @@ class PapagoAdapter(TranslationProvider):
 
         logger.debug(
             "PapagoAdapter initialized "
-            "(client_id=%s, ttl=%ss)",
+            "(client_id=%s)",
             mask_api_key(self.client_id),
-            ttl_env,
         )
 
     @property
@@ -118,12 +116,11 @@ class PapagoAdapter(TranslationProvider):
             and not self.registry.is_pair_supported(
                 request.source_lang,
                 request.target_lang,
-                static_supported=True,
             )
         ):
-            raise ServiceUnavailableError(
-                f"Papago pair {request.source_lang}->"
-                f"{request.target_lang} temporarily unavailable"
+            raise LanguageNotSupportedError(
+                f"Papago does not support language pair "
+                f"{request.source_lang}->{request.target_lang}"
             )
 
         payload = self.build_request(request)

@@ -248,7 +248,8 @@ class LibreTranslateAdapter(TranslationProvider):
         self,
         base_url: str | None = None,
         api_key: str | None = None,
-        cache_ttl: float = 86400.0,
+        cache_ttl: float | None = None,
+        registry: LibreTranslateRegistry | None = None,
     ):
         self.base_url = (base_url or get_base_url()).rstrip("/")
 
@@ -258,7 +259,7 @@ class LibreTranslateAdapter(TranslationProvider):
             or LIBRETRANSLATE_DEFAULT_API_KEY
         )
 
-        self.registry = LibreTranslateRegistry(cache_ttl=cache_ttl)
+        self.registry = registry or LibreTranslateRegistry(cache_ttl)
 
         self.error_parser = ErrorParser(
             provider=self.name,

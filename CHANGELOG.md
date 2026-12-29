@@ -95,6 +95,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The times in the `ttl` section work for Local, MyMemory, LibreTranslate, LibreTranslate
+  Community, Google, Yandex and Papago. SHL now remembers the language pairs that they
+  refuse. Before, most of them forgot the pair at once, and in MyMemory the time started
+  again at every attempt.
+- The messages with which LibreTranslate, Local, MyMemory, DeepL, Google and Yandex refuse
+  a language are recognised. They were treated as other errors, and the same request was
+  sent again.
 - Saving a translation no longer fails when the `cache` section is missing from
   `shl-config.json`. The defaults are used.
 - When Microsoft Translator failed unexpectedly, the whole translation stopped and the

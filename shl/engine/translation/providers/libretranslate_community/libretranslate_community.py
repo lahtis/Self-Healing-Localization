@@ -57,6 +57,7 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
     def __init__(
         self,
         api_key: str | None = None,
+        registry: LibreTranslateCommunityRegistry | None = None,
     ):
         self.api_key = (
             api_key
@@ -72,7 +73,7 @@ class LibreTranslateCommunityAdapter(TranslationProvider):
                 "~/.config/shl/libretranslate_endpoints.json"
             )
 
-        self.registry = LibreTranslateCommunityRegistry()
+        self.registry = registry or LibreTranslateCommunityRegistry()
 
         self.error_parser = ErrorParser(
             provider=self.name,

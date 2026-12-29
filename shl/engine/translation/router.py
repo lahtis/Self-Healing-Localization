@@ -38,6 +38,7 @@ from .providers.googlev2 import GoogleV2Adapter
 from .providers.libretranslate import LibreTranslateAdapter
 from .providers.libretranslate_community import (
     LibreTranslateCommunityAdapter,
+    LibreTranslateCommunityRegistry,
 )
 from .providers.libretranslate_registry import LibreTranslateRegistry
 from .providers.local_translator import LocalTranslatorAdapter
@@ -89,6 +90,7 @@ _memory_manager = MemoryManager()
 
 _mymemory_registry = MyMemoryRegistry()
 _libre_registry = LibreTranslateRegistry()
+_community_registry = LibreTranslateCommunityRegistry()
 _google_registry = GoogleRegistry()
 _papago_registry = PapagoRegistry()
 _yandex_registry = YandexRegistry()
@@ -477,11 +479,8 @@ def get_provider_priority(
     if (
         papago_client_id
         and papago_client_secret
-        and _papago_registry.is_pair_supported(
-            source_lang,
-            target_lang,
-            static_pg,
-        )
+        and static_pg
+        and _papago_registry.is_pair_supported(source_lang, target_lang)
     ):
         providers.append("papago")
 
@@ -607,6 +606,7 @@ def get_best_provider(
 def clear_unavailable_cache() -> None:
     """Clear internal provider and language-pair availability caches."""
     _libre_registry.clear_blacklist()
+    _community_registry.clear_blacklist()
     _mymemory_registry.clear_blacklist()
     _deepl_registry.clear_blacklist()
     _google_registry.clear_blacklist()
@@ -637,6 +637,9 @@ def get_unavailable_cache_stats() -> dict[str, Any]:
         ),
         "blacklisted_libre_pairs": len(
             _libre_registry._unsupported_pairs_cache
+        ),
+        "blacklisted_libre_community_pairs": len(
+            _community_registry._unsupported_pairs_cache
         ),
         "blacklisted_papago_pairs": len(
             _papago_registry._unsupported_pairs_cache
@@ -903,9 +906,10 @@ def translate_text_with_metadata(
                         GoogleV2Adapter(
                             api_key=google_api_key,
                             backup_api_key=google_backup_api_key,
+                            registry=_google_registry,
                         )
                         if google_api_key
-                        else GoogleV2Adapter()
+                        else GoogleV2Adapter(registry=_google_registry)
                     )
                     translated = _translate_with_processor(
                         _with_native_codes(request, service),
@@ -918,12 +922,13 @@ def translate_text_with_metadata(
                         PapagoAdapter(
                             client_id=papago_client_id,
                             client_secret=papago_client_secret,
+                            registry=_papago_registry,
                         )
                         if (
                             papago_client_id
                             and papago_client_secret
                         )
-                        else PapagoAdapter()
+                        else PapagoAdapter(registry=_papago_registry)
                     )
 
                     source_provider_lang, target_provider_lang = (
@@ -953,9 +958,10 @@ def translate_text_with_metadata(
                     adapter = (
                         YandexAdapter(
                             api_key=yandex_api_key,
+                            registry=_yandex_registry,
                         )
                         if yandex_api_key
-                        else YandexAdapter()
+                        else YandexAdapter(registry=_yandex_registry)
                     )
                     translated = _translate_with_processor(
                         _with_native_codes(request, service),
@@ -964,7 +970,7 @@ def translate_text_with_metadata(
                     )
 
                 elif service == "libretranslate":
-                    adapter = LibreTranslateAdapter()
+                    adapter = LibreTranslateAdapter(registry=_libre_registry)
 
                     source_provider_lang, target_provider_lang = (
                         _require_provider_codes(
@@ -990,7 +996,9 @@ def translate_text_with_metadata(
                     )
 
                 elif service == "libretranslate_community":
-                    adapter = LibreTranslateCommunityAdapter()
+                    adapter = LibreTranslateCommunityAdapter(
+                        registry=_community_registry,
+                    )
 
                     source_provider_lang, target_provider_lang = (
                         _require_provider_codes(

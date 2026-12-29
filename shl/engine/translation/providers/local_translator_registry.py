@@ -17,6 +17,8 @@ import time
 from dataclasses import dataclass, field
 from typing import ClassVar
 
+from shl.config import get_ttl
+
 
 @dataclass
 class PairStatus:
@@ -41,17 +43,25 @@ class LocalRegistry:
     def __init__(
         self,
         blacklist_threshold: int = 3,
-        retry_after_seconds: int = 3600,
+        retry_after_seconds: float | None = None,
     ):
         self._status = LocalRegistry._shared_status
         self._blacklist_threshold = blacklist_threshold
         self._retry_after_seconds = retry_after_seconds
 
+    def _retry_after(self) -> float:
+        """Return the time from shl-config.json unless one was given."""
+        if self._retry_after_seconds is not None:
+            return self._retry_after_seconds
+
+        seconds: float = get_ttl("local")
+        return seconds
+
     @classmethod
     def shared(
         cls,
         blacklist_threshold: int = 3,
-        retry_after_seconds: int = 3600,
+        retry_after_seconds: float | None = None,
     ) -> "LocalRegistry":
         """Return a registry using the shared runtime state."""
         return cls(
@@ -90,7 +100,7 @@ class LocalRegistry:
 
         if not status.supported and (
             time.time() - status.last_checked
-            > self._retry_after_seconds
+            > self._retry_after()
         ):
             status.supported = True
             status.failure_count = 0

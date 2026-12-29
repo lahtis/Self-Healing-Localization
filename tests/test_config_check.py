@@ -77,9 +77,9 @@ def test_unknown_name_is_reported_and_kept(config, message):
     [
         ("general.language", 5),
         ("general.m_translation_enabled", "maybe"),
-        ("ttl.deepl", "86400"),
-        ("ttl.deepl", -1),
-        ("ttl.deepl", True),
+        ("reload.check_interval", "1"),
+        ("reload.check_interval", -1),
+        ("reload.check_interval", True),
         ("reload.enabled", "false"),
         ("providers.libretranslate.url", "localhost:5000"),
         ("providers.libretranslate.url", "http://"),

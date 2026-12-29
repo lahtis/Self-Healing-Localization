@@ -203,6 +203,13 @@ The `cache` section of `shl-config.json`:
 | `ttl` | How many seconds a translation is kept | 3600 |
 | `max_size` | The largest number of translations | 10000 |
 
-The `ttl` section tells how many seconds SHL avoids a language pair that a service has
-refused. For Microsoft it is the time after the service was found to be unavailable. DeepL,
-Papago, Microsoft and LibreTranslate Community use it.
+The `ttl` section has a time in seconds for each service. When a service refuses a
+language pair, SHL does not ask it for that pair again until the time has passed, and uses
+the next service instead. The default is 86400, which is one day.
+
+- Local is avoided only after it has refused the pair three times.
+- `0` means that the service is asked every time.
+- SHL forgets the refused pairs when the program ends, or with
+  `clear_unavailable_cache()`.
+- The time of Microsoft has no effect yet. See the
+  [roadmap](../development/roadmap.md#gaps-in-the-code).

@@ -66,6 +66,7 @@ class YandexAdapter(TranslationProvider):
         self,
         api_key: str | None = None,
         folder_id: str | None = None,
+        registry: YandexRegistry | None = None,
     ):
         self.api_key = api_key or get_env_value("YANDEX_API_KEY")
         self.folder_id = folder_id or get_config_value(
@@ -88,7 +89,7 @@ class YandexAdapter(TranslationProvider):
         self.folder_id = self.folder_id.strip()
 
         # Runtime language pair registry.
-        self.registry = YandexRegistry()
+        self.registry = registry or YandexRegistry()
 
         # Centralized error parser.
         self.error_parser = ErrorParser(

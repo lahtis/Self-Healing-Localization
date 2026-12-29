@@ -36,6 +36,16 @@ from .codes import (
     TIMEOUT,
 )
 
+# "language_message" is a pattern of the message with which a service refuses
+# a language. These services use the same status for it as for other errors.
+# The letter case does not matter.
+
+# The Local provider is a LibreTranslate as well. A message with several words
+# before "is not supported" is about something else, such as the format.
+LIBRETRANSLATE_LANGUAGE_MESSAGE = (
+    r"^\S+ is not supported$|is not available as a target language"
+)
+
 PAPAGO = {
     "failure_conditions": [
         {
@@ -70,6 +80,7 @@ PAPAGO = {
 
 
 MYMEMORY = {
+    "language_message": r"is an invalid (source|target) language",
     "failure_conditions": [
         {
             "path": ("responseStatus",),
@@ -110,6 +121,7 @@ MYMEMORY = {
 
 
 LIBRETRANSLATE = {
+    "language_message": LIBRETRANSLATE_LANGUAGE_MESSAGE,
     "failure_conditions": [
         {
             "path": ("error",),
@@ -137,6 +149,7 @@ LIBRETRANSLATE = {
 }
 
 DEEPL = {
+    "language_message": r"value for '(source|target)_lang' not supported",
     "failure_conditions": [
         {
             "path": ("message",),
@@ -168,6 +181,7 @@ DEEPL = {
 
 
 GOOGLE = {
+    "language_message": r"bad language pair",
     "failure_conditions": [
         {
             "path": ("error",),
@@ -250,6 +264,7 @@ DETECTLANGUAGE = {
 }
 
 YANDEX = {
+    "language_message": r"unsupported (source|target)_language_code",
     "failure_conditions": [
         {
             "path": ("code",),
@@ -277,6 +292,7 @@ YANDEX = {
 }
 
 LOCAL = {
+    "language_message": LIBRETRANSLATE_LANGUAGE_MESSAGE,
     "failure_conditions": [
         {
             "path": ("error",),

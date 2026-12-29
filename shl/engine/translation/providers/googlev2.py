@@ -63,6 +63,7 @@ class GoogleV2Adapter(TranslationProvider):
         self,
         api_key: str | None = None,
         backup_api_key: str | None = None,
+        registry: GoogleRegistry | None = None,
     ):
         api_key = api_key or get_env_value("GOOGLE_API_KEY")
         self.backup_api_key = (
@@ -87,7 +88,7 @@ class GoogleV2Adapter(TranslationProvider):
         )
 
         # Runtime language pair registry (validation + learning).
-        self.registry = GoogleRegistry()
+        self.registry = registry or GoogleRegistry()
 
         # Provider-independent error parser.
         self.error_parser = ErrorParser(
@@ -133,6 +134,14 @@ class GoogleV2Adapter(TranslationProvider):
                 payload=payload,
                 is_backup=False,
             )
+
+        except LanguageNotSupportedError:
+            if request.source_lang:
+                self.registry.mark_pair_unsupported(
+                    request.source_lang,
+                    request.target_lang,
+                )
+            raise
 
         except (
             ProviderAccessError,

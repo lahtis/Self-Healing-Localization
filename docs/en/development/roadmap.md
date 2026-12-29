@@ -28,7 +28,7 @@ These are settled. Do not plan against them.
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
-| Settings | Only DeepL, Papago, Microsoft and LibreTranslate Community use their time in the `ttl` section | Use it in the other services, or remove the names |
+| Settings | `ttl.microsoft_translator` has no effect when a policy is in use, because every request gets a new registry | Decide how long Microsoft is left out after a failure. One day is too long for a short network problem |
 | Router | The state shared by all threads, such as the lists of unavailable services, has no locks | Add locks, or keep the state in an object |
 | Cache | The cache is one JSON file. Two processes that use it at the same time can overwrite each other's entries | An optional SQLite cache |
 | Scanner | `shl-extract` does not understand plural forms or contexts | Read the plural of `ngettext` and add a way to give a context |
