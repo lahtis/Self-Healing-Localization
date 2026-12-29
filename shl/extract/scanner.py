@@ -27,15 +27,31 @@ logger = logging.getLogger(__name__)
 # Function names treated as translation calls. Attribute access is
 # stripped before comparison: engine.ui_text(...) matches "ui_text".
 DEFAULT_FUNCTION_NAMES: frozenset[str] = frozenset({
-    "_",                 # ← gettext-tyylinen
-    "gettext",           # ← gettext-tyylinen
-    "ngettext",          # ← monikko
+    "_",
+    "gettext",
+    "ngettext",
+    "pgettext",
+    "npgettext",
     "ui_text",
     "L",
     "template",
     "ensure_ui_key",
     "ensure_template_key",
 })
+
+
+# The arguments of the gettext functions that have a plural or a context.
+# Their second argument is not a default text. Each argument has its name
+# in the gettext module, so that it is also found as a keyword.
+_CONTEXT = "context"
+_GETTEXT_ARGUMENTS: dict[str, tuple[str, ...]] = {
+    "ngettext": ("msgid1", "msgid2"),
+    "pgettext": (_CONTEXT, "message"),
+    "npgettext": (_CONTEXT, "msgid1", "msgid2"),
+}
+
+# Between the context and the text in a key, such as "menu|Open".
+CONTEXT_SEPARATOR = "|"
 
 
 # Default arguments that hold the key and the fallback string.
@@ -138,25 +154,74 @@ class _CallVisitor(ast.NodeVisitor):
         return None
 
     def _handle_call(self, name: str, node: ast.Call) -> None:
-        key_expr = self._extract_key_expr(node)
-        default_expr = self._extract_default_expr(node)
+        if name in _GETTEXT_ARGUMENTS:
+            self._handle_gettext_call(name, node)
+            return
 
+        key_expr = self._extract_key_expr(node)
         key = self._string_constant(key_expr)
 
         if key is None:
-            self.result.dynamic.append(
-                DynamicCall(
-                    file=self.file_path,
-                    line=node.lineno,
-                    column=node.col_offset,
-                    function=name,
-                    reason=self._describe_key_expr(key_expr),
-                )
-            )
+            self._add_dynamic(name, node, key_expr)
             return
 
-        default = self._string_constant(default_expr)
+        default = self._string_constant(self._extract_default_expr(node))
+        self._add_key(name, node, key, default)
 
+    def _handle_gettext_call(self, name: str, node: ast.Call) -> None:
+        """Record the singular and the plural as keys of their own.
+
+        A context is put before the text in the key, and the text itself
+        is the default, so that only the text is translated.
+        """
+        arguments = {
+            argument: self._extract_argument(node, position, argument)
+            for position, argument in enumerate(_GETTEXT_ARGUMENTS[name])
+        }
+        context = None
+
+        if _CONTEXT in arguments:
+            context_expr = arguments.pop(_CONTEXT)
+            context = self._string_constant(context_expr)
+
+            if context is None:
+                self._add_dynamic(name, node, context_expr)
+                return
+
+        for expr in arguments.values():
+            text = self._string_constant(expr)
+
+            if text is None:
+                self._add_dynamic(name, node, expr)
+            elif context is None:
+                self._add_key(name, node, text, None)
+            else:
+                key = f"{context}{CONTEXT_SEPARATOR}{text}"
+                self._add_key(name, node, key, text)
+
+    def _add_dynamic(
+        self,
+        name: str,
+        node: ast.Call,
+        expr: ast.expr | None,
+    ) -> None:
+        self.result.dynamic.append(
+            DynamicCall(
+                file=self.file_path,
+                line=node.lineno,
+                column=node.col_offset,
+                function=name,
+                reason=self._describe_key_expr(expr),
+            )
+        )
+
+    def _add_key(
+        self,
+        name: str,
+        node: ast.Call,
+        key: str,
+        default: str | None,
+    ) -> None:
         self.result.keys.append(
             ExtractedKey(
                 key=key,
@@ -167,6 +232,22 @@ class _CallVisitor(ast.NodeVisitor):
                 function=name,
             )
         )
+
+    @staticmethod
+    def _extract_argument(
+        node: ast.Call,
+        position: int,
+        name: str,
+    ) -> ast.expr | None:
+        """Return the argument at position or with the given name."""
+        if len(node.args) > position:
+            return node.args[position]
+
+        for keyword in node.keywords:
+            if keyword.arg == name:
+                return keyword.value
+
+        return None
 
     @staticmethod
     def _extract_key_expr(node: ast.Call) -> ast.expr | None:

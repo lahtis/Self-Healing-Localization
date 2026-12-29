@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl-extract` and `preload()` read the contexts of `pgettext` and `npgettext`. The key of
+  `pgettext("menu", "Open")` is `menu|Open`, and only `Open` is translated.
 - Usage limits: SHL counts the characters that each service translates. A service can have a
-  limit for a day, a month, all time and one text. When a text does not fit, the next service is used.
-  The limits that are the same in every plan, such as those of MyMemory, are set from the
-  beginning. The new command `shl usage` shows the
-  use and sets the limits, and tells how much of the quota of the DeepL key has been used.
+  limit for a day, a month, all time and one text. When a text does not fit, the next
+  service is used. The limits that are the same in every plan, such as those of MyMemory,
+  are set from the beginning. The new command `shl usage` shows the use and sets the
+  limits, and tells how much of the quota of the DeepL key has been used.
   In Python there are `get_usage_stats()`, `get_account_usage()`, `set_usage_limit()` and
   `reset_usage()`. The limits and counts are in `~/.config/shl/usages.sql`.
 - `config.conf` is checked in the same way as `shl-config.json`. The application's own
@@ -105,6 +107,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The plural of `ngettext` is a text of its own. Before, it was saved as the text of the
+  singular, and was not found itself. Language files that already have the wrong text are
+  not corrected.
 - When a service refuses a text that is too long, or the key, the next service is used at
   once. Before, the same request was sent again after a pause.
 - Two programs that translated at the same time could fail with "All translation services

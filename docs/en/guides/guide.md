@@ -365,7 +365,9 @@ label = _("Welcome")
 count = ngettext("%d message", "%d messages", n)
 ```
 
-SHL's scanner will pick up "Welcome" and the plural forms. You can:
+SHL's scanner will pick up "Welcome" and both forms of the plural. It also reads the
+contexts of `pgettext`. See
+[Plural forms and contexts](command_line.md#plural-forms-and-contexts). You can:
 
 - Keep using gettext for runtime translation, and use SHL only to
   generate JSON files from your existing code.

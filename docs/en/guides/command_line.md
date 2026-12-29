@@ -45,8 +45,8 @@ language is. It is useful in continuous integration:
 ### What it finds
 
 By default it reads calls of these functions: `ui_text`, `L`, `template`,
-`ensure_ui_key`, `ensure_template_key`, `_`, `gettext` and `ngettext`. Methods such as
-`engine.ui_text()` are included. Choose others with `--functions`.
+`ensure_ui_key`, `ensure_template_key`, `_`, `gettext`, `ngettext`, `pgettext` and
+`npgettext`. Methods such as `engine.ui_text()` are included. Choose others with `--functions`.
 
 The key must be written out in the call. These are only reported as dynamic calls:
 
@@ -55,6 +55,27 @@ ui_text(f"key_{name}")
 ui_text(key)
 ui_text("a" + "b")
 ```
+
+### Plural forms and contexts
+
+| Call | Keys | Text to translate |
+| --- | --- | --- |
+| `ngettext("%d file", "%d files", n)` | `%d file` and `%d files` | The same as the key |
+| `pgettext("menu", "Open")` | `menu\|Open` | `Open` |
+| `npgettext("mail", "%d new", "%d new ones", n)` | `mail\|%d new` and `mail\|%d new ones` | The part after the context |
+
+A context separates two texts that are the same in the source language but not in others,
+such as "Open" as a command and as a state. With `ui_text()` no function of its own is
+needed, because the key is the context:
+
+```python
+ui_text("menu.open", "Open")
+ui_text("state.open", "Open")
+```
+
+`shl-extract` only finds the texts. SHL has no function that chooses the plural form when
+the application runs, so choose the key in your own code. The source code has two forms,
+but some languages need more, such as Russian and Arabic. SHL cannot make those.
 
 ## shl-gui
 
