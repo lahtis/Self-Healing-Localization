@@ -791,7 +791,8 @@ class LocalizationEngine:
         (the missing texts are translated) and "ready".
 
         A text that cannot be translated does not stop it. The text is written
-        to the log and counted as missing.
+        to the log and counted as missing. ui_text() does not try it again, so
+        that the interface does not wait. The next start of the program does.
         """
 
         # ------------------------------------------------------------------
@@ -945,12 +946,19 @@ class LocalizationEngine:
                     )
                     # The rest can still be in the glossary.
                     unsupported = True
+                    self._unavailable_translation_pairs.add(
+                        (self.base_lang, language)
+                    )
                     continue
                 except Exception as error:
                     logger.warning(
                         "Translation failed for '%s': %s", key, error
                     )
-                    continue
+                    translated = None
+
+                # ui_text() must not wait for the same failure again.
+                if not translated:
+                    self._failed_translations.add((language, key))
 
                 if translated is not None:
                     if not self._save_ui_text(localizer, key, translated):

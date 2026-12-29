@@ -57,7 +57,7 @@ A missing text is translated and saved, when machine translation is on.
 | `ensure_template_key(key, default='')` | Return a prompt template, and create it if it is missing. |
 | `template(key, default='', **kwargs)` | Return a prompt template with the values filled in. |
 | `sync()` | Synchronize missing keys from the base language. Texts of the GLFM fallback languages are only shown, never copied: a saved copy would pass for a real translation. With machine translation enabled this calls the providers once for every missing UI key, including keys that failed earlier. |
-| `preload(include_translation=True, source_path=None)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. |
+| `preload(include_translation=True, source_path=None)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. ui_text() does not try it again, so that the interface does not wait. The next start of the program does. |
 | `reload_glfm()` | Read the GLFM file again and rebuild the fallback chain. If the file cannot be read, the data in use is kept. |
 | `get_stats()` | Return the languages, the number of texts and the settings in use. |
 

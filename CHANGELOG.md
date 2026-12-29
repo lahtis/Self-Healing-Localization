@@ -122,6 +122,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `ui_text()` no longer tries again the texts that `preload()` could not translate. When no
+  service answered, the interface could stop for a long time after preloading. The next
+  start of the program tries them again.
 - `shl-gui` names the language file in the same way as the library, so `fi` is `fin.json`.
   Earlier it wrote `fi.json`, and the library did not see its new translations. The texts of
   the old file are copied when the new one is created. An unknown language is reported.

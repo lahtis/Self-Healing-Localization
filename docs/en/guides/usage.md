@@ -6,6 +6,7 @@ used SHL before.
 - [Texts translated before they are needed](#texts-translated-before-they-are-needed)
 - [Synchronizing a language](#synchronizing-a-language)
 - [Direct translation](#direct-translation)
+- [Glossary](#glossary)
 - [Prompt templates](#prompt-templates)
 - [Scripts and regions](#scripts-and-regions)
 - [Nearest language as a substitute](#nearest-language-as-a-substitute)
@@ -33,6 +34,11 @@ for event in engine.preload(source_path=Path("src")):
 
 `preload()` is a generator: nothing happens until you go through the events. Use them
 to show the progress. `event.phase_fraction` is the progress from 0.0 to 1.0.
+
+After that `ui_text()` reads the texts from memory. It does not try again a text that could
+not be translated, so the interface does not wait even if no service answers. The default
+text is shown, and the next start of the program tries again. Only a text that `preload()`
+does not find, such as one with a key made in the code, is translated when it is needed.
 
 ## Synchronizing a language
 
