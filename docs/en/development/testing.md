@@ -105,12 +105,18 @@ The larger model judges best when it sees the texts together, and the smaller on
 as good as with one text. SHL therefore sends the texts in groups of 20 (`group_size`).
 Larger groups have not been measured.
 
-The finished command, with Ollama on a Quadro P6000:
+The finished command. The models of Ollama ran on a Quadro P6000, and Gemini was the real
+service with a free key:
 
 | Model | Found | Flagged in vain | In a program with only right translations | Time for a text |
 | --- | --- | --- | --- | --- |
 | `muse-glimmer:30b-q4_K_M` | 60 of 61 | 2 of 97 | 0 of 97 flagged | 3.1 s |
 | `gemma3:12b` | 48 of 61 | 2 of 97 | 0 of 97 flagged | 2.6 s |
+| `gemini-flash-lite-latest` | 61 of 61 | 0 of 97 | 0 of 97 flagged | 0.5 to 1.2 s |
+
+Gemini used about 38,000 tokens for these three audits and for the suggestions below. In another
+small program it flagged *Oikea* and *Vasen* (the alignment of a text) in vain, so it is not
+always right either. ChatGPT and Claude have not been measured.
 
 - **`min_score` is 80.** With 70 the two models found 58 and 41 errors, and with 80 they found 60 and 48. The
   limit was chosen with the same texts, so the result can be a little too good.
@@ -127,6 +133,7 @@ The models also suggested corrections for the translations that they had flagged
 | --- | --- | --- | --- | --- |
 | `muse-glimmer:30b-q4_K_M` | 60 | 53 | 6 | 1 |
 | `gemma3:12b` | 48 | 39 | 9 | 0 |
+| `gemini-flash-lite-latest` | 61 | 55 | 6 | 0 |
 
 The other good ones were judged by reading them, not by the list. The wrong one was a
 misspelled word in Finnish, *katkeasi*. For the right translations that were flagged in vain

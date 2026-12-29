@@ -35,7 +35,7 @@ These are settled. Do not plan against them.
 
 ## Audit
 
-Status on 2026-12-29: steps 1, 2, 3 and 5 are done, and step 4 is made but not tested with real keys. SHL saves
+Status on 2026-12-29: steps 1, 2, 3 and 5 are done, and step 4 is made, but only Gemini has been tested with a real key. SHL saves
 [which service made each translation](../guides/usage.md#which-service-made-a-translation),
 and [`shl audit`](../guides/command_line.md#shl-audit) gives scores with a model in Ollama.
 The help of the [SHL Policy Editor](../guides/policy_editor.md) already tells about the audit.
@@ -78,7 +78,7 @@ Each step is useful alone and can be released alone.
 3. Done: the audit was [measured](testing.md#how-well-the-audit-finds-errors), and the texts
    are now sent in groups
 4. **ChatGPT, Gemini and Claude.** Made from the documentation of the services on 2026-12-29.
-   Each must still be tested and measured with a real key
+   Gemini has been tested and measured with a real key. ChatGPT and Claude have not
 5. Done: suggestions, and `shl audit --accept`
 6. **The Audit view of the Policy Editor.** It is a separate project. The settings are in the
    [configuration guide](../guides/configuration.md#audit)

@@ -365,7 +365,7 @@ the settings of your account in the service.
 
 The model matters most. In a [measurement](../development/testing.md#how-well-the-audit-finds-errors)
 a model of 30 billion parameters found 60 of 61 errors, and one of 12 billion 48 of 61.
-ChatGPT, Gemini and Claude have not been measured.
+`gemini-flash-lite-latest` found all of them. ChatGPT and Claude have not been measured.
 
 The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
 `http://localhost:11434`. Only an address on this computer or in the internal network is

@@ -235,7 +235,7 @@ def _print_models(service: str | None) -> None:
         mark = "*" if model.name == used else " "
         print(f"{mark} {model.created[:10]:<10}  {model.name}")
 
-    print(f"\n{settings.service}: {len(models)} models. * is in use.")
+    print(f"\n{settings.service}: {len(models)} models.{' * is in use.' if used else ''}")
 
 
 def _choose(

@@ -402,6 +402,7 @@ def test_models_are_shown_before_the_service_is_on(run, internet, service, capsy
     out = capsys.readouterr().out
 
     assert "big-" in out and "voice" not in out and "big-9" not in out
+    assert "in use" not in out
     assert all(question is None for _, _, question in internet.requests)
 
 
