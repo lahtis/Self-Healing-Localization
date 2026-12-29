@@ -174,3 +174,34 @@ def test_without_a_name_nothing_is_remembered(tmp_path, monkeypatch):
     list(engine.translate_to("en", tmp_path))
 
     assert not list((tmp_path / "home").rglob("shl-language.json"))
+
+
+def test_texts_in_the_code_can_be_in_any_language(tmp_path, monkeypatch):
+    pairs = []
+
+    def answer(text, target_lang, source_lang, **_):
+        pairs.append((text, source_lang, target_lang))
+        return "Open the file"
+
+    monkeypatch.setattr("shl.engine.core.translate_text", answer)
+    (tmp_path / "app.py").write_text('ui_text("a", "打开文件")\n', encoding="utf-8")
+    engine = LocalizationEngine(
+        base_lang="zh", ui_folder=str(tmp_path / "l"), template_folder=str(tmp_path / "p")
+    )
+    list(engine.translate_to("en", tmp_path))
+
+    assert pairs == [("打开文件", "zh", "en")]
+    assert engine.ui_text("a", "打开文件") == "Open the file"
+
+
+def test_language_of_the_texts_is_not_guessed(tmp_path, monkeypatch):
+    # The setting of the user does not tell the language of this program.
+    monkeypatch.setattr("shl.engine.core.load_settings", lambda: {"base_lang": "en"})
+    engine = LocalizationEngine(
+        ui_folder=str(tmp_path / "l"), template_folder=str(tmp_path / "p")
+    )
+
+    with pytest.raises(ValueError, match="base_lang"):
+        engine.translate_to("sv", tmp_path)
+
+    assert not (tmp_path / "l" / "swe.json").exists()

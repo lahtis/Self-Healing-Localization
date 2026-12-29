@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - A user can translate a program into a language that it does not have, when the program has
   an option for it, such as `--translate fi`. The program calls `open_after_preload()` with
-  `translate_to="fi"`, or `engine.translate_to()`. The language is remembered. Also the texts that were saved in the language
+  `translate_to="fi"`, or `engine.translate_to()`. The language is remembered. The program
+  must give `base_lang`, because its own texts can be in any language. Also the texts that were saved in the language
   of the code are then translated. Corrected texts are kept.
 - `app_name` in `LocalizationEngine`: the files of an installed program are saved in
   `~/.config/<app_name>/` when the folders of the program cannot be written.

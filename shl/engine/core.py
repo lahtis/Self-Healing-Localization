@@ -91,8 +91,8 @@ class LocalizationEngine:
     Args:
         lang_code: Language of the user. By default the saved setting, and
             then the language of the system.
-        base_lang: Language of the texts in the code. By default the saved
-            setting.
+        base_lang: Language of the texts in the code, which can be any
+            language. By default the saved setting, and then English.
         ui_folder: Folder of the language files.
         template_folder: Folder of the prompt templates.
         config: Settings as a dictionary: language, base_lang,
@@ -135,6 +135,12 @@ class LocalizationEngine:
 
         self.ui_folder = ui_folder
         self.template_folder = template_folder
+
+        # The program knows the language of its texts. The saved setting is
+        # the same for all the programs of the user.
+        self._base_lang_given = bool(
+            (config or {}).get("base_lang") or base_lang
+        )
 
         # A value given in the code comes before the saved settings.
         self.base_lang = base_language(
@@ -821,12 +827,25 @@ class LocalizationEngine:
         translation is turned on, and also the texts that are still in the
         language of the code are translated. With app_name the language is
         remembered for the next start of the program, unless there was a
-        problem. An unknown language raises ValueError.
+        problem.
+
+        The program must have given its base_lang to the engine, because the
+        texts in the code can be in any language. ValueError is raised if it
+        has not, or if the language is unknown.
         """
+
+        if not self._base_lang_given:
+            raise ValueError(
+                "The language of the texts in the program is not known. "
+                "The program must give base_lang to LocalizationEngine."
+            )
 
         if not self.validator.is_valid(language, strict=True):
             raise ValueError(f"Unknown language: {language}")
 
+        return self._translate_to(language, source_path)
+
+    def _translate_to(self, language: str, source_path: Path):
         self.set_language(language)
         self.m_translation_enabled = True
         problem = ""

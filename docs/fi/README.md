@@ -61,6 +61,11 @@ Jos ohjelma ei tue käyttäjän kieltä, käyttäjä voi kääntää sen itse:
 3. Seuraavilla kerroilla ohjelma avautuu käännettynä ilman lippua eikä ota yhteyttä
    palveluihin. Kieli muistetaan, vaikka järjestelmän kieli olisi toinen.
 
+SHL tarvitsee kaksi kieltä: mistä kielestä ja mihin kieleen käännetään. Lähtökielen kertoo
+ohjelma (`base_lang`), ja se voi olla mikä tahansa kieli, esimerkiksi suomi tai kiina.
+Kohdekielen antaa käyttäjä lipulla. Ilman lähtökieltä SHL ei käännä mitään vaan ilmoittaa
+virheestä.
+
 Lippu tehdään ohjelmaan, ei SHL:ään. Lipun takana kutsutaan funktiota `open_after_preload()`.
 Asennetun ohjelman käännökset tallennetaan kansioon `~/.config/<ohjelma>/locales/`. Käsin
 korjatut tekstit säilyvät. Valmis esimerkki on

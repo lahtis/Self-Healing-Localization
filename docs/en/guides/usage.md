@@ -70,6 +70,9 @@ from shl.gui.startup import open_after_preload
 
 FOLDER = Path(__file__).parent
 
+# Language of the texts in this code. It can be any language, such as "fi" or "zh".
+SOURCE_LANGUAGE = "en"
+
 parser = argparse.ArgumentParser()
 parser.add_argument(
     "--translate",
@@ -95,6 +98,7 @@ class Program(Gtk.Application):
 
     def create_engine(self):
         return LocalizationEngine(
+            base_lang=SOURCE_LANGUAGE,
             ui_folder=str(FOLDER / "locales"),
             template_folder=str(FOLDER / "prompts"),
             config={"m_translation_enabled": False},
@@ -113,10 +117,15 @@ Program(application_id="org.example.program").run()
 - Without the option the program opens at once and calls no service. The option is needed
   again only when an update of the program brings new texts. The user must close the program
   first: GTK shows the window of a program that is already running, and ignores the option.
+- SHL needs two languages: from which language and into which one it translates. The program
+  gives the first in `base_lang`, because only it knows the language of its own texts. The
+  user gives the second with the option. Without `base_lang` nothing is translated and an
+  error is shown, because the texts of a Finnish program would otherwise be sent to the
+  services as English.
 - `translate_to` is the language, as any code that GLFM has: `fi`, `fin` or `fi-FI`. An
   unknown language is shown as an error, and the program ends. The language is remembered in
   `~/.config/my-program/`, so the program opens in it also when the language of the system
-  is another one. To return to English, start the program with `--translate en`.
+  is another one. To return to the language of the code, give it: `--translate en`.
 - `translate_to` turns machine translation on for this run. It translates also the
   texts that were saved in the language of the code when the program was used without the
   option. Texts that somebody has translated or corrected are kept. If no service is on or
@@ -130,7 +139,8 @@ Program(application_id="org.example.program").run()
   that gets a [PreloadEvent](../reference/api.md#preloadevent) and returns a text.
 - If the user closes the progress window, the program ends. The finished translations stay.
 
-Without GTK, do the same with `engine.translate_to("fi", FOLDER)`. It is a generator like
+Without GTK, do the same with `engine.translate_to("fi", FOLDER)`. The engine needs
+`base_lang` also here. It is a generator like
 `preload()`. `problem` in the last event tells why texts were left without a translation.
 
 ## Synchronizing a language

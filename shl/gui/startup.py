@@ -55,8 +55,9 @@ def open_after_preload(
         translate_to: Language into which the user has asked to translate
             the program, for example with an option of the program. See
             LocalizationEngine.translate_to(). If it does not succeed, the
-            user is told why before the window opens. After an unknown
-            language the program ends.
+            user is told why before the window opens. The program ends if
+            the language is unknown, or if create_engine() does not give
+            base_lang to the engine.
     """
 
     def load() -> Generator[PreloadEvent, None, LocalizationEngine]:
@@ -64,10 +65,8 @@ def open_after_preload(
 
         if translate_to is None:
             events = engine.preload(source_path=source_path)
-        elif engine.validator.is_valid(translate_to, strict=True):
-            events = engine.translate_to(translate_to, source_path)
         else:
-            raise ValueError(f"Unknown language: {translate_to}")
+            events = engine.translate_to(translate_to, source_path)
 
         try:
             yield from events
