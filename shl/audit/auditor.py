@@ -6,9 +6,9 @@ License: MIT
 
 import logging
 import time
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol, TypeVar
 
 from shl.language_parser import LanguageParser
 from shl.language_validator import LanguageValidator
@@ -16,8 +16,24 @@ from shl.language_validator import LanguageValidator
 from .ollama import OllamaAuditor
 from .origins import get_translation_service
 from .results import AuditResults
-from .scoring import AuditError, AuditRequest, AuditScore, AuditServiceError
+from .scoring import (
+    INSTRUCTIONS,
+    AuditError,
+    AuditRequest,
+    AuditScore,
+    AuditServiceError,
+    make_question,
+    make_schema,
+    read_answer,
+)
 from .settings import AuditSettings
+from .suggestions import (
+    SUGGESTION_FIELDS,
+    SUGGESTION_INSTRUCTIONS,
+    find_problem,
+    make_suggestion_question,
+    read_suggestions,
+)
 from .texts import AuditText
 
 logger = logging.getLogger(__name__)
@@ -29,11 +45,17 @@ MAX_GROUP_CHARACTERS = 8000
 class AuditService(Protocol):
     """What every audit service has."""
 
-    def score(self, requests: Sequence[AuditRequest]) -> list[AuditScore | AuditError]:
-        """Return the scores of translations of the same language.
+    def ask(
+        self,
+        instructions: str,
+        data: str,
+        schema: dict[str, Any],
+        count: int,
+    ) -> object:
+        """Return the answer of the model to a question about count texts.
 
-        An error in the list is the problem of one text. AuditError is raised
-        if the whole answer is wrong, and AuditServiceError if there is none.
+        AuditError is raised if the answer is wrong, and AuditServiceError if
+        the service cannot be used.
         """
 
 
@@ -72,14 +94,19 @@ def get_language_name(language: str) -> str:
     return name
 
 
+Answer = TypeVar("Answer")
+Item = TypeVar("Item")
+
+
 def _ask(
-    service: AuditService,
-    requests: Sequence[AuditRequest],
+    items: Sequence[Item],
+    ask: Callable[[Sequence[Item]], Sequence[Answer | AuditError]],
     settings: AuditSettings,
-) -> list[AuditScore | AuditError]:
+) -> list[Answer | AuditError]:
+    """Ask about a group. If the answer is wrong, ask in smaller groups."""
     for tries_left in range(settings.retry, -1, -1):
         try:
-            return service.score(requests)
+            return [*ask(items)]
         except AuditServiceError as error:
             if not error.temporary or not tries_left:
                 raise
@@ -87,18 +114,29 @@ def _ask(
             logger.info("Trying again: %s", error)
             time.sleep(settings.retry_delay)
         except AuditError as error:
-            if len(requests) == 1:
+            if len(items) == 1:
                 return [error]
 
             # The answer may have been too long, or one text confused the model.
             logger.info("Trying in smaller groups: %s", error)
-            half = len(requests) // 2
+            half = len(items) // 2
             return [
-                *_ask(service, requests[:half], settings),
-                *_ask(service, requests[half:], settings),
+                *_ask(items[:half], ask, settings),
+                *_ask(items[half:], ask, settings),
             ]
 
     raise AssertionError("not reached")
+
+
+def _make_request(text: AuditText) -> AuditRequest:
+    return AuditRequest(
+        text=text.text,
+        translation=text.translation,
+        source_language=get_language_name(text.source_lang),
+        target_language=get_language_name(text.target_lang),
+        context=text.context,
+        keep=text.keep,
+    )
 
 
 def _make_groups(texts: Iterable[AuditText], size: int) -> Iterator[list[AuditText]]:
@@ -152,22 +190,15 @@ def audit(
         else:
             yield AuditResult(text, score, _find_service(text), is_new=False)
 
-    for group in _make_groups(waiting, settings.group_size):
-        source = get_language_name(group[0].source_lang)
-        target = get_language_name(group[0].target_lang)
-        requests = [
-            AuditRequest(
-                text=text.text,
-                translation=text.translation,
-                source_language=source,
-                target_language=target,
-                context=text.context,
-                keep=text.keep,
-            )
-            for text in group
-        ]
+    def ask(requests: Sequence[AuditRequest]) -> list[AuditScore | AuditError]:
+        count = len(requests)
+        answer = service.ask(
+            INSTRUCTIONS, make_question(requests), make_schema(count), count
+        )
+        return read_answer(answer, count)
 
-        answers = _ask(service, requests, settings)
+    for group in _make_groups(waiting, settings.group_size):
+        answers = _ask([_make_request(text) for text in group], ask, settings)
 
         for text, answer in zip(group, answers, strict=True):
             maker = _find_service(text)
@@ -177,6 +208,58 @@ def audit(
             else:
                 results.save(text, settings, answer, maker)
                 yield AuditResult(text, answer, maker)
+
+
+def suggest(
+    audited: Iterable[tuple[AuditText, AuditScore]],
+    settings: AuditSettings,
+    service: AuditService | None = None,
+    results: AuditResults | None = None,
+) -> Iterator[tuple[AuditText, str]]:
+    """Ask for corrections of flagged translations. Nothing is changed.
+
+    A suggestion that cannot be used, for example because a placeholder is
+    lost, is given as "".
+
+    Raises:
+        AuditServiceError: The service cannot be used. The earlier suggestions
+            are saved.
+    """
+    service = service or SERVICES[settings.service](settings)
+    results = results or AuditResults()
+    scores: dict[AuditText, AuditScore] = {}
+
+    for text, score in audited:
+        earlier = results.get_suggestion(text, settings)
+
+        if earlier is None:
+            scores[text] = score
+        else:
+            yield text, earlier
+
+    def ask(group: Sequence[AuditText]) -> list[str]:
+        question = make_suggestion_question(
+            [_make_request(text) for text in group],
+            [scores[text] for text in group],
+        )
+        answer = service.ask(
+            SUGGESTION_INSTRUCTIONS,
+            question,
+            make_schema(len(group), SUGGESTION_FIELDS),
+            len(group),
+        )
+        return read_suggestions(answer, len(group))
+
+    for group in _make_groups(scores, settings.group_size):
+        for text, answer in zip(group, _ask(group, ask, settings), strict=True):
+            if isinstance(answer, AuditError):
+                # It is asked again next time.
+                yield text, ""
+                continue
+
+            suggestion = "" if find_problem(text, answer) else answer
+            results.save_suggestion(text, settings, suggestion)
+            yield text, suggestion
 
 
 def _find_service(text: AuditText) -> str | None:

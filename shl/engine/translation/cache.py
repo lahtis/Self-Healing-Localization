@@ -17,7 +17,7 @@ import threading
 import time
 import weakref
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from shl.json_file import write_json
 from shl.utils.language_file import file_state, locked_folder
@@ -280,6 +280,28 @@ class TranslationCache:
 
             if self.persist:
                 self._maybe_save()
+
+    def replace(
+        self,
+        old: str,
+        new: str,
+        *key: Any,
+    ) -> bool:
+        """Replace a saved translation, if it is the old one.
+
+        key has the same values as get(). Return True if it was replaced.
+        """
+        if self.get(*key) != old:
+            return False
+
+        with self._lock:
+            self.cache[self._generate_key(*key)] = (new, time.time())
+            self._dirty = True
+
+            if self.persist:
+                self.save_to_disk()
+
+        return True
 
     def _evict_stale_or_oldest(self) -> None:
         """Internal memory maintenance subroutine to free tracking indices."""

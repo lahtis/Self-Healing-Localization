@@ -27,6 +27,7 @@ class AuditSettings:
         min_score: A translation with a lower score is flagged. From 0 to 100.
         group_size: How many texts the model gets at once.
         sample_rate: Share of the texts to audit, from 0 to 1.
+        suggest: Is a correction asked for the flagged translations.
         timeout: How many seconds to wait for one answer.
         retry: How many times to try again when the service does not answer.
         retry_delay: Seconds between the tries.
@@ -37,6 +38,7 @@ class AuditSettings:
     min_score: float
     group_size: int
     sample_rate: float
+    suggest: bool
     timeout: float
     retry: int
     retry_delay: float
@@ -108,12 +110,16 @@ def read_settings(section: object, known: Collection[str]) -> AuditSettings:
     if not isinstance(model, str) or not model.strip():
         raise AuditSettingsError(f"audit.{service}.model must be the name of a model")
 
+    if not isinstance(values["suggest"], bool):
+        raise AuditSettingsError(f"audit.{service}.suggest must be true or false")
+
     return AuditSettings(
         service=service,
         model=model.strip(),
         min_score=_number(service, values, "min_score", 100),
         group_size=max(1, int(_number(service, values, "group_size"))),
         sample_rate=_number(service, values, "sample_rate", 1),
+        suggest=values["suggest"],
         timeout=_number(service, values, "timeout"),
         retry=int(_number(service, values, "retry")),
         retry_delay=_number(service, values, "retry_delay"),

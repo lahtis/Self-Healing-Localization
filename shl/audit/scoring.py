@@ -86,6 +86,20 @@ class AuditRequest:
     context: str = ""
     keep: tuple[str, ...] = ()
 
+    def as_data(self, number: int) -> dict[str, Any]:
+        """Return the fields for the model, without the empty ones."""
+        data: dict[str, Any] = {"number": number, "text": self.text}
+
+        if self.context:
+            data["context"] = self.context
+
+        data["translation"] = self.translation
+
+        if self.keep:
+            data["keep"] = self.keep
+
+        return data
+
 
 @dataclass(frozen=True)
 class AuditScore:
@@ -101,9 +115,9 @@ class AuditScore:
         return min(self.fluency, self.fidelity)
 
 
-def make_schema(count: int) -> dict[str, Any]:
+def make_schema(count: int, fields: dict[str, Any] = _FIELDS) -> dict[str, Any]:
     """Return the JSON schema of the answer for a number of texts."""
-    item = {"type": "object", "properties": _FIELDS, "required": list(_FIELDS)}
+    item = {"type": "object", "properties": fields, "required": list(fields)}
     return {
         "type": "object",
         "properties": {
@@ -120,26 +134,14 @@ def make_schema(count: int) -> dict[str, Any]:
 
 def make_question(requests: Sequence[AuditRequest]) -> str:
     """Return the texts as JSON data for the model. The languages must be the same."""
-    texts = []
-
-    for number, request in enumerate(requests, start=1):
-        data: dict[str, Any] = {"number": number, "text": request.text}
-
-        if request.context:
-            data["context"] = request.context
-
-        data["translation"] = request.translation
-
-        if request.keep:
-            data["keep"] = request.keep
-
-        texts.append(data)
-
     return json.dumps(
         {
             "source_language": requests[0].source_language,
             "target_language": requests[0].target_language,
-            "texts": texts,
+            "texts": [
+                request.as_data(number)
+                for number, request in enumerate(requests, start=1)
+            ],
         },
         ensure_ascii=False,
     )
@@ -167,11 +169,10 @@ def _read_item(item: dict[str, Any]) -> AuditScore | AuditError:
     return AuditScore(item["fluency"], item["fidelity"], " ".join(reason.split()))
 
 
-def read_answer(answer: object, count: int) -> list[AuditScore | AuditError]:
-    """Return the scores in the answer of a model, in the order of the texts.
+def read_items(answer: object) -> dict[int, dict[str, Any] | None]:
+    """Return the items in the answer of a model by the number of the text.
 
-    An error in the list means that one text has no valid scores. It is not a
-    low score, because it tells nothing about the translation.
+    None means that the text has two answers, so neither can be trusted.
 
     Raises:
         AuditError: The whole answer has a wrong form.
@@ -184,25 +185,37 @@ def read_answer(answer: object, count: int) -> list[AuditScore | AuditError]:
     except ValueError as error:
         raise AuditError("the answer of the model is not JSON") from error
 
-    items = data.get("results") if isinstance(data, dict) else None
+    results = data.get("results") if isinstance(data, dict) else None
 
-    if not isinstance(items, list):
+    if not isinstance(results, list):
         raise AuditError("the answer of the model has no results")
 
-    found: dict[object, AuditScore | AuditError] = {}
+    items: dict[int, dict[str, Any] | None] = {}
 
-    for item in items:
-        if not isinstance(item, dict) or not isinstance(item.get("number"), int):
-            continue
+    for item in results:
+        if isinstance(item, dict) and isinstance(item.get("number"), int):
+            number = item["number"]
+            items[number] = None if number in items else item
 
-        number = item["number"]
-        found[number] = (
-            AuditError("the model gave two answers")
-            if number in found
-            else _read_item(item)
+    return items
+
+
+def read_answer(answer: object, count: int) -> list[AuditScore | AuditError]:
+    """Return the scores in the answer of a model, in the order of the texts.
+
+    An error in the list means that one text has no valid scores. It is not a
+    low score, because it tells nothing about the translation.
+
+    Raises:
+        AuditError: The whole answer has a wrong form.
+    """
+    items = read_items(answer)
+    scores: list[AuditScore | AuditError] = []
+
+    for number in range(1, count + 1):
+        item = items.get(number)
+        scores.append(
+            _read_item(item) if item else AuditError("the model gave no clear answer")
         )
 
-    return [
-        found.get(number, AuditError("the model gave no answer"))
-        for number in range(1, count + 1)
-    ]
+    return scores

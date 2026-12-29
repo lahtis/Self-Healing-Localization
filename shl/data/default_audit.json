@@ -6,6 +6,7 @@
         "min_score": 80,
         "group_size": 20,
         "sample_rate": 1.0,
+        "suggest": false,
         "timeout": 300,
         "retry": 2,
         "retry_delay": 2.0,

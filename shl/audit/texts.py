@@ -26,6 +26,7 @@ class AuditText:
     target_lang: str
     context: str = ""
     keep: tuple[str, ...] = ()
+    file: Path = Path()
 
     def is_in_sample(self, rate: float) -> bool:
         """Return True for a share of the texts, always for the same ones."""
@@ -156,6 +157,7 @@ def collect_texts(
                 target_lang=target,
                 context=" ".join(contexts.get(key, "").split()),
                 keep=tuple(find_kept_words(originals[key], target)),
+                file=files[target],
             )
 
             if not is_own_translation(text):

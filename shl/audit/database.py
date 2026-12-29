@@ -5,7 +5,7 @@ License: MIT
 Description:
     ~/.config/shl/audits.sql is a SQLite database that all programs that use
     SHL share. It has no texts or translations, only a hash of each one. The
-    reason that a model gives for a score can quote words of them.
+    reason of a score and the suggestion of a model are saved as they are.
 """
 
 import contextlib
@@ -41,6 +41,12 @@ MIGRATIONS = (
         service TEXT,
         audit_service TEXT NOT NULL,
         model TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE suggestions (
+        suggestion_id TEXT PRIMARY KEY,
+        suggestion TEXT NOT NULL
     )
     """,
 )

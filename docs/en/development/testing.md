@@ -121,6 +121,18 @@ The finished command, with Ollama on a Quadro P6000:
   have not been measured.
 - A model can also be sure and wrong: `gemma3:12b` gave 100 to *Tilavuus*.
 
+The models also suggested corrections for the translations that they had flagged:
+
+| Model | Flagged errors | The suggestion was the right answer written down before the test | Another good translation | Wrong |
+| --- | --- | --- | --- | --- |
+| `muse-glimmer:30b-q4_K_M` | 60 | 53 | 6 | 1 |
+| `gemma3:12b` | 48 | 39 | 9 | 0 |
+
+The other good ones were judged by reading them, not by the list. The wrong one was a
+misspelled word in Finnish, *katkeasi*. For the right translations that were flagged in vain
+the larger model suggested no change, and the smaller one would have changed *Vaalea* to a
+worse *Kirkas*. The user must therefore accept every correction.
+
 ## Before a service is called verified
 
 Do this by hand, with a test account or a staging server:

@@ -34,11 +34,11 @@ The audit is off until you turn it on. See [Audit](configuration.md#audit).
 | `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in the settings |
 | `--source` | Folder of the source code. Use it: the [contexts](usage.md#context-of-a-text) of the texts are found there, and without them the model cannot know which meaning is right |
 | `--json` | Prints all scores as JSON |
+| `--accept` | Asks the model for corrections, and lets you accept them one by one |
 
 - A translation gets two scores from 0 to 100: fidelity tells if the meaning is right, and
   fluency if the language is good. The lower one decides.
-- **Nothing is changed.** Read the flagged translations and correct the wrong ones in the
-  language file yourself.
+- **Nothing is changed** without `--accept`.
 - The scores are the opinion of a model, and it can be wrong in both directions. A larger
   model is usually better and slower. See the
   [measurement](../development/testing.md#how-well-the-audit-finds-errors).
@@ -47,13 +47,45 @@ The audit is off until you turn it on. See [Audit](configuration.md#audit).
 - The scores are saved. A translation is sent again only when the text, the translation, the
   context or the model has changed. You can stop with Ctrl+C and continue later.
   Only the group of texts that was being audited is sent again.
-- Your own translations in the glossary are not audited.
+- Your own translations in the glossary are not audited. If the model flags a right translation
+  every time, [add it to the glossary](usage.md#glossary).
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | No translation was flagged |
-| 1 | At least one translation was flagged |
+| 0 | No translation was flagged, or all of them were corrected |
+| 1 | At least one flagged translation was not corrected |
 | 2 | The audit could not be done, or it stopped before the end |
+
+### Correct the flagged translations
+
+With `--accept` the model also suggests a correction for every flagged translation, and you
+choose what is saved:
+
+```text
+1/5  Volume  (fin)
+  context:    How loud the sound is.
+  now:        Tilavuus
+  suggestion: Äänenvoimakkuus
+  reason:     The translation means the size of a container.
+Save the suggestion? [y]es, [e]dit, [n]o, [q]uit:
+```
+
+| Answer | What happens |
+| --- | --- |
+| `y` | The suggestion is saved in the language file |
+| `e` | You write the translation yourself |
+| `n` | The translation stays as it is |
+| `q` | The command ends. What you have accepted before that is saved |
+
+- A model can also suggest a wrong translation. Accept only what you understand.
+- A suggestion that has lost a placeholder, an HTML tag or a word that must be kept is not
+  offered.
+- A translation that has changed after the audit is not replaced.
+- The wrong translation is replaced also in the cache, and in the translation memory if it is
+  on, so that it does not come back.
+- A corrected translation is audited the next time you give the command.
+- To see the suggestions without accepting anything, turn on `suggest` in the
+  [settings](configuration.md#audit). They are then also in `--json`.
 
 ## shl-extract
 

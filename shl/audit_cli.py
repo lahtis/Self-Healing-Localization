@@ -7,13 +7,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from shl.audit.auditor import SERVICES, AuditResult, audit
-from shl.audit.scoring import AuditServiceError
+from shl.audit import save_translation_service
+from shl.audit.auditor import SERVICES, AuditResult, audit, suggest
+from shl.audit.corrections import CorrectionError, save_correction
+from shl.audit.scoring import AuditScore, AuditServiceError
 from shl.audit.settings import AuditSettings, AuditSettingsError, read_settings
 from shl.audit.texts import AuditText, collect_texts
 from shl.config.policy_manager import ConfigManager
 from shl.config.settings import load_settings
 from shl.engine.translation.glossary import Glossary
+from shl.engine.translation.router import replace_translation
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -21,7 +24,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="shl audit",
         description=(
             "Give scores to the translations of a program with a language model. "
-            "Nothing is changed. The texts are sent to the service that is on in "
+            "Nothing is changed without --accept. The texts are sent to the service that is on in "
             "the audit section of shl-policy-config.json."
         ),
     )
@@ -38,7 +41,13 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="FOLDER",
         help="Folder of the source code. The contexts of the texts are found there",
     )
-    parser.add_argument("--json", action="store_true", help="Print JSON")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="Print JSON")
+    output.add_argument(
+        "--accept",
+        action="store_true",
+        help="Ask for corrections, and choose one by one which of them are saved",
+    )
     return parser
 
 
@@ -72,6 +81,19 @@ def _is_flagged(result: AuditResult, settings: AuditSettings) -> bool:
     return result.score is not None and result.score.score < settings.min_score
 
 
+def _find_flagged(
+    results: list[AuditResult],
+    settings: AuditSettings,
+) -> list[tuple[AuditResult, AuditScore]]:
+    """Return the flagged translations, the lowest score first."""
+    flagged = [
+        (result, result.score)
+        for result in results
+        if result.score is not None and _is_flagged(result, settings)
+    ]
+    return sorted(flagged, key=lambda row: row[1].score)
+
+
 def _summarize(
     results: list[AuditResult],
     settings: AuditSettings,
@@ -98,7 +120,11 @@ def _summarize(
     ]
 
 
-def _as_json(result: AuditResult, settings: AuditSettings) -> dict[str, Any]:
+def _as_json(
+    result: AuditResult,
+    settings: AuditSettings,
+    suggestions: dict[AuditText, str],
+) -> dict[str, Any]:
     text, score = result.text, result.score
     return {
         "key": text.key,
@@ -112,6 +138,7 @@ def _as_json(result: AuditResult, settings: AuditSettings) -> dict[str, Any]:
         "fidelity": score.fidelity if score else None,
         "reason": score.reason if score else None,
         "flagged": _is_flagged(result, settings),
+        "suggestion": suggestions.get(text) or None,
         "problem": result.problem or None,
     }
 
@@ -120,22 +147,24 @@ def _print_report(
     results: list[AuditResult],
     settings: AuditSettings,
     without_original: set[str],
+    suggestions: dict[AuditText, str],
 ) -> None:
-    flagged = [result for result in results if _is_flagged(result, settings)]
-    flagged.sort(key=lambda result: result.score.score if result.score else 0)
+    flagged = _find_flagged(results, settings)
 
     if flagged:
         print(f"Score below {settings.min_score:g}:")
 
-    for result in flagged:
-        text, score = result.text, result.score
-        assert score is not None
+    for result, score in flagged:
+        text = result.text
         service = result.service or "unknown"
         print(
             f"\n  {score.score:>3}  {text.text} -> {text.translation}"
             f"  ({text.target_lang}, {service})\n"
             f"       fluency {score.fluency}, fidelity {score.fidelity}. {score.reason}"
         )
+
+        if suggestions.get(text):
+            print(f"       suggestion: {suggestions[text]}")
 
     failed = [result for result in results if result.score is None]
 
@@ -165,10 +194,79 @@ def _print_report(
     print("The scores are the opinion of a language model, and it can be wrong.")
 
 
+def _choose(
+    flagged: list[tuple[AuditResult, AuditScore]],
+    suggestions: dict[AuditText, str],
+    settings: AuditSettings,
+) -> int:
+    """Ask the user about every flagged translation. Return how many were corrected."""
+    corrected = 0
+
+    for number, (result, score) in enumerate(flagged, start=1):
+        text = result.text
+        suggestion = suggestions.get(text, "")
+        choices = "[y]es, [e]dit, [n]o, [q]uit" if suggestion else "[e]dit, [n]o, [q]uit"
+
+        print(f"\n{number}/{len(flagged)}  {text.text}  ({text.target_lang})")
+
+        if text.context:
+            print(f"  context:    {text.context}")
+
+        print(f"  now:        {text.translation}")
+        print(f"  suggestion: {suggestion or 'none that can be used'}")
+        print(f"  reason:     {score.reason}")
+
+        while True:
+            answer = input(f"Save the suggestion? {choices}: ").strip().lower()
+
+            if answer in ("q", "quit"):
+                return corrected
+            if answer in ("n", "no"):
+                break
+            if answer in ("e", "edit"):
+                correction = input("Your translation: ")
+            elif answer in ("y", "yes") and suggestion:
+                correction = suggestion
+            else:
+                continue
+
+            try:
+                new = save_correction(text, correction)
+            except CorrectionError as error:
+                print(f"Not saved. {error}.")
+                continue
+
+            corrected += 1
+            replace_translation(
+                text.text,
+                text.translation,
+                new,
+                text.target_lang,
+                text.source_lang,
+                text.context,
+            )
+
+            # A translation of the user has no service.
+            if correction == suggestion:
+                save_translation_service(
+                    text.text,
+                    new,
+                    text.target_lang,
+                    text.source_lang,
+                    settings.service.lower(),
+                )
+
+            print("Saved.")
+            break
+
+    return corrected
+
+
 def main(argv: list[str]) -> int:
     """Return 0, or 1 if translations were flagged, or 2 after an error."""
     args = _build_parser().parse_args(argv)
     results: list[AuditResult] = []
+    suggestions: dict[AuditText, str] = {}
 
     try:
         with ConfigManager() as policy:
@@ -187,6 +285,15 @@ def main(argv: list[str]) -> int:
 
                 if sys.stderr.isatty():
                     print(f"\r{len(results)}/{len(texts)}", end="", file=sys.stderr)
+
+            if settings.suggest or args.accept:
+                # In the order of the files, so that a group has one language.
+                flagged_texts = [
+                    (result.text, result.score)
+                    for result in results
+                    if result.score is not None and _is_flagged(result, settings)
+                ]
+                suggestions.update(suggest(flagged_texts, settings))
         except AuditServiceError as error:
             problem = str(error)
         except KeyboardInterrupt:
@@ -204,16 +311,31 @@ def main(argv: list[str]) -> int:
             "model": settings.model,
             "min_score": settings.min_score,
             "summary": _summarize(results, settings),
-            "results": [_as_json(result, settings) for result in results],
+            "results": [_as_json(result, settings, suggestions) for result in results],
             "without_original": sorted(without_original),
         }
         print(json.dumps(report, ensure_ascii=False, indent=4))
     elif results or not problem:
-        _print_report(results, settings, without_original)
+        _print_report(results, settings, without_original, suggestions)
 
     if problem:
         left = len(texts) - len(results)
-        print(f"error: {problem} ({left} texts were not audited)", file=sys.stderr)
+        what = f"{left} texts were not audited" if left else "Suggestions are missing"
+        print(f"error: {problem} ({what})", file=sys.stderr)
         return 2
 
-    return int(any(_is_flagged(result, settings) for result in results))
+    flagged = _find_flagged(results, settings)
+    corrected = 0
+
+    if args.accept:
+        try:
+            corrected = _choose(flagged, suggestions, settings)
+        except (EOFError, KeyboardInterrupt):
+            # What was accepted before this is already saved.
+            print()
+            return 1
+        except (OSError, ValueError, sqlite3.Error) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+
+    return int(len(flagged) > corrected)

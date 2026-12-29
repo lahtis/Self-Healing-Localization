@@ -7,22 +7,29 @@ import sqlite3
 import pytest
 
 from shl import audit_cli
-from shl.audit import auditor, database, ollama, save_translation_service
+from shl.audit import (
+    auditor,
+    database,
+    get_translation_service,
+    ollama,
+    save_translation_service,
+)
 from shl.audit.auditor import SERVICES, audit
+from shl.audit.corrections import CorrectionError, save_correction
 from shl.audit.scoring import (
     AuditError,
-    AuditRequest,
-    AuditScore,
     AuditServiceError,
-    make_question,
     make_schema,
     read_answer,
 )
 from shl.audit.settings import DEFAULTS_FILE, AuditSettingsError, read_settings
+from shl.audit.suggestions import find_problem
 from shl.audit.texts import AuditText, collect_texts
 from shl.cli import main as shl_main
 from shl.config.policy_manager import ConfigManager
-from shl.engine.translation import add_translation, keep_word
+from shl.engine.translation import add_translation, keep_word, router
+from shl.engine.translation.cache import TranslationCache
+from shl.engine.translation.memory.private_mymemory import MyMemoryError
 from shl.utils.safe_http_common import SafeHTTPError
 
 
@@ -67,6 +74,13 @@ def model(monkeypatch):
         questions.append((url, question, timeout))
         items = []
 
+        if "suggestion" in str(question["format"]):
+            for text in asked(question):
+                reply = post.suggestions.get(text["translation"], "Uusi")
+                items.append({"meaning": "x", "suggestion": reply})
+
+            return {"message": {"content": answer(*items)}}
+
         for text in asked(question):
             reply = post.answers.get(text["translation"], item())
 
@@ -82,6 +96,7 @@ def model(monkeypatch):
         return {"message": {"content": answer(*items)}}
 
     post.answers = {}
+    post.suggestions = {}
     post.questions = questions
     monkeypatch.setattr(ollama, "safe_local_http_post", post)
     return post
@@ -170,6 +185,7 @@ def test_new_policy_file_has_the_audit_turned_off(tmp_path):
         (section(model=None), "model must be the name"),
         (section(min_score=101), "min_score must be a number, from 0 to 100"),
         (section(sample_rate="all"), "sample_rate must be a number, from 0 to 1"),
+        (section(suggest="yes"), "suggest must be true or false"),
         (section(retry=True), "retry must be a number, 0 or greater"),
     ],
 )
@@ -542,10 +558,9 @@ def test_another_service_can_be_added():
     """The rest of the audit does not know Ollama."""
 
     class Other:
-        def score(self, requests):
-            assert isinstance(requests[0], AuditRequest)
-            assert "Order" in make_question(requests)
-            return [AuditScore(50, 60, "")]
+        def ask(self, instructions, data, schema, count):
+            assert "Order" in data
+            return answer(item(50, 60))
 
     text = AuditText("k", "Order", "Tilaus", "eng", "fin")
     settings = read_settings(section(), SERVICES)
@@ -556,3 +571,315 @@ def test_another_service_can_be_added():
 
 def test_service_error_tells_if_it_can_pass():
     assert not AuditServiceError("x").temporary
+
+
+# ======================================================================
+# Corrections that the model suggests and the user accepts
+# ======================================================================
+
+
+@pytest.fixture(autouse=True)
+def cache(monkeypatch):
+    """A cache of its own, and no translation memory."""
+
+    class Memory:
+        stored = None
+        error = None
+
+        def search_translation(self, **_):
+            if self.error:
+                raise self.error
+            return self.stored
+
+        def delete_translation(self, **_):
+            self.stored = None
+
+        def store_translation(self, translated_text, **_):
+            self.stored = translated_text
+
+    own = TranslationCache(persist=False)
+    own.memory = Memory()
+    monkeypatch.setattr(router, "_translation_cache", own)
+    monkeypatch.setattr(router, "_memory_manager", own.memory)
+    return own
+
+
+@pytest.fixture
+def user(monkeypatch):
+    """Answers the questions of the command."""
+    answers = []
+
+    def reply(_):
+        if not answers:
+            raise EOFError
+        return answers.pop(0)
+
+    monkeypatch.setattr("builtins.input", reply)
+    return answers
+
+
+@pytest.fixture
+def flagged(model):
+    """Order -> Tilaus and Open -> Avaa are flagged."""
+    model.answers["Tilaus"] = item(95, 10, "It means a purchase.")
+    model.answers["Avaa"] = item(60, 60, "Not natural.")
+    model.suggestions["Tilaus"] = "Järjestys"
+    model.suggestions["Avaa"] = "Aukaise"
+    return model
+
+
+def finnish(program):
+    return json.loads((program[0] / "fin.json").read_text("utf-8"))
+
+
+# ----------------------------------------------------------------------
+# Suggestions
+# ----------------------------------------------------------------------
+
+
+def test_suggestions_are_asked_only_when_wanted(run, flagged, capsys):
+    run()
+    assert len(flagged.questions) == 2  # one for each language
+    assert "suggestion" not in capsys.readouterr().out
+
+    run(settings=section(suggest=True))
+    assert len(flagged.questions) == 3
+    assert "suggestion: Järjestys" in capsys.readouterr().out
+
+
+def test_only_the_flagged_ones_are_sent(run, flagged):
+    run(settings=section(suggest=True))
+    texts = asked(flagged.questions[-1][1])
+
+    assert texts == [
+        {
+            "number": 1,
+            "text": "Order",
+            "context": "How a list is sorted.",
+            "translation": "Tilaus",
+            "problem": "It means a purchase.",
+        },
+        {
+            "number": 2,
+            "text": "Open",
+            "translation": "Avaa",
+            "problem": "Not natural.",
+        },
+    ]
+
+
+def test_suggestion_is_asked_once(run, flagged, program):
+    before = finnish(program)
+    run(settings=section(suggest=True))
+    questions = len(flagged.questions)
+    run(settings=section(suggest=True))
+
+    assert len(flagged.questions) == questions
+    # A suggestion alone changes nothing.
+    assert finnish(program) == before
+
+
+def test_json_has_the_suggestions(run, flagged, capsys):
+    run("--language", "fi", "--json", settings=section(suggest=True))
+    results = json.loads(capsys.readouterr().out)["results"]
+
+    assert {row["translation"]: row["suggestion"] for row in results} == {
+        "Tilaus": "Järjestys",
+        "Avaa": "Aukaise",
+        "Sulje": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "correction", "problem"),
+    [
+        ("Open", "Avaa", ""),
+        ("Open", "  ", "empty"),
+        ("Open", " Vanha ", "same as the present"),
+        ("Open", "Avaa\x1b[2J", "cannot be shown"),
+        ("Saved: {name}", "Tallennettu", "placeholders"),
+        ("Saved: {name}", "Tallennettu: {nimi}", "placeholders"),
+        ("Saved: {name}", "Tallennettu: {name}", ""),
+        ("<b>Open</b>", "Avaa", "HTML"),
+        ("<b>Open</b>", "<b>Avaa</b>", ""),
+        ("Open", "<script>x</script>", "HTML"),
+        ("Open", "&lt;script&gt;", "HTML"),
+        ("One\ntwo", "Yksi\nkaksi", ""),
+        ("Open Signal", "Avaa Signaali", ""),
+    ],
+)
+def test_checks_of_a_correction(text, correction, problem):
+    found = find_problem(AuditText("k", text, "Vanha", "eng", "fin"), correction)
+
+    assert problem in found
+    assert bool(found) == bool(problem)
+
+
+def test_kept_word_must_stay():
+    text = AuditText("k", "Open Signal", "Vanha", "eng", "fin", keep=("Signal",))
+
+    assert "Signal" in find_problem(text, "Avaa Signaali")
+    assert not find_problem(text, "Avaa Signal")
+
+
+def test_suggestion_that_cannot_be_used_is_not_offered(
+    run, flagged, user, program, capsys
+):
+    flagged.suggestions["Tilaus"] = "<b>Järjestys</b>"
+    user.extend(["y", "n", "n"])
+    run("--language", "fi", "--accept")
+
+    assert "none that can be used" in capsys.readouterr().out
+    assert finnish(program)["sort"] == "Tilaus"
+
+
+# ----------------------------------------------------------------------
+# Accepting
+# ----------------------------------------------------------------------
+
+
+def test_user_accepts_one_by_one(run, flagged, user, program, capsys):
+    user.extend(["what", "y", "n"])
+
+    assert run("--language", "fi", "--accept") == 1
+    assert finnish(program) == {
+        "sort": "Järjestys", "open": "Avaa", "Close": "Sulje", "old": "Vanha",
+    }
+    assert get_translation_service("Order", "Järjestys", "fi", "en") == "ollama"
+    # The new translation is audited next time.
+    assert run("--language", "fi", "--json") == 1
+    assert "Järjestys" in str(flagged.questions[-1][1])
+
+
+def test_result_is_good_when_all_are_corrected(run, flagged, user):
+    user.extend(["y", "yes"])
+
+    assert run("--language", "fi", "--accept") == 0
+
+
+def test_user_writes_a_translation(run, flagged, user, program):
+    user.extend(["e", "Lajittelu", "n"])
+    run("--language", "fi", "--accept")
+
+    assert finnish(program)["sort"] == "Lajittelu"
+    assert get_translation_service("Order", "Lajittelu", "fi", "en") is None
+
+
+def test_wrong_translation_of_the_user_is_asked_again(
+    run, flagged, user, program, capsys
+):
+    user.extend(["e", "{count}", "e", "Lajittelu", "n"])
+    run("--language", "fi", "--accept")
+
+    assert "Not saved. The placeholders" in capsys.readouterr().out
+    assert finnish(program)["sort"] == "Lajittelu"
+
+
+@pytest.mark.parametrize("answers", [["q"], [], ["n", "q"]])
+def test_user_can_stop(run, flagged, user, program, answers):
+    user.extend(answers)
+
+    assert run("--language", "fi", "--accept") == 1
+    assert finnish(program)["sort"] == "Tilaus"
+
+
+def test_accepted_ones_stay_when_the_user_stops(
+    run, flagged, user, program
+):
+    user.extend(["y"])
+    run("--language", "fi", "--accept")
+
+    assert finnish(program)["sort"] == "Järjestys"
+
+
+def test_changed_translation_is_not_replaced(tmp_path):
+    file = tmp_path / "fin.json"
+    file.write_text('{"k": "Korjattu", "other": "x"}')
+    text = AuditText("k", "Order", "Tilaus", "eng", "fin", file=file)
+
+    with pytest.raises(CorrectionError, match="has changed"):
+        save_correction(text, "Järjestys")
+
+    assert json.loads(file.read_text()) == {"k": "Korjattu", "other": "x"}
+
+
+def test_spaces_and_the_other_texts_stay(tmp_path):
+    file = tmp_path / "fin.json"
+    file.write_text('{"a": "1", "k": " Tilaus\\n", "b": "2"}')
+    text = AuditText("k", " Order\n", " Tilaus\n", "eng", "fin", file=file)
+
+    assert save_correction(text, "Järjestys") == " Järjestys\n"
+    assert list(json.loads(file.read_text("utf-8")).items()) == [
+        ("a", "1"), ("k", " Järjestys\n"), ("b", "2"),
+    ]
+
+
+def test_service_that_stops_answering_does_not_lose_the_scores(
+    run, flagged, monkeypatch, capsys
+):
+    run("--language", "fi")
+    capsys.readouterr()
+
+    def post(*_):
+        raise SafeHTTPError("no answer", kind="timeout")
+
+    monkeypatch.setattr("shl.audit.ollama.safe_local_http_post", post)
+
+    assert run("--language", "fi", settings=section(suggest=True)) == 2
+    captured = capsys.readouterr()
+    assert "Order -> Tilaus" in captured.out
+    assert "Suggestions are missing" in captured.err
+
+
+# ----------------------------------------------------------------------
+# The wrong translation does not come back
+# ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("source", "target"), [("en", "fi"), ("eng", "fin"), ("en", "fin"), ("en", "fi-fi")]
+)
+def test_cache_gets_the_correction(cache, source, target):
+    context = "How a list is sorted."
+    key = ("Order", source, target, None, None, None, "", context)
+    cache.set("Order", "Tilaus", source, target, context=context)
+    cache.set("Order", "Tilaus", source, target)
+    router.replace_translation("Order", "Tilaus", "Järjestys", "fin", "eng", context)
+
+    assert cache.get(*key) == "Järjestys"
+    # In another context the same translation can be right.
+    assert cache.get("Order", source, target) == "Tilaus"
+
+
+def test_other_translation_in_the_cache_stays(cache):
+    cache.set("Order", "Lajittelu", "en", "fi")
+    router.replace_translation("Order", "Tilaus", "Järjestys", "fin", "eng")
+
+    assert cache.get("Order", "en", "fi") == "Lajittelu"
+
+
+def test_scripts_are_not_mixed_in_the_cache(cache):
+    cache.set("Open", "打開", "en", "zh")
+    router.replace_translation("Open", "打開", "開啟", "zho-Hant", "eng")
+
+    assert cache.get("Open", "en", "zh") == "打開"
+
+    cache.set("Open", "打開", "en", "zh-hant")
+    router.replace_translation("Open", "打開", "開啟", "zho-Hant", "eng")
+    assert cache.get("Open", "en", "zh-hant") == "開啟"
+
+
+def test_translation_memory_gets_the_correction(cache):
+    cache.memory.stored = "Tilaus"
+    router.replace_translation("Order", "Tilaus", "Järjestys", "fin", "eng")
+    assert cache.memory.stored == "Järjestys"
+
+    router.replace_translation("Order", "Tilaus", "Muu", "fin", "eng")
+    assert cache.memory.stored == "Järjestys"
+
+
+def test_failure_of_the_memory_does_not_stop(cache, caplog):
+    cache.memory.error = MyMemoryError("down")
+    router.replace_translation("Order", "Tilaus", "Järjestys", "fin", "eng")
+
+    assert "memory was not corrected" in caplog.text

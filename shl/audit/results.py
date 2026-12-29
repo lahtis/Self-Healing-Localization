@@ -9,6 +9,7 @@ from pathlib import Path
 from .database import AuditDatabase, make_id
 from .scoring import QUESTION_VERSION, AuditScore
 from .settings import AuditSettings
+from .suggestions import SUGGESTION_VERSION
 from .texts import AuditText
 
 
@@ -68,4 +69,30 @@ class AuditResults:
                     settings.service,
                     settings.model,
                 ),
+            )
+
+    def get_suggestion(self, text: AuditText, settings: AuditSettings) -> str | None:
+        """Return an earlier suggestion, "" if the model had no usable one, or None."""
+        if not self._database.path.exists():
+            return None
+
+        with self._database.connect() as connection:
+            row = connection.execute(
+                "SELECT suggestion FROM suggestions WHERE suggestion_id = ?",
+                (make_id(_audit_id(text, settings), SUGGESTION_VERSION),),
+            ).fetchone()
+
+        return row[0] if row else None
+
+    def save_suggestion(
+        self,
+        text: AuditText,
+        settings: AuditSettings,
+        suggestion: str,
+    ) -> None:
+        """Save a suggestion, so that it is not asked again."""
+        with self._database.connect() as connection:
+            connection.execute(
+                "INSERT OR REPLACE INTO suggestions VALUES (?, ?)",
+                (make_id(_audit_id(text, settings), SUGGESTION_VERSION), suggestion),
             )

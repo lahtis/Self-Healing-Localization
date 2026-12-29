@@ -37,6 +37,7 @@ from .exceptions import (
 from .glossary import Glossary
 from .html import clean_plain_text, has_hidden_markup, is_plain_text
 from .memory.memory_manager import MemoryManager
+from .memory.private_mymemory import MyMemoryError
 from .metadata import TranslationRequest, TranslationResult
 from .processor import ProcessingResult, TranslationProcessor
 from .provider_cache import load_cache
@@ -908,6 +909,92 @@ def _with_kept_words(request: TranslationRequest) -> TranslationRequest:
 
     words = _glossary.get_kept_words(request.text, language)
     return replace(request, keep_words=(*request.keep_words, *words))
+
+
+def replace_translation(
+    text: str,
+    old: str,
+    new: str,
+    target_lang: str,
+    source_lang: str,
+    context: str = "",
+) -> None:
+    """Replace a wrong translation in the cache and in the translation memory.
+
+    Otherwise the wrong one would come back when the text is translated
+    again. The translation memory is changed only if it is on.
+
+    Args:
+        text: The original text.
+        old: The wrong translation.
+        new: The right translation.
+        target_lang: Language of the translation.
+        source_lang: Language of the text.
+        context: The context of the text, if it has one.
+    """
+    request = _with_kept_words(
+        TranslationRequest(
+            text=text,
+            source_lang=source_lang,
+            target_lang=target_lang,
+            context=context or None,
+        )
+    )
+    glossary = request.glossary_signature
+
+    # The cache has the codes as the program gave them, such as fi or fin.
+    for source in _code_forms(source_lang):
+        for target in _code_forms(target_lang):
+            _translation_cache.replace(
+                old,
+                new,
+                text,
+                source,
+                target,
+                None,
+                None,
+                None,
+                glossary,
+                request.full_context,
+            )
+
+    options = {
+        "source_text": text,
+        "source_lang": source_lang,
+        "target_lang": target_lang,
+        "glossary": glossary,
+        "context": request.full_context,
+    }
+
+    try:
+        if _memory_manager.search_translation(**options) == old:
+            _memory_manager.delete_translation(**options)
+            _memory_manager.store_translation(translated_text=new, **options)
+    except MyMemoryError as error:
+        logger.warning("The translation memory was not corrected: %s", error)
+
+
+def _code_forms(language: str) -> list[str]:
+    """Return the ways to write the code of a language."""
+    identity = language_parser.get_text_id(language)
+    script = language_parser.get_script(language)
+    region = language_parser.get_default_region(language)
+    forms = {language, identity, language_parser.get_bcp47(language)}
+
+    for code in (
+        language_parser.get_iso639_1(language),
+        language_parser.get_iso639_3(language),
+    ):
+        forms |= {code, f"{code}-{script}", f"{code}-{region}"} if code else set()
+
+    # A code without the script can mean another language, as "zh" of "zh-Hant".
+    codes = {
+        form
+        for form in forms
+        if form
+        and language_parser.get_text_id(form) == identity
+    }
+    return sorted(codes | {code.lower() for code in codes})
 
 
 class _ServiceNeeded(Exception):

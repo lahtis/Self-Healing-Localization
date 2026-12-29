@@ -9,8 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl audit --accept`: the model suggests corrections for the flagged translations, and the
+  user accepts, edits or skips them one by one. An accepted one replaces the wrong translation
+  also in the cache and in the translation memory.
 - `shl audit`: a language model in Ollama gives scores to the translations and flags the ones
-  that look wrong. It changes nothing, and it is off until it is turned on in the new `audit`
+  that look wrong. It changes nothing by itself, and it is off until it is turned on in the new `audit`
   section of `shl-policy-config.json`. The address of Ollama is `providers.ollama.url` in
   `shl-config.json`. The model gets the texts in groups of 20 with their contexts. In a
   measurement with 158 translations the better model found 60 of 61 errors and flagged 2 of

@@ -93,7 +93,8 @@ Kielimalli pisteyttää valmiit käännökset ja kertoo, mitkä näyttävät vä
 shl audit locales/ --base-lang en --language fi --source src/
 ```
 
-Auditointi käyttää omalla koneella toimivaa Ollamaa, eikä se muuta käännöksiä. Ota se ensin
+Valinnalla `--accept` malli ehdottaa myös korjauksia, ja hyväksyt ne yksi kerrallaan. Ilman sitä
+mikään ei muutu. Auditointi käyttää omalla koneella toimivaa Ollamaa. Ota se ensin
 käyttöön [asetuksissa](../en/guides/configuration.md#audit). Komennon ohje on
 [komentorivin oppaassa](../en/guides/command_line.md#shl-audit).
 

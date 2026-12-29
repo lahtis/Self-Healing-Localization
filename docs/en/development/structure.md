@@ -30,6 +30,8 @@ shl/
 │   ├── origins.py               Which service made a translation
 │   ├── texts.py                 Collects the translations and their contexts
 │   ├── scoring.py               The question to the language model, and its answer
+│   ├── suggestions.py           Asks for corrections and checks them
+│   ├── corrections.py           Saves a correction that the user has accepted
 │   ├── ollama.py                Asks a model in Ollama
 │   ├── auditor.py               Audits the translations one by one
 │   ├── settings.py              "audit" of shl-policy-config.json

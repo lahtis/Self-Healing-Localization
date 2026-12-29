@@ -35,7 +35,7 @@ These are settled. Do not plan against them.
 
 ## Audit
 
-Status on 2026-12-29: steps 1, 2 and 3 are done. SHL saves
+Status on 2026-12-29: steps 1, 2, 3 and 5 are done. SHL saves
 [which service made each translation](../guides/usage.md#which-service-made-a-translation),
 and [`shl audit`](../guides/command_line.md#shl-audit) gives scores with a model in Ollama.
 The help of the [SHL Policy Editor](../guides/policy_editor.md) already tells about the audit.
@@ -58,7 +58,6 @@ in a sorting menu passes them.
 | Need | Now | Plan |
 | --- | --- | --- |
 | Limits of use | The audit is not counted in `shl usage`, because Ollama is free | Count the services that cost money, so that the user can limit the costs. This must be ready before step 4 |
-| Suggestions | None | A setting `suggest`, and a correction in the answer of the model |
 
 ### Rules
 
@@ -85,7 +84,7 @@ Each step is useful alone and can be released alone.
 3. Done: the audit was [measured](testing.md#how-well-the-audit-finds-errors), and the texts
    are now sent in groups
 4. **ChatGPT, Gemini and Claude**, each tested with a real key
-5. **Suggestions**, and the command that accepts them
+5. Done: suggestions, and `shl audit --accept`
 6. **The Audit view of the Policy Editor.** It is a separate project. The settings are in the
    [configuration guide](../guides/configuration.md#audit)
 

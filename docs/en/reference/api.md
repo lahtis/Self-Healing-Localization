@@ -513,6 +513,7 @@ Saved translations, also on the disk.
 | `save_to_disk()` | Save the cache to disk, together with the entries of other programs. |
 | `get(text, source_lang, target_lang, formality=None, context_type=None, style_id=None, glossary='', context='')` | Return a saved translation, or None if there is none or it is too old. |
 | `set(text, translated, source_lang, target_lang, formality=None, context_type=None, style_id=None, glossary='', context='')` | Save a translation. |
+| `replace(old, new, *key)` | Replace a saved translation, if it is the old one. key has the same values as get(). Return True if it was replaced. |
 | `clear()` | Remove all the translations. |
 | `size()` | Return the number of the translations. |
 | `is_dirty()` | Return True when there are changes that are not on the disk. |

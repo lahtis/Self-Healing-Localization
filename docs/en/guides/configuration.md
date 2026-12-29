@@ -296,6 +296,7 @@ the command. To turn it off again, change `enabled` to `false`. Turn it on in th
 | `min_score` | 80 | A translation with a lower score is flagged. From 0 to 100 |
 | `group_size` | 20 | How many texts the model gets at once. It judges a text better when it sees the others |
 | `sample_rate` | 1.0 | Share of the texts to audit. `0.2` audits a fifth, always the same texts |
+| `suggest` | `false` | Is a correction asked for the flagged translations. `shl audit --accept` always asks for them |
 | `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow, because Ollama loads the model |
 | `retry`, `retry_delay` | 2, 2.0 | How many times to try again when Ollama does not answer, and the seconds between |
 | `priority` | 1 | The smallest number is used if several services are on |
@@ -307,8 +308,8 @@ The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default
 `http://localhost:11434`. Only an address on this computer or in the internal network is
 accepted.
 
-The scores are in `~/.config/shl/audits.sql`. It has only a hash of each text, but the reason
-that the model gives can quote words of it.
+The scores are in `~/.config/shl/audits.sql`. It has only a hash of each text and translation,
+but the reasons and the suggestions of the model are saved as they are.
 
 ## Language lists
 

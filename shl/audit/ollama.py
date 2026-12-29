@@ -4,23 +4,13 @@ Author: Tuomas Lähteenmäki
 License: MIT
 """
 
-from collections.abc import Sequence
 from typing import Any
 
 from shl.config import get_config_value
 from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import is_allowed_local_url, safe_local_http_post
 
-from .scoring import (
-    INSTRUCTIONS,
-    AuditError,
-    AuditRequest,
-    AuditScore,
-    AuditServiceError,
-    make_question,
-    make_schema,
-    read_answer,
-)
+from .scoring import AuditError, AuditServiceError
 from .settings import AuditSettings, AuditSettingsError
 
 # Enough for one text. A model that does not stop is cut here.
@@ -46,22 +36,28 @@ class OllamaAuditor:
 
         self.url = f"{address.rstrip('/')}/api/chat"
 
-    def score(self, requests: Sequence[AuditRequest]) -> list[AuditScore | AuditError]:
-        """Return the scores of a group of translations."""
+    def ask(
+        self,
+        instructions: str,
+        data: str,
+        schema: dict[str, Any],
+        count: int,
+    ) -> object:
+        """Return the answer of the model to a question about count texts."""
         question: dict[str, Any] = {
             "model": self.settings.model,
             "messages": [
-                {"role": "system", "content": INSTRUCTIONS},
-                {"role": "user", "content": make_question(requests)},
+                {"role": "system", "content": instructions},
+                {"role": "user", "content": data},
             ],
-            "format": make_schema(len(requests)),
+            "format": schema,
             "stream": False,
             "think": False,
             # The same text must get the same scores.
             "options": {
                 "temperature": 0,
                 "seed": 0,
-                "num_predict": MAX_ANSWER_TOKENS * (len(requests) + 1),
+                "num_predict": MAX_ANSWER_TOKENS * (count + 1),
                 "num_ctx": CONTEXT_TOKENS,
             },
         }
@@ -82,5 +78,4 @@ class OllamaAuditor:
             raise AuditError(message) from error
 
         reply = answer.get("message")
-        content = reply.get("content") if isinstance(reply, dict) else None
-        return read_answer(content, len(requests))
+        return reply.get("content") if isinstance(reply, dict) else None
