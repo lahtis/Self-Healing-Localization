@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The README starts with the installation and the basic use, and then leads to the
+  guides in `docs/en`. It also tells how to install and use the SHL Policy Editor,
+  which has a guide of its own, `docs/en/guides/policy_editor.md`, and a new
+  screenshot.
 - In a new policy file LibreTranslate requires `LIBRETRANSLATE_API_KEY`, and is
   skipped without it. For your own server without a key, use Local, or remove the
   name from `requires_env`. Existing policy files are not changed.

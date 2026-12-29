@@ -14,47 +14,126 @@
 
 ---
 
-## The self-healing loop
+## What SHL does
 
-1. You add `ui_text("Settings", "Settings")` to your code.
-2. You start your app.
-3. SHL scans your source, finds the new key, translates it, and saves it.
-4. Next time the user opens the menu, the translation is already there.
+You write the texts of your application in one language. When a user needs
+another language, SHL finds the texts that are missing, translates them and saves
+them to a JSON file.
 
-**Missing key → translate → save → ready.**
+**Missing key → translate → save → reuse.**
 
-This is what "self-healing" means: the library notices what's missing
-and fixes it — without you having to run a build step, update a `.pot`
-file, or wait for a translator.
+- **Automatic** — missing language files and keys are created on first use.
+- **You stay in control** — translations are plain JSON files. SHL never
+  overwrites the texts you edit.
+- **Resilient** — if one translation service fails, the next one takes over.
+- **Works offline** — with LibreTranslate on your own computer.
+- **No dependencies** — the library needs only Python.
 
 ---
 
+## Installation
 
-## Why SHL?
+SHL needs Python 3.10 or newer.
 
-Most localization libraries assume you will maintain translation files by hand.
-SHL assumes the opposite: **missing translations are a bug, and bugs should fix
-themselves.**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install self-healing-localization
+```
 
-## Why SHL?
+---
 
-- **Automatic** — missing keys are created and translated on first use.
-- **Self-healing** — add a new string, and the translation is ready on
-  the next startup. No manual step.
-- **Eager, not lazy** — translations are done at startup, not when the
-  user opens a menu. No UI lag.
-- **Resilient** — if one provider fails, the next one takes over.
-- **Offline-capable** — works without API keys (local translation).
-- **Zero-dependency core** — no GUI, no ORM, no framework.
-- **gettext-style API, JSON under the hood** — `L("key")` and
-  `ui_text(...)` feel familiar, but translations live in plain
-  `locales/<lang>.json` files. No `.po` parsing, no `.mo` compilation.
-- **Works alongside gettext** — the scanner already recognizes `_()`,
-  `gettext()`, and `ngettext()` calls.
-- **10 providers** — Local, MyMemory, DeepL, Google, Microsoft,
-  LibreTranslate, LibreTranslate Community, Papago, Yandex,
-  DetectLanguage.
-  
+## Basic usage
+
+### 1. Use `ui_text()` for the texts of your application
+
+Save this as `app.py`:
+
+```python
+from shl.engine import LocalizationEngine
+
+engine = LocalizationEngine(
+    base_lang="eng",
+    lang_code="fin",
+    config={"m_translation_enabled": True},
+)
+
+print(engine.ui_text("greeting", "Hello!"))
+print(engine.ui_text("settings", "Settings"))
+```
+
+- `base_lang` is the language of the texts in your code.
+- `lang_code` is the language the user sees. If you leave it out, SHL uses the
+  language of the system.
+- `m_translation_enabled` turns on machine translation. It is off by default.
+- `ui_text(key, default)` returns the text of the key in the user's language.
+
+Run it once:
+
+```bash
+python app.py
+```
+
+It prints the texts in English and a warning, because no translation service is
+enabled yet.
+The first run creates the settings files in `~/.config/shl`.
+
+### 2. Enable a translation service
+
+Open `~/.config/shl/shl-policy-config.json` and change `"enabled"` to `true` for
+the service you want. You can also do this with the
+[SHL Policy Editor](#shl-policy-editor). Two easy ones to start with:
+
+| Service | What it needs |
+|---|---|
+| `MyMemory` | Your email address in `~/.config/shl/.env`: `MYMEMORY_EMAIL=your@email.com` |
+| `Local` | [LibreTranslate](https://github.com/LibreTranslate/LibreTranslate) running on your own computer at `http://localhost:5000`. No key |
+
+### 3. Run it again
+
+```text
+Hei!
+Asetukset
+```
+
+SHL saved the translations to `locales/fin.json`:
+
+```json
+{
+    "greeting": "Hei!",
+    "settings": "Asetukset"
+}
+```
+
+From now on the texts are read from the file, without calling the service. When you
+add a new `ui_text()` to your code, SHL translates only the new text. If a
+translation is not good, edit the file.
+
+### Changing the language
+
+```python
+engine.set_language("swe")
+print(engine.ui_text("greeting", "Hello!"))
+```
+
+---
+
+## More ways to use SHL
+
+The guides in [docs/en](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/) tell more:
+
+| I want to | Guide |
+|---|---|
+| Read everything in one place | [SHL Guide](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md) |
+| Choose a translation service | [Which provider should I use?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#which-provider-should-i-use) |
+| Translate a text directly, without language files | [Direct translation](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#direct-translation-smart-routing) |
+| Localize AI prompts | [Prompt templates](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#prompt-templates) |
+| Use another script or region, such as `zh-Hant` | [Language codes](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#language-codes) |
+| Move from gettext | [Coming from gettext?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#coming-from-gettext) |
+| Set API keys and server addresses | [Configuration](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md) |
+| Synchronize all languages or search the translation memory | [Usage guide](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md) |
+| Solve a problem | [Troubleshooting](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#troubleshooting) |
+
 ---
 
 ## The ecosystem
@@ -70,87 +149,6 @@ that share the same core.
 | **Digital Guestbook** | Demo application: a multilingual guestbook for hotels | Flet | [Codeberg](https://codeberg.org/lahtis/Digital-Guestbook) |
 
 You only need `shl`. The rest are optional.
----
-
-## Quick Start
-
-### Installation
-
-```bash
-pip install self-healing-localization
-```
-
-### 2. Configure a provider (optional)
-Without a provider SHL creates the missing keys with their default text. To get
-them translated, enable at least one provider in
-`~/.config/shl/shl-policy-config.json`: in a new installation every provider is
-disabled. SHL creates the file on the first run. Put the API key in
-`~/.config/shl/.env`:
-
-```ini
-# Free tier — good for small projects
-MYMEMORY_EMAIL=your@email.com
-
-# Or: best quality (paid)
-# DEEPL_API_KEY=your-api-key
-
-# Or: self-hosted LibreTranslate at http://localhost:5000, no key needed.
-# Enable the "Local" provider in ~/.config/shl/shl-policy-config.json.
-# The address is providers.local.url in ~/.config/shl/shl-config.json.
-```
-
-> **Note:** Machine translation is off by default. Turn it on with
-> `m_translation_enabled`, as in the example below.
-
-### Short example
-
-```python
-from shl.engine import LocalizationEngine
-
-config = {"m_translation_enabled": True}
-engine = LocalizationEngine(base_lang="eng", lang_code="fin", config=config)
-print(engine.ui_text("greeting", "Hello!"))
-```
-
-And `locales/fin.json` now contains:
-```json
-{
-    "greeting": "Hei!"
-}
-```
-
-That's it. The key "greeting" did not exist, so SHL created it,
-translated "Hello!" → "Hei!", and saved the result. The next time
-the app runs, the translation is read from disk — no network call.
-
-### What just happened?
-
-1. `LocalizationEngine(lang_code="fin")` — user wants Finnish UI.
-2. `ui_text("greeting", "Hello!")` — the key `"greeting"` is not in
-   `locales/fin.json`.
-3. SHL asks the provider router for a translation: `"Hello!"` → `"Hei!"`.
-4. The result is saved to `locales/fin.json` with the key `"greeting"`.
-5. Next run: `ui_text("greeting", "Hello!")` returns `"Hei!"` directly
-   from disk — no provider call.
-
-This is the self-healing loop: **missing key → translate → save → reuse.**
-
-This is the self-healing loop: missing key → translate → save → reuse.
-
-
-### With machine translation enabled
-```python
-from shl.engine import LocalizationEngine
-
-config = {"m_translation_enabled": True}
-engine = LocalizationEngine(lang_code="fin", config=config)
-print(engine.ui_text("greeting", "Hello!"))
-```
-Output: 
-
-Hei!
-
-That's it. The key "greeting" did not exist in locales/fin.json, so SHL created it, translated "Hello!" → "Hei!", and saved the result. The next time the app runs, the translation is read from disk — no network call.
 
 ---
 
@@ -178,14 +176,45 @@ arrange localization files in a location your application can write to.
 
 ---
 
-## Documentation
-- Canonical Repository (Codeberg): https://codeberg.org/lahtis/Self_Healing_Localization
-- GitHub Mirror: https://github.com/lahtis/Self-Healing-Localization
-- Documentation: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs
-- Full guide: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md
-- Demo video: https://www.youtube.com/watch?v=t5veRZtt3dU
-- SHL Policy Editor: https://codeberg.org/lahtis/shl_policy_editor
+## SHL Policy Editor
 
+[SHL Policy Editor](https://codeberg.org/lahtis/shl_policy_editor) is a separate
+GTK4 program for Linux. With it you choose the translation services and their order
+without editing JSON by hand. SHL does not need it.
+
+![SHL Policy Editor showing the settings of the Local service](https://codeberg.org/lahtis/Self_Healing_Localization/raw/branch/main/docs/img/ui-policy-editor.png)
+
+### Install the editor
+
+On Ubuntu 24.04 or newer and Linux Mint 22 or newer:
+
+```bash
+sudo add-apt-repository ppa:lahtis/shl-policy-editor
+sudo apt update
+sudo apt install shl-policy-editor
+```
+
+On other systems, [install it from the source code](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/policy_editor.md#from-the-source-code).
+
+### Use the editor
+
+1. Start **SHL Policy Editor** from the menu, or run `shl-policy-editor`. The first
+   time it opens `~/.config/shl/shl-policy-config.json`, the file that SHL reads.
+2. Click a service in the list and turn on **Enabled**.
+3. Drag the services into the order in which SHL tries them.
+4. Save with **Ctrl+S**. SHL uses the new settings without a restart.
+
+The [Policy Editor guide](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/policy_editor.md) tells about language detection,
+server addresses, the translation memory and projects.
+
+---
+
+## Links
+
+- Canonical repository (Codeberg): https://codeberg.org/lahtis/Self_Healing_Localization
+- GitHub mirror: https://github.com/lahtis/Self-Healing-Localization
+- Documentation: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/
+- Demo video: https://www.youtube.com/watch?v=t5veRZtt3dU
 
 ---
 
@@ -212,5 +241,3 @@ With SHL, any project can become multilingual — automatically, reliably, and w
 
 
 #localization • #i18n • #l10n • #self-healing • #translation • #multilingual #json • #python • #developer-tools • #automation • #templates • #cli #ai-assisted • #language-files • #internationalization • #localization-engine
-
-

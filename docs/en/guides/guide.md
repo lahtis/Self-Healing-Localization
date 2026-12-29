@@ -110,7 +110,7 @@ For fine-grained control over providers, use shl-policy-config.json:
 }
 ```
 
-> Tip: Use the SHL Policy Editor
+> Tip: Use the [SHL Policy Editor](policy_editor.md)
 > to edit this file visually.
 
 ## Basic usage
@@ -421,7 +421,7 @@ shown, but the key is not saved, so the next run will try again.
 ## See also
 
 - [README](../../../README.md) — quick overview
-- [Policy Editor](https://codeberg.org/lahtis/shl_policy_editor) — visual config editor
+- [Policy Editor](policy_editor.md) — visual config editor
 - Digital Guestbook — demo application
 - [Codeberg repository](https://codeberg.org/lahtis/Self_Healing_Localization)
 
