@@ -16,6 +16,8 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+from shl.json_file import write_json
+
 from .config_check import check_config
 
 logger = logging.getLogger(__name__)
@@ -65,20 +67,8 @@ def _write_config(config: dict[str, Any]) -> bool:
     Uses a temporary file and replaces the target atomically to avoid
     leaving a partially written configuration file.
     """
-    temp_path = CONFIG_PATH.with_suffix(".json.tmp")
-
     try:
-        with open(temp_path, "w", encoding="utf-8") as f:
-            json.dump(
-                config,
-                f,
-                indent=4,
-                ensure_ascii=False,
-            )
-            f.write("\n")
-
-        temp_path.replace(CONFIG_PATH)
-
+        write_json(CONFIG_PATH, config, end="\n")
         return True
 
     except Exception as exc:
@@ -87,12 +77,6 @@ def _write_config(config: dict[str, Any]) -> bool:
             CONFIG_PATH,
             exc,
         )
-
-        try:
-            if temp_path.exists():
-                temp_path.unlink()
-        except OSError:
-            pass
 
         return False
 

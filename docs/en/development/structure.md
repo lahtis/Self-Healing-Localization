@@ -33,6 +33,7 @@ shl/
 │   ├── checked_connection.py    Connects only to an address that was checked
 │   └── language_file.py         Lets several programs save the same language file
 ├── data/                        GLFM database and default settings
+├── json_file.py                 Writes a JSON file at once, never a part of it
 ├── language_parser.py           Resolves a language code with GLFM
 ├── language_validator.py        Language information from GLFM
 ├── logging_config.py            Logging

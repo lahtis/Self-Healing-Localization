@@ -95,6 +95,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Two programs that translated at the same time could fail with "All translation services
+  failed", because they wrote the language lists through the same temporary file. All JSON
+  files are now written the same safe way.
 - Several programs can use the same translation cache at the same time, and they use each
   other's translations. Before, each of them removed the translations of the others.
 - Translations made less than two seconds after the last save of the cache are now saved

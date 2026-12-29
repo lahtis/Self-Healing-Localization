@@ -9,7 +9,6 @@ other GUI toolkit.
 """
 import json
 import logging
-import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -24,6 +23,7 @@ from shl.engine.translation import translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
 from shl.extract.scanner import merge_keys, scan_tree
 from shl.gui.paths import Paths
+from shl.json_file import write_json
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.language_file import locked_folder
 
@@ -54,11 +54,7 @@ def _save_json(path: Path, data: dict[str, str]) -> bool:
         path.parent.mkdir(parents=True, exist_ok=True)
         with locked_folder(path.parent):
             data.update(_load_json(path))
-            tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-                f.flush()
-            tmp.replace(path)
+            write_json(path, data, indent=2)
         return True
     except OSError as exc:
         logger.error("Failed to save %s: %s", path, exc)

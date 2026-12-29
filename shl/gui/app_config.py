@@ -3,6 +3,7 @@ import json
 from typing import Any, ClassVar
 
 from shl.gui.paths import Paths
+from shl.json_file import write_json
 from shl.utils.defaults import DEFAULT_LANGUAGE
 
 
@@ -35,11 +36,7 @@ class AppConfig:
 
     def _save(self, data: dict[str, Any]) -> bool:
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".json.tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
-            tmp.replace(self.path)
+            write_json(self.path, data, indent=2)
             return True
         except OSError:
             return False

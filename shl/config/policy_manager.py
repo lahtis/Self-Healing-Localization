@@ -23,6 +23,7 @@ from shl.config.provider_capabilities import (
     PROVIDER_CAPABILITIES,
     PROVIDER_DENY,
 )
+from shl.json_file import write_json
 
 if TYPE_CHECKING:
     # Python 3.10 has no typing.Self.
@@ -335,15 +336,7 @@ class ConfigManager:
             },
         }
 
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-
-        with open(self.path, "w", encoding="utf-8") as f:
-            json.dump(
-                default_config,
-                f,
-                indent=4,
-                ensure_ascii=False,
-            )
+        write_json(self.path, default_config)
 
         logger.debug("Created default config at %s", self.path)
 
@@ -726,29 +719,8 @@ class ConfigManager:
 
             settings[key] = value
 
-            # Declared before the try block so the except handler can
-            # safely check whether a partial temp file was created.
-            temp_path: Path | None = None
-
             try:
-                temp_path = self.path.with_suffix(
-                    self.path.suffix + ".tmp"
-                )
-
-                with open(
-                    temp_path,
-                    "w",
-                    encoding="utf-8",
-                ) as f:
-                    json.dump(
-                        config,
-                        f,
-                        indent=4,
-                        ensure_ascii=False,
-                    )
-                    f.write("\n")
-
-                temp_path.replace(self.path)
+                write_json(self.path, config, end="\n")
 
                 self._config = config
                 self._last_mtime = self.path.stat().st_mtime
@@ -759,11 +731,5 @@ class ConfigManager:
                 logger.warning(
                     "Failed to save configuration: %s", exc
                 )
-
-                try:
-                    if temp_path is not None and temp_path.exists():
-                        temp_path.unlink()
-                except OSError:
-                    pass
 
                 return False

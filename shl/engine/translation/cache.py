@@ -13,13 +13,13 @@ import contextlib
 import hashlib
 import json
 import logging
-import os
 import threading
 import time
 import weakref
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from shl.json_file import write_json
 from shl.utils.language_file import file_state, locked_folder
 
 if TYPE_CHECKING:
@@ -169,9 +169,6 @@ class TranslationCache:
             return False
 
         path = self.persist_path
-        tmp_path = path.with_name(
-            f"{path.name}.{os.getpid()}-{threading.get_ident()}.tmp"
-        )
 
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -181,10 +178,7 @@ class TranslationCache:
             with self._lock, locked_folder(path.parent):
                 self._load_from_disk()
 
-                with tmp_path.open("w", encoding="utf-8") as f:
-                    json.dump(self.cache, f, indent=2, ensure_ascii=False)
-
-                os.replace(tmp_path, path)
+                write_json(path, self.cache, indent=2)
 
                 self._file_state = file_state(path)
                 self._dirty = False
@@ -195,8 +189,6 @@ class TranslationCache:
 
         except OSError as e:
             logger.error(f"Failed to save cache to disk: {e}")
-            with contextlib.suppress(OSError):
-                tmp_path.unlink()
             return False
 
     def _maybe_save(self, min_interval: float = 2.0) -> None:

@@ -18,9 +18,7 @@ Description:
 
 import json
 import logging
-import os
 import shutil
-import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -28,6 +26,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 from shl._version import __version__ as SHL_VERSION
+from shl.json_file import write_json
 from shl.utils.language_lists import MAX_AGE_SECONDS, is_older
 from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import safe_local_urlopen as urlopen
@@ -37,8 +36,6 @@ logger = logging.getLogger(__name__)
 
 CACHE_FILE = Path.home() / ".cache" / "shl" / "local_languages_cache.json"
 FETCH_TIMEOUT_SECONDS = 5
-
-_save_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------------------
@@ -119,32 +116,15 @@ def save_cache(languages: list[str]) -> None:
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
 
-    # Every request may save the list, and they use the same temporary file.
-    with _save_lock:
-        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-
-        tmp_path = CACHE_FILE.with_suffix(".json.tmp")
-
-        try:
-            with tmp_path.open("w", encoding="utf-8") as file:
-                json.dump(cache, file, indent=4, ensure_ascii=False)
-                file.flush()
-                os.fsync(file.fileno())
-
-            os.replace(tmp_path, CACHE_FILE)
-
-        except OSError as error:
-            logger.error(
-                "Failed to write local languages cache %s: %s",
-                CACHE_FILE,
-                error,
-            )
-            if tmp_path.exists():
-                try:
-                    tmp_path.unlink()
-                except OSError:
-                    pass
-            raise
+    try:
+        write_json(CACHE_FILE, cache)
+    except OSError as error:
+        logger.error(
+            "Failed to write local languages cache %s: %s",
+            CACHE_FILE,
+            error,
+        )
+        raise
 
 
 def is_stale(

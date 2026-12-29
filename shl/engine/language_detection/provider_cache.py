@@ -20,7 +20,6 @@ Description:
 
 import json
 import logging
-import os
 import shutil
 from collections.abc import Callable
 from datetime import datetime
@@ -33,6 +32,7 @@ from typing import Any, TypeGuard
 from urllib.request import Request
 
 from shl.config import get_config_value
+from shl.json_file import write_json
 from shl.utils.env_loader import get_env_value
 from shl.utils.language_lists import ListSource, refresh
 from shl.utils.safe_http import safe_urlopen as urlopen
@@ -162,25 +162,8 @@ def _write_cache(cache: dict) -> None:
     corrupt an existing cache.
     """
 
-    CACHE_FILE.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    tmp_path = CACHE_FILE.with_suffix(".json.tmp")
-
     try:
-        with tmp_path.open("w", encoding="utf-8") as file:
-            json.dump(
-                cache,
-                file,
-                indent=4,
-                ensure_ascii=False,
-            )
-            file.flush()
-            os.fsync(file.fileno())
-
-        os.replace(tmp_path, CACHE_FILE)
+        write_json(CACHE_FILE, cache)
 
     except OSError as error:
         logger.error(
@@ -188,11 +171,6 @@ def _write_cache(cache: dict) -> None:
             CACHE_FILE,
             error,
         )
-        if tmp_path.exists():
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
         raise
 
 

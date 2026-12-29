@@ -17,7 +17,6 @@ Description:
 """
 
 import atexit
-import contextlib
 import json
 import logging
 import os
@@ -27,6 +26,7 @@ from datetime import datetime
 from typing import Any
 
 from shl.config.settings import get_saved_language
+from shl.json_file import write_json
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
     base_language,
@@ -226,37 +226,8 @@ class TemplateLocalizer:
         filepath: str | None = None,
     ) -> bool:
         filepath = filepath or self.lang_file
-        # Own name for every writer, because another Localizer may be
-        # saving the same file.
-        tmp_path = f"{filepath}.{os.getpid()}-{threading.get_ident()}.tmp"
-
         try:
-            directory = os.path.dirname(filepath)
-
-            if directory:
-                os.makedirs(
-                    directory,
-                    exist_ok=True,
-                )
-
-            with open(
-                tmp_path,
-                "w",
-                encoding="utf-8",
-            ) as file:
-                json.dump(
-                    templates,
-                    file,
-                    indent=4,
-                    ensure_ascii=False,
-                )
-                file.flush()
-                os.fsync(file.fileno())
-
-            os.replace(
-                tmp_path,
-                filepath,
-            )
+            write_json(filepath, templates)
 
             if not self._shutting_down:
                 logger.debug(
@@ -274,9 +245,6 @@ class TemplateLocalizer:
                     filepath,
                     error,
                 )
-
-            with contextlib.suppress(OSError):
-                os.remove(tmp_path)
 
             return False
 
