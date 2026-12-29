@@ -109,6 +109,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- An answer of MyMemory that is the translation of another text is no longer saved. The
+  match must be at least 0.85 instead of 0.1. When MyMemory has no translation, it is not
+  asked again, but the next service is used at once.
 - The languages of MyMemory: 17 codes that the service refuses are removed, and 11 languages
   that it translates are added, such as Cebuano, Hawaiian and Kurdish. Javanese has the
   code that the service accepts.

@@ -32,6 +32,7 @@ from ...errors.providers import MYMEMORY
 from ..exceptions import (
     InvalidRequestError,
     LanguageNotSupportedError,
+    NoTranslationError,
     ProviderAccessError,
     RateLimitExceededError,
     ServiceUnavailableError,
@@ -46,6 +47,11 @@ logger = logging.getLogger(__name__)
 
 
 MYMEMORY_TIMEOUT = 10
+
+# The match (0-1) that MyMemory gives to its machine translations. A lower
+# match is a stored translation of another text, such as "Save" for
+# "Save changes". Measured in docs/en/development/service_languages.md.
+MIN_MATCH = 0.85
 MYMEMORY_DEFAULT_URL = "https://api.mymemory.translated.net/get"
 
 
@@ -286,7 +292,7 @@ class MyMemoryAdapter(TranslationProvider):
                 not isinstance(translated, str)
                 or not translated.strip()
             ):
-                raise TranslationError(
+                raise NoTranslationError(
                     "MyMemory returned empty text."
                 )
 
@@ -295,11 +301,11 @@ class MyMemoryAdapter(TranslationProvider):
                     "MyMemory returned unchanged text."
                 )
 
-            # 2. Weak match quality.
-            if match_quality < 0.1:
-                raise TranslationError(
-                    "MyMemory returned suspiciously weak match "
-                    f"quality ({match_quality})."
+            # 2. A translation of another text.
+            if match_quality < MIN_MATCH:
+                raise NoTranslationError(
+                    "MyMemory returned the translation of another text "
+                    f"(match {match_quality})."
                 )
 
             # 3. Suspiciously short output.

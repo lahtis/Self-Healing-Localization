@@ -23,6 +23,7 @@ from .cache import TranslationCache
 from .exceptions import (
     InvalidRequestError,
     LanguageNotSupportedError,
+    NoTranslationError,
     ProviderAccessError,
     RateLimitExceededError,
     ServiceUnavailableError,
@@ -1237,6 +1238,10 @@ def translate_text_with_metadata(
                 # The answer would be the same again: the text is too long
                 # for the service, or the key is wrong.
                 logger.warning("Provider '%s' refused: %s", service, error)
+                break
+
+            except NoTranslationError as error:
+                logger.debug("Provider '%s' was skipped: %s", service, error)
                 break
 
             except TranslationError as error:

@@ -16,6 +16,10 @@ class UnchangedTranslationError(TranslationError):
     """Raised when a provider returns the original text."""
 
 
+class NoTranslationError(TranslationError):
+    """Raised when a provider answers that it has no translation for the text."""
+
+
 class ServiceUnavailableError(TranslationError):
     """Raised when an external translation microservice or mirror is down, timed out, or unreachable."""
 

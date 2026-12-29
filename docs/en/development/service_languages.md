@@ -74,6 +74,24 @@ with five more texts, such as "Save" and "Cancel":
 The menu is not used as a source in the code. It is a part of a web page and not of the
 API, it can change without notice, and the API refuses one of its codes (`rm-RO`).
 
+### How good a match must be
+
+MyMemory gives a match from 0 to 1 with every answer. It was measured with short texts of
+user interfaces, 90 of them through SHL in 12 languages, such as Finnish, German, Arabic
+and Japanese, and 50 in 10 languages that have little or no machine translation:
+
+| Match | What it was |
+| --- | --- |
+| 0.86–1 | A stored translation of the same text, or nearly the same |
+| 0.85 | A machine translation. The match is always the same |
+| Less than 0.85 | A stored translation of another text, such as "Save" for "Save changes" |
+
+SHL accepts an answer from 0.85 up (`MIN_MATCH` in `mymemory.py`), and otherwise uses the
+next service. The 90 answers in the 12 languages were all accepted. The limit does not
+remove every wrong answer: in Nepali "Update available" got the translation of "No update
+available." with the match 0.87, and in Cornish "Delete file" got that of "Delete" with
+0.85.
+
 ## Checking again
 
 - **Papago:** compare the file with the table in the documentation.
