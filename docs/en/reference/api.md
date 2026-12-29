@@ -42,7 +42,7 @@ A missing text is translated and saved, when machine translation is on.
 | `template_folder` | Folder of the prompt templates. | `'prompts'` |
 | `config` | Settings as a dictionary: language, base_lang, m_translation_enabled and fallback_to_base. They replace the saved settings. | `None` |
 | `glfm_path` | Another GLFM database file. By default the one that comes with SHL. | `None` |
-| `app_name` | Name of the program. When it is given and the folders of the program cannot be written, the files are saved in ~/.config/\<app_name>. | `None` |
+| `app_name` | Name of the program. When it is given and the folders of the program cannot be written, the files are saved in ~/.config/\<app_name>. The language given to translate_to() is also remembered there. | `None` |
 
 | Attribute | Description |
 | --- | --- |
@@ -58,6 +58,7 @@ A missing text is translated and saved, when machine translation is on.
 | `ensure_template_key(key, default='')` | Return a prompt template, and create it if it is missing. |
 | `template(key, default='', **kwargs)` | Return a prompt template with the values filled in. |
 | `sync()` | Synchronize missing keys from the base language. Texts of the GLFM fallback languages are only shown, never copied: a saved copy would pass for a real translation. With machine translation enabled this calls the providers once for every missing UI key, including keys that failed earlier. |
+| `translate_to(language, source_path)` | Translate the program into a language that the user has asked for. A generator of PreloadEvent objects like preload(). Machine translation is turned on, and also the texts that are still in the language of the code are translated. With app_name the language is remembered for the next start of the program, unless there was a problem. An unknown language raises ValueError. |
 | `preload(include_translation=True, source_path=None, translate_unchanged=False)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. ui_text() does not try it again, so that the interface does not wait. The next start of the program does. If no service answers, the rest of the texts are not tried, and the last event tells the problem. With translate_unchanged also the texts that are still in the language of the code are translated. They are in the file if the program has been used in this language without machine translation. |
 | `reload_glfm()` | Read the GLFM file again and rebuild the fallback chain. If the file cannot be read, the data in use is kept. |
 | `get_stats()` | Return the languages, the number of texts and the settings in use. |

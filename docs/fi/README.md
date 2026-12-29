@@ -56,10 +56,10 @@ kielen.
 Jos ohjelma ei tue käyttäjän kieltä, käyttäjä voi kääntää sen itse:
 
 1. Käyttäjä ottaa haluamansa käännöspalvelun käyttöön.
-2. Hän käynnistää ohjelman kerran lipulla, esimerkiksi `--translate`. Latausikkuna näyttää
-   edistymisen, ja sen jälkeen ohjelma avautuu käännettynä.
+2. Hän käynnistää ohjelman kerran lipulla, jossa on kieli, esimerkiksi `--translate fi`.
+   Latausikkuna näyttää edistymisen, ja sen jälkeen ohjelma avautuu käännettynä.
 3. Seuraavilla kerroilla ohjelma avautuu käännettynä ilman lippua eikä ota yhteyttä
-   palveluihin.
+   palveluihin. Kieli muistetaan, vaikka järjestelmän kieli olisi toinen.
 
 Lippu tehdään ohjelmaan, ei SHL:ään. Lipun takana kutsutaan funktiota `open_after_preload()`.
 Asennetun ohjelman käännökset tallennetaan kansioon `~/.config/<ohjelma>/locales/`. Käsin

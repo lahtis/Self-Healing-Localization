@@ -49,11 +49,11 @@ does not take long without a network.
 in the background, and then opens the window of your program.
 
 In this example the user translates the program into a language that it does not have, by
-starting it once with `--translate`. The option belongs to the program and not to SHL. The
+starting it once with `--translate fi`. The option belongs to the program and not to SHL. The
 user must first turn on a [translation service](configuration.md).
 
 ```python
-import sys
+import argparse
 from pathlib import Path
 
 import gi
@@ -66,17 +66,25 @@ from shl.gui.startup import open_after_preload
 
 FOLDER = Path(__file__).parent
 
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--translate",
+    metavar="LANGUAGE",
+    help="translate the program into a language, such as fi",
+)
+options = parser.parse_args()
+
 
 class Program(Gtk.Application):
     def do_activate(self):
-        if "--translate" in sys.argv:
+        if options.translate:
             open_after_preload(
                 self,
                 create_engine=self.create_engine,
                 open_window=self.open_window,
                 source_path=FOLDER,
                 title="My program",
-                translate_now=True,
+                translate_to=options.translate,
             )
         else:
             self.open_window(self.create_engine())
@@ -91,7 +99,7 @@ class Program(Gtk.Application):
 
     def open_window(self, engine):
         window = Gtk.ApplicationWindow(application=self, title="My program")
-        window.set_child(Gtk.Label(label=engine.ui_text("hello", "Hello")))
+        window.set_child(Gtk.Label(label=engine.ui_text("open", "Open the file")))
         window.present()
 
 
@@ -101,7 +109,11 @@ Program(application_id="org.example.program").run()
 - Without the option the program opens at once and calls no service. The option is needed
   again only when an update of the program brings new texts. The user must close the program
   first: GTK shows the window of a program that is already running, and ignores the option.
-- `translate_now=True` turns machine translation on for this run. It translates also the
+- `translate_to` is the language, as any code that GLFM has: `fi`, `fin` or `fi-FI`. An
+  unknown language is shown as an error, and the program ends. The language is remembered in
+  `~/.config/my-program/`, so the program opens in it also when the language of the system
+  is another one. To return to English, start the program with `--translate en`.
+- `translate_to` turns machine translation on for this run. It translates also the
   texts that were saved in the language of the code when the program was used without the
   option. Texts that somebody has translated or corrected are kept. If no service is on or
   none of them answers, the user is told so before the window opens.
@@ -114,9 +126,8 @@ Program(application_id="org.example.program").run()
   that gets a [PreloadEvent](../reference/api.md#preloadevent) and returns a text.
 - If the user closes the progress window, the program ends. The finished translations stay.
 
-Without GTK, do the same with
-`engine.preload(source_path=FOLDER, translate_unchanged=True)` when machine translation is
-on. `problem` in the last event tells why texts were left without a translation.
+Without GTK, do the same with `engine.translate_to("fi", FOLDER)`. It is a generator like
+`preload()`. `problem` in the last event tells why texts were left without a translation.
 
 ## Synchronizing a language
 

@@ -36,7 +36,7 @@ def open_after_preload(
     source_path: Path,
     title: str = "SHL",
     get_status: Callable[[PreloadEvent], str] | None = None,
-    translate_now: bool = False,
+    translate_to: str | None = None,
 ) -> None:
     """Translate the missing texts, and then open the window of a program.
 
@@ -52,30 +52,39 @@ def open_after_preload(
         title: Name of the program, shown while the texts are loaded.
         get_status: Function that makes the text about the progress, for
             example in another language. By default it is event.message.
-        translate_now: The user has asked for the translation, for example
-            with an option of the program. Machine translation is turned on
-            for this run, the texts that are still in the language of the
-            code are translated too, and if that does not succeed, the user
-            is told why before the window opens.
+        translate_to: Language into which the user has asked to translate
+            the program, for example with an option of the program. See
+            LocalizationEngine.translate_to(). If it does not succeed, the
+            user is told why before the window opens. After an unknown
+            language the program ends.
     """
 
     def load() -> Generator[PreloadEvent, None, LocalizationEngine]:
         engine = create_engine()
 
-        if translate_now:
-            engine.m_translation_enabled = True
+        if translate_to is None:
+            events = engine.preload(source_path=source_path)
+        elif engine.validator.is_valid(translate_to, strict=True):
+            events = engine.translate_to(translate_to, source_path)
+        else:
+            raise ValueError(f"Unknown language: {translate_to}")
 
         try:
-            yield from engine.preload(
-                source_path=source_path, translate_unchanged=translate_now
-            )
+            yield from events
         except Exception:
             # The program works also with the texts that are missing.
             logger.exception("The texts could not be loaded")
 
         return engine
 
-    run_with_splash(application, load, open_window, title, get_status, translate_now)
+    run_with_splash(
+        application,
+        load,
+        open_window,
+        title,
+        get_status,
+        tell_problem=translate_to is not None,
+    )
 
 
 def run_with_splash(

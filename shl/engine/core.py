@@ -48,7 +48,11 @@ from shl.language_validator import LanguageValidator
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value, load_shl_env
 from shl.utils.lang_utils import base_language, normalize_full_tag
-from shl.utils.user_folder import get_writable_folder
+from shl.utils.user_folder import (
+    get_writable_folder,
+    read_language,
+    save_language,
+)
 
 if TYPE_CHECKING:
     from shl.config.policy_manager import ConfigManager
@@ -98,7 +102,8 @@ class LocalizationEngine:
             with SHL.
         app_name: Name of the program. When it is given and the folders of
             the program cannot be written, the files are saved in
-            ~/.config/<app_name>.
+            ~/.config/<app_name>. The language given to translate_to() is
+            also remembered there.
 
     Attributes:
         ui_localizer: The Localizer that handles the language files.
@@ -139,7 +144,13 @@ class LocalizationEngine:
             or DEFAULT_LANGUAGE
         )
 
+        self.app_name = app_name
+        chosen_language = None
+
         if app_name is not None:
+            chosen_language = (
+                (config or {}).get("language") or read_language(app_name)
+            )
             self.ui_folder = get_writable_folder(
                 ui_folder, app_name, "locales", self.base_lang
             )
@@ -147,7 +158,9 @@ class LocalizationEngine:
                 template_folder, app_name, "prompts", self.base_lang
             )
 
-        selected_language = lang_code or self.config.get("language")
+        selected_language = (
+            lang_code or chosen_language or self.config.get("language")
+        )
 
         if not selected_language:
             selected_language = self._detect_language()
@@ -800,6 +813,32 @@ class LocalizationEngine:
     # ------------------------------------------------------------------
     # Preload
     # ------------------------------------------------------------------
+
+    def translate_to(self, language: str, source_path: Path):
+        """Translate the program into a language that the user has asked for.
+
+        A generator of PreloadEvent objects like preload(). Machine
+        translation is turned on, and also the texts that are still in the
+        language of the code are translated. With app_name the language is
+        remembered for the next start of the program, unless there was a
+        problem. An unknown language raises ValueError.
+        """
+
+        if not self.validator.is_valid(language, strict=True):
+            raise ValueError(f"Unknown language: {language}")
+
+        self.set_language(language)
+        self.m_translation_enabled = True
+        problem = ""
+
+        for event in self.preload(
+            source_path=source_path, translate_unchanged=True
+        ):
+            problem = event.problem
+            yield event
+
+        if self.app_name is not None and not problem:
+            save_language(self.app_name, self.lang_code)
 
     def preload(
         self,

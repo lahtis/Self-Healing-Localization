@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from shl.engine import LocalizationEngine
+from shl.engine.translation.exceptions import NoServiceEnabledError
 from shl.utils import user_folder
 from shl.utils.user_folder import get_writable_folder
 
@@ -104,3 +105,72 @@ def test_engine_saves_for_the_user(program, tmp_path, monkeypatch):
     later = LocalizationEngine(config={"m_translation_enabled": False}, **options)
     assert later.ui_text("a", "One") == "Yksi"
     assert not (program / "fin.json").exists()
+
+
+# ----------------------------------------------------------------------
+# The user chooses the language into which the program is translated
+# ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def start(program, monkeypatch):
+    """Starts the program, whose user has Finnish in the system."""
+    monkeypatch.setenv("LANG", "fi_FI.UTF-8")
+    monkeypatch.setattr("shl.engine.core.load_settings", dict)
+    source = program.parent / "source"
+    source.mkdir()
+    (source / "app.py").write_text('ui_text("a", "One")\n')
+
+    def run(translate_to=None, translate=None, **options):
+        def answer(text, target_lang, **_):
+            assert translate is not None
+            return translate(target_lang)
+
+        monkeypatch.setattr("shl.engine.core.translate_text", answer)
+        engine = LocalizationEngine(
+            base_lang="en",
+            ui_folder=str(program),
+            template_folder=str(program.parent / "prompts"),
+            app_name="demo",
+            **options,
+        )
+        if translate_to:
+            list(engine.translate_to(translate_to, source))
+        return engine.ui_text("a", "One")
+
+    return run
+
+
+def test_chosen_language_is_remembered(start):
+    assert start() == "One"
+    assert start("sv", lambda language: f"in {language}") == "in sv"
+    assert start() == "in sv"
+    assert start(lang_code="fi") == "One"
+    assert start(config={"language": "fi"}) == "One"
+
+    # Back to the language of the code.
+    assert start("en") == "One"
+    assert start() == "One"
+
+
+def test_language_is_not_remembered_after_a_problem(start):
+    def no_service(_):
+        raise NoServiceEnabledError("none")
+
+    assert start("sv", no_service) == "One"
+    assert user_folder.read_language("demo") is None
+
+
+def test_unknown_language_changes_nothing(start):
+    with pytest.raises(ValueError, match="suomi"):
+        start("suomi")
+
+    assert user_folder.read_language("demo") is None
+
+
+def test_without_a_name_nothing_is_remembered(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    engine = LocalizationEngine("fi", "en", config={"m_translation_enabled": False})
+    list(engine.translate_to("en", tmp_path))
+
+    assert not list((tmp_path / "home").rglob("shl-language.json"))

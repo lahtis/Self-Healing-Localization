@@ -3,7 +3,8 @@ File: shl/utils/user_folder.py
 Author: Tuomas Lähteenmäki
 License: MIT
 Description:
-    Chooses where the language files of an installed program are saved.
+    Chooses where the language files of an installed program are saved, and
+    remembers the language that the user has chosen for the program.
 
     A user cannot usually write to the folder of an installed program. The
     files are then copied to ~/.config/<program>/, and the new texts of a
@@ -22,6 +23,9 @@ from shl.utils.language_file import locked_folder
 
 logger = logging.getLogger(__name__)
 
+# In ~/.config/<app_name>. The program may have other files there.
+LANGUAGE_FILE = "shl-language.json"
+
 
 def get_writable_folder(
     folder: str,
@@ -37,21 +41,39 @@ def get_writable_folder(
         name: Name of the folder in ~/.config/<app_name>.
         base_lang: Language of the texts in the code.
     """
-    if not app_name.strip(" .") or Path(app_name).name != app_name:
-        raise ValueError(f"The name of the program cannot be a folder: {app_name!r}")
-
+    user_folder = _get_user_folder(app_name)
     source = Path(folder)
 
     if _is_writable(source):
         return folder
 
-    target = Path.home() / ".config" / app_name / name
+    target = user_folder / name
     target.mkdir(parents=True, exist_ok=True)
 
     with locked_folder(str(target)):
         _copy_new_texts(source, target, base_lang)
 
     return str(target)
+
+
+def _get_user_folder(app_name: str) -> Path:
+    if not app_name.strip(" .") or Path(app_name).name != app_name:
+        raise ValueError(f"The name of the program cannot be a folder: {app_name!r}")
+
+    return Path.home() / ".config" / app_name
+
+
+def read_language(app_name: str) -> str | None:
+    """Return the language that the user has chosen for the program."""
+    language = _read(_get_user_folder(app_name) / LANGUAGE_FILE).get("language")
+    return language if isinstance(language, str) else None
+
+
+def save_language(app_name: str, language: str) -> None:
+    """Save the language that the user has chosen for the program."""
+    file = _get_user_folder(app_name) / LANGUAGE_FILE
+    file.parent.mkdir(parents=True, exist_ok=True)
+    write_json(file, {"language": language})
 
 
 def _is_writable(folder: Path) -> bool:
