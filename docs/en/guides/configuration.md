@@ -276,7 +276,8 @@ the services.
 ## Audit
 
 `shl audit` uses a language model in [Ollama](https://ollama.com) on this computer, so the
-texts do not leave it. Turn it on in the `audit` section of
+texts do not leave it. It is off by default, and it never runs by itself, only when you give
+the command. To turn it off again, change `enabled` to `false`. Turn it on in the `audit` section of
 `~/.config/shl/shl-policy-config.json`, beside `providers` and `memory`:
 
 ```json

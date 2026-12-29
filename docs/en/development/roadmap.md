@@ -15,6 +15,9 @@ These are settled. Do not plan against them.
 - **No dependencies.** The library uses only the standard library of Python.
 - **`googlev3.py` stays in reserve.** Nothing uses it, because Google Cloud Translation v3
   needs the sign-in of a service account. SHL uses `googlev2.py`.
+- **The audit is optional.** It is slow, so it is used only when it is needed. It is off until
+  the user turns it on in the settings, and it never runs by itself: not in `ui_text()`, not in
+  `preload()` and not when a program starts.
 - **No `config.toml`.** The reasons are in the
   [configuration guide](../guides/configuration.md#why-there-is-no-configtoml).
 
