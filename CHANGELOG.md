@@ -12,8 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Translation with a language model: Ollama, ChatGPT, Gemini or Claude. Each one is turned on
   separately in the new `language_models` section of `shl-policy-config.json`. By default a
   model gets the texts that the translation services could not translate. Preloading sends
-  them in groups of 20. Gemini has been tested with a real key, the others have not been
-  tested as translators.
+  them in groups of 20. Gemini and Ollama have been measured with real texts, ChatGPT and Claude
+  have not. See the testing guide.
 - `shl audit` can also use ChatGPT, Gemini or Claude. Each one is turned on separately in the
   `audit` section of `shl-policy-config.json`, which has the structure of the providers. Gemini
   has been tested with a real key, ChatGPT and Claude only with simulated answers.

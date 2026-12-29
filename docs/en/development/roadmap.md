@@ -25,7 +25,7 @@ These are settled. Do not plan against them.
 
 | What | Why |
 | --- | --- |
-| Test Ollama, ChatGPT and Claude as translators | Only Gemini has [translated](testing.md#how-well-a-language-model-translates) real texts |
+| Test ChatGPT and Claude as translators | Only Gemini and Ollama have [translated](testing.md#how-well-a-language-model-translates) real texts |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 
 ## Gaps in the code

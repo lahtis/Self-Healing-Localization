@@ -4,7 +4,7 @@
         "priority": 10,
         "model": "",
         "group_size": 20,
-        "timeout": 120,
+        "timeout": 300,
         "retry": 3,
         "retry_delay": 10.0,
         "requires_env": []

@@ -210,7 +210,7 @@ for translating. The [audit](#audit) has its own, so one can be on without the o
 | `model` | none | Name of the model, or a pattern. See [Choosing the model](#choosing-the-model) |
 | `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13 | Order together with the services in `providers`, the smallest number first |
 | `group_size` | 20 | How many texts are translated at once when a program is preloaded |
-| `timeout` | Ollama 120, others 60 | Seconds to wait for an answer |
+| `timeout` | Ollama 300, others 60 | Seconds to wait for an answer. `ui_text()` waits at most 30 |
 | `retry`, `retry_delay` | 3, 10.0 | How many times a question is asked at most, and the seconds between |
 | `requires_env` | see above | Name of the API key in `.env` |
 
@@ -224,8 +224,9 @@ for translating. The [audit](#audit) has its own, so one can be on without the o
 - **A broken answer is not used.** The placeholders, the HTML tags and the kept words of
   the glossary must be the same as in the text.
 - **A model can be wrong,** above all in a small language. In a
-  [measurement](../development/testing.md#how-well-a-language-model-translates) it even
-  mixed Finnish into Northern Sami. Let someone who knows the language read the texts.
+  [measurement](../development/testing.md#how-well-a-language-model-translates) Gemini
+  mixed Finnish into Northern Sami, and the models of Ollama wrote nonsense. SHL cannot notice
+  it. Let someone who knows the language read the texts.
 - It may address the user formally in one text and informally in another. The
   `formality` of a `TranslationRequest` is told to the model.
 - See also [Costs](#costs) and [Privacy](#privacy). They are the same as in the audit.
