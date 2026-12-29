@@ -23,7 +23,7 @@ print(title)  # "Tervetuloa sovellukseen!"
 
 ## Configuration via File
 
-Create config.conf in your project root:
+Create config.conf in the folder where you start the application:
 ```ini
 [SETTINGS]
 language = fi
@@ -34,9 +34,12 @@ m_translation_enabled = true
 ```python
 from shl.engine.core import LocalizationEngine
 
-# Automatically reads configurations from config.conf
+# Reads the settings from config.conf
 engine = LocalizationEngine()
 ```
+
+Settings for all your projects can be in `~/.config/shl/shl-config.json`. See
+[Configuration](configuration.md#language-and-translation-settings).
 --- 
 
 ## Enable Machine Translation
@@ -45,8 +48,8 @@ Machine translation can be toggled on during initialization to allow automatic r
 from shl.engine.core import LocalizationEngine
 
 engine = LocalizationEngine(
-    lang_code="fi", 
-    m_translation_enabled=True
+    lang_code="fi",
+    config={"m_translation_enabled": True},
 )
 
 text = engine.ui_text("new_key", "Hello World!")

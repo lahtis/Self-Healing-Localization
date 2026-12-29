@@ -23,6 +23,7 @@ import shutil
 from datetime import datetime
 from typing import Any
 
+from shl.config.settings import get_saved_language
 from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
@@ -94,49 +95,27 @@ class Localizer:
     # ------------------------------------------------------------------
 
     def _detect_language(self) -> str | None:
-        """Detect language from config.toml, config.conf, or environment.
+        """Detect the language from the saved settings or the environment.
 
         Priority (highest first):
-            1. config.toml [general] language  (new, preferred)
-            2. config.conf [SETTINGS] language (legacy, fallback)
-            3. SHL_LANGUAGE environment variable
-            4. LANG environment variable (locale)
-            5. None (caller falls back to base_lang)
+            1. The saved settings, see shl.config.settings
+            2. SHL_LANGUAGE environment variable
+            3. LANG environment variable (locale)
+            4. None (caller falls back to base_lang)
         """
-        # 1. config.toml [general] language (new, preferred)
-        try:
-            from shl.config import get_config_value
-            value = (
-                get_config_value("general.language")
-                or get_config_value("language")
-            )
-            if value and isinstance(value, str) and value.strip():
-                logger.debug("Language from config.toml: %s", value)
-                return str(value).strip()
-        except Exception as error:
-            logger.debug("config.toml read failed: %s", error)
+        # 1. Saved settings
+        value = get_saved_language()
+        if value:
+            logger.debug("Language from the settings: %s", value)
+            return value
 
-        # 2. config.conf [SETTINGS] language (legacy, fallback)
-        try:
-            import configparser
-            if os.path.exists("config.conf"):
-                parser = configparser.ConfigParser()
-                parser.read("config.conf", encoding="utf-8")
-                if parser.has_option("SETTINGS", "language"):
-                    value = parser.get("SETTINGS", "language")
-                    if value and value.strip():
-                        logger.debug("Language from config.conf: %s", value)
-                        return str(value).strip()
-        except Exception as error:
-            logger.debug("config.conf read failed: %s", error)
-
-        # 3. SHL_LANGUAGE environment variable
+        # 2. SHL_LANGUAGE environment variable
         value = os.environ.get("SHL_LANGUAGE")
         if value and value.strip():
             logger.debug("Language from SHL_LANGUAGE: %s", value)
             return str(value).strip()
 
-        # 4. LANG environment variable (locale)
+        # 3. LANG environment variable (locale)
         raw = os.environ.get("LANG", "")
         if raw:
             language = raw.split(".")[0]
@@ -153,7 +132,7 @@ class Localizer:
             logger.debug("Language from locale: %s", detected)
             return detected
 
-        # 5. None – caller falls back to base_lang
+        # 4. None – caller falls back to base_lang
         return None
 
     # ------------------------------------------------------------------

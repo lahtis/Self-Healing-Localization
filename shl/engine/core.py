@@ -25,6 +25,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from shl.config.settings import load_settings, to_bool
 from shl.engine.localizer import Localizer
 from shl.engine.preload import (
     KIND_GLFM,
@@ -78,7 +79,7 @@ class LocalizationEngine:
     def __init__(
         self,
         lang_code: str | None = None,
-        base_lang: str = DEFAULT_LANGUAGE,
+        base_lang: str | None = None,
         ui_folder: str = "locales",
         template_folder: str = "prompts",
         config: dict[str, Any] | None = None,
@@ -100,8 +101,12 @@ class LocalizationEngine:
         self.ui_folder = ui_folder
         self.template_folder = template_folder
 
+        # A value given in the code comes before the saved settings.
         self.base_lang = base_language(
-            self.config.get("base_lang", base_lang)
+            (config or {}).get("base_lang")
+            or base_lang
+            or self.config["base_lang"]
+            or DEFAULT_LANGUAGE
         )
 
         selected_language = lang_code or self.config.get("language")
@@ -168,15 +173,37 @@ class LocalizationEngine:
         self,
         config: dict[str, Any] | None,
     ) -> dict[str, Any]:
-        """Build the localization configuration."""
+        """Build the configuration.
+
+        The saved settings replace the defaults, and the values given in
+        the code replace both.
+        """
 
         defaults: dict[str, Any] = {
+            "language": None,
+            "base_lang": None,
             "m_translation_enabled": False,
             "fallback_to_base": True,
             "strict_mode": False,
             "default_language": None,
             "glfm_lite": True,
         }
+
+        settings = load_settings()
+
+        for key, default in defaults.items():
+            if key not in settings:
+                continue
+
+            value = settings[key]
+
+            if isinstance(default, bool):
+                value = to_bool(key, value, default)
+            elif not isinstance(value, str):
+                logger.warning("Setting %s must be text", key)
+                continue
+
+            defaults[key] = value
 
         if config:
             defaults.update(config)
@@ -188,7 +215,7 @@ class LocalizationEngine:
     # ------------------------------------------------------------------
 
     def _detect_language(self) -> str:
-        """Detect the active language from configuration or environment."""
+        """Detect the language of the system when none is saved."""
 
         language = get_env_value("SHL_LANGUAGE")
 

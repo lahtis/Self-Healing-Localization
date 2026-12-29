@@ -77,7 +77,7 @@ Without the key SHL skips it.
 
 ### config.conf
 
-Create a config.conf in your project root:
+Create a config.conf in the folder where you start the application:
 
 ```ini
 [SETTINGS]
@@ -85,6 +85,11 @@ language = fin
 base_lang = eng
 m_translation_enabled = true
 ```
+
+The same settings for all your projects can be under `general` in
+`~/.config/shl/shl-config.json`. The settings of the project come first, and a saved
+language always comes before the language of the system. See
+[Configuration](configuration.md#language-and-translation-settings).
 
 > The library generates shl-config.json and shl-policy-config.json
 > automatically in ~/.config/shl.
@@ -515,7 +520,7 @@ DETECTLANGUAGE_API_KEY=your-api-key
 > Environment variables are optional, but required for providers that use API keys. A provider must also be enabled in `~/.config/shl/shl-policy-config.json`. Without an enabled provider SHL works offline, but missing texts are not translated.
 
 ## Configuration via config.conf
-Create a `config.conf` in your project root:
+Create a `config.conf` in the folder where you start the application:
 
 ```ini
 [SETTINGS]

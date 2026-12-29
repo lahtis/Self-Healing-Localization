@@ -1,26 +1,54 @@
 # Configuration
 
-## config.conf
+## Language and translation settings
+
+SHL reads these settings from two files:
+
+| File | For |
+|------|-----|
+| `config.conf` in the folder where the application is started | One project |
+| `~/.config/shl/shl-config.json` | All projects of the user |
+
+In `config.conf`:
 
 ```ini
 [SETTINGS]
-language = fi                    # Active UI target language
-base_lang = en                   # Developer-defined source code language
-m_translation_enabled = false    # Enable Machine translation (default: false)
-fallback_to_base = true          # Fall back to base language when key is missing
-glfm_lite = true                 # Use GLFM Lite (true) or Full (false)
+language = fi                    # Language of the user interface
+base_lang = en                   # Language of the texts in the source code
+m_translation_enabled = true     # Machine translation
+fallback_to_base = true          # Show the base language when a text is missing
 ```
 
-If lang_code is not explicitly provided when initializing the engine, SHL automatically reads the configuration from config.conf. Values defined in config.conf take precedence over environment variables.
+In `shl-config.json`, add a `general` section next to the other sections:
 
+```json
+{
+    "general": {
+        "language": "fi",
+        "base_lang": "en",
+        "m_translation_enabled": true,
+        "fallback_to_base": true
+    }
+}
+```
 
-| Key | Description | Default |
+| Setting | Description | Default |
 |--------|-------------|-------------|
-| language | Active UI language | en (or auto-detected) |
-| base_lang | Developer-defined source code language | en | 
-| m_translation_enabled | Enable automatic machine translation | false | 
-| fallback_to_base | Fall back to base language when a key is missing | true |
-| glfm_lite | Use GLFM Lite (true) or Full (false) | true | 
+| language | Language of the user interface | The language of the system |
+| base_lang | Language of the texts in the source code | en |
+| m_translation_enabled | Translate missing texts by machine | false |
+| fallback_to_base | Show the base language when a text is missing | true |
+
+Each setting is taken from the first place that has it:
+
+1. A value given in the code, such as `lang_code` or `config`
+2. `config.conf` of the project
+3. `general` in `~/.config/shl/shl-config.json`
+4. Only for the language: the environment variables `SHL_LANGUAGE` and then `LANG`
+5. The default
+
+A saved language always comes before the language of the system. The settings are read
+when `LocalizationEngine` is created.
 
 ---
 
@@ -58,25 +86,9 @@ the list is empty until you add one:
 }
 ```
 
-Only API keys are fetched from environment variables:
-- Language settings (language, base_lang) are read exclusively from config.conf
-- Environment variables are used only for API keys
-
 SHL uses the providers that are enabled in `~/.config/shl/shl-policy-config.json`,
 in the order of their `priority`. In a new installation every provider is
 disabled.
-
----
-
-## Language Detection Priority
-When lang_code is not provided directly to LocalizationEngine, the target language is resolved using the following priority order:
-
-1. config.conf → [SETTINGS] language
-2. SHL_LANGUAGE environment variable
-3. LANG environment variable
-4. Default fallback: "en"
-
-Note: Providing an explicit lang_code argument during initialization always takes the highest priority and bypasses this detection chain completely.
 
 ---
 

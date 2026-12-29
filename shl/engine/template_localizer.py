@@ -25,6 +25,7 @@ import shutil
 from datetime import datetime
 from typing import Any
 
+from shl.config.settings import get_saved_language
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
     base_language,
@@ -81,30 +82,10 @@ class TemplateLocalizer:
     # ------------------------------------------------------------------
 
     def _detect_language(self) -> str | None:
-        try:
-            import configparser
+        saved = get_saved_language()
 
-            if os.path.exists("config.conf"):
-                parser = configparser.ConfigParser()
-                parser.read(
-                    "config.conf",
-                    encoding="utf-8",
-                )
-
-                value = parser.get(
-                    "SETTINGS",
-                    "language",
-                    fallback=None,
-                )
-
-                if value:
-                    return value.strip()
-
-        except Exception as error:
-            logger.debug(
-                "Language detection failed: %s",
-                error,
-            )
+        if saved:
+            return saved
 
         value = os.environ.get("SHL_LANGUAGE")
 

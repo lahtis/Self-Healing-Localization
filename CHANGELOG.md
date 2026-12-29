@@ -71,6 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `LocalizationEngine` reads `language`, `base_lang`, `m_translation_enabled` and
+  `fallback_to_base` from `config.conf` of the project and from `general` in
+  `~/.config/shl/shl-config.json`, as the guides say. The project comes first, and a
+  value given in the code comes before both. A saved language always comes before the
+  language of the system. The engine had not read the files since 0.2.10.
+- `Localizer` and `TemplateLocalizer` read the saved language from the same places in
+  the same order. A comment at the end of a line in `config.conf` is not part of the
+  value.
 - The broken links of the documentation, and the headings, code blocks and tables of
   `docs/en/guides/guide.md`.
 - HTML with punctuation or a number between tags is translated, such as

@@ -63,8 +63,9 @@ print(engine.ui_text("settings", "Settings"))
 ```
 
 - `base_lang` is the language of the texts in your code.
-- `lang_code` is the language the user sees. If you leave it out, SHL uses the
-  language of the system.
+- `lang_code` is the language the user sees. If you leave it out, SHL uses
+  the [saved setting](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md#language-and-translation-settings),
+  or the language of the system if there is none.
 - `m_translation_enabled` turns on machine translation. It is off by default.
 - `ui_text(key, default)` returns the text of the key in the user's language.
 
