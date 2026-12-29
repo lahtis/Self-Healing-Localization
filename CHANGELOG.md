@@ -45,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap has an idea for small languages: a language model gets the words that a person has
+  translated.
 - The connections to the language models moved from `shl.audit` to
   `shl.engine.translation.language_models`.
 - The roadmap has a plan for the audit of translations with a language model. It stays optional

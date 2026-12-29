@@ -105,6 +105,10 @@ Nothing here has been started or scheduled.
 - Giving a language model the finished translations of the program in other languages. In a
   [measurement](testing.md#do-related-languages-help-with-a-small-language) it helped Northern
   Sami only a little. Southern, Inari and Skolt Sami have to be measured with more texts first
+- Giving a language model the words that a person has translated, when they are in a longer text.
+  Now a translation in the glossary is used only when it is for the whole text. Somebody who
+  knows a small language could then translate the most important words, and the model would use
+  them in the sentences. It is measured first with the human translations of KDE
 - One way to address the user, formal or informal, in all the texts of a language model
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value
