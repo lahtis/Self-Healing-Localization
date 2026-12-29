@@ -95,6 +95,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Several threads can save texts and prompt templates in the same language file. Some of the
+  saves failed before.
+- When the language was changed while a text was being translated, the translation was saved
+  in the file of the new language. It is no longer saved, and `preload()` stops.
 - Several threads can translate at the same time. The refused language pairs, the search in
   GLFM, the saved translations and the language list of Local are protected with locks.
 - When two threads used MyMemory.dev for the first time, the other one could save a

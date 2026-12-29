@@ -22,6 +22,7 @@ Description:
 """
 
 import logging
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -133,6 +134,10 @@ class LocalizationEngine:
         # written to the locale file, so without this every ui_text()
         # call would contact the providers again. A new engine retries.
         self._failed_translations: set[tuple[str, str]] = set()
+
+        # The language may change while another thread translates. A text
+        # must then not be saved in the file of the new language.
+        self._lock = threading.RLock()
 
         self.validator = LanguageValidator(glfm_path)
 
@@ -312,30 +317,31 @@ class LocalizationEngine:
 
         normalized = normalize_full_tag(lang_code)
 
-        if normalized == self.lang_code:
-            return
+        with self._lock:
+            if normalized == self.lang_code:
+                return
 
-        self.lang_code = normalized
+            self.lang_code = normalized
 
-        self._validate_language()
-        self._build_fallback_chain()
+            self._validate_language()
+            self._build_fallback_chain()
 
-        self.ui_localizer = Localizer(
-            lang_code=self.lang_code,
-            base_lang=self.base_lang,
-            folder=self.ui_folder,
-        )
+            self.ui_localizer = Localizer(
+                lang_code=self.lang_code,
+                base_lang=self.base_lang,
+                folder=self.ui_folder,
+            )
 
-        self.template_localizer = TemplateLocalizer(
-            lang_code=self.lang_code,
-            base_lang=self.base_lang,
-            folder=self.template_folder,
-        )
+            self.template_localizer = TemplateLocalizer(
+                lang_code=self.lang_code,
+                base_lang=self.base_lang,
+                folder=self.template_folder,
+            )
 
-        logger.info(
-            "Localization language changed to '%s'",
-            self.lang_code,
-        )
+            logger.info(
+                "Localization language changed to '%s'",
+                self.lang_code,
+            )
 
     # ------------------------------------------------------------------
     # Key validation
@@ -498,50 +504,67 @@ class LocalizationEngine:
         if value is not None:
             return value
 
-        can_translate = self._can_translate()
+        with self._lock:
+            localizer = self.ui_localizer
+            language = self.lang_code
+            can_translate = self._can_translate()
 
         if can_translate:
             translated = self._translate_ui_key(
                 validated_key,
                 default_value,
+                language,
             )
 
             if translated:
-                self.ui_localizer.set_text(
-                    validated_key,
-                    translated,
-                )
+                self._save_ui_text(localizer, validated_key, translated)
                 return translated
 
-        value = self._get_with_fallback(
-            self.ui_localizer,
-            validated_key,
-        )
-
-        if value is not None:
-            return value
-
-        if not can_translate and not self._substitute_language():
-            self.ui_localizer.set_text(
+        with self._lock:
+            value = self._get_with_fallback(
+                self.ui_localizer,
                 validated_key,
-                default_value,
             )
 
+            if value is not None:
+                return value
+
+            if not can_translate and not self._substitute_language():
+                self._save_ui_text(localizer, validated_key, default_value)
+
         return default_value
+
+    def _save_ui_text(
+        self,
+        localizer: Localizer,
+        key: str,
+        value: str,
+    ) -> bool:
+        """Save a text, unless the language has changed after localizer
+        was taken into use. Return False if the language has changed.
+        """
+
+        with self._lock:
+            if localizer is not self.ui_localizer:
+                return False
+
+            localizer.set_text(key, value)
+            return True
 
     def _translate_ui_key(
         self,
         key: str,
         default_value: str,
+        language: str,
     ) -> str | None:
-        """Translate the source text of a key, or return None.
+        """Translate the source text of a key to language, or return None.
 
         Each failing key is tried once per engine instance, and an
         unsupported language pair only once in total.
         """
 
-        language_pair = (self.base_lang, self.lang_code)
-        attempt = (self.lang_code, key)
+        language_pair = (self.base_lang, language)
+        attempt = (language, key)
 
         if (
             language_pair in self._unavailable_translation_pairs
@@ -562,7 +585,7 @@ class LocalizationEngine:
         try:
             translated = translate_text(
                 text=source_text,
-                target_lang=self.lang_code,
+                target_lang=language,
                 source_lang=self.base_lang,
                 raise_on_language_not_supported=True,
             )
@@ -574,7 +597,7 @@ class LocalizationEngine:
                 "Machine translation is unavailable for '%s' -> '%s'; "
                 "missing texts are shown in a fallback language: %s",
                 self.base_lang,
-                self.lang_code,
+                language,
                 error,
             )
 
@@ -604,17 +627,18 @@ class LocalizationEngine:
 
         validated_key = self._validate_key(key)
 
-        value = self.template_localizer.get_template(validated_key)
+        with self._lock:
+            value = self.template_localizer.get_template(validated_key)
 
-        if value is not None:
-            return value
+            if value is not None:
+                return value
 
-        self.template_localizer.set_template(
-            validated_key,
-            default,
-        )
+            self.template_localizer.set_template(
+                validated_key,
+                default,
+            )
 
-        return default
+            return default
 
     def template(
         self,
@@ -626,15 +650,7 @@ class LocalizationEngine:
 
         validated_key = self._validate_key(key)
 
-        value = self.template_localizer.get_template(validated_key)
-
-        if value is None:
-            value = default
-
-            self.template_localizer.set_template(
-                validated_key,
-                value,
-            )
+        value = self.ensure_template_key(validated_key, default)
 
         if not kwargs:
             return value
@@ -678,24 +694,33 @@ class LocalizationEngine:
             folder=self.template_folder,
         )
 
-        can_translate = self._can_translate()
+        with self._lock:
+            localizer = self.ui_localizer
+            templates = self.template_localizer
+            language = self.lang_code
+            can_translate = self._can_translate()
 
         if not can_translate or source_lang == self.base_lang:
             for key, value in source_ui.texts.items():
-                if key in self.ui_localizer.texts:
+                if key in localizer:
                     continue
 
                 if can_translate:
-                    value = self._translate_ui_key(key, value)
+                    value = self._translate_ui_key(key, value, language)
 
                     if not value:
                         continue
 
-                self.ui_localizer.set_text(key, value)
+                if not self._save_ui_text(localizer, key, value):
+                    return
 
         for key, value in source_templates.templates.items():
-            if key not in self.template_localizer.templates:
-                self.template_localizer.set_template(key, value)
+            with self._lock:
+                if templates is not self.template_localizer:
+                    return
+
+                if key not in templates:
+                    templates.set_template(key, value)
 
     def sync(self) -> None:
         """Synchronize missing keys from the base language.
@@ -794,10 +819,15 @@ class LocalizationEngine:
             message=f"Loading locale: {self.lang_code}",
         )
 
+        with self._lock:
+            localizer = self.ui_localizer
+            language = self.lang_code
+            is_base = self._is_base_language()
+
         # Ensure the base locale file (en.json) is populated with the
         # scanned keys. Without this, a fresh project has an empty
         # en.json, and preload() has no source text to translate.
-        base_localizer = Localizer(
+        base_localizer = localizer if is_base else Localizer(
             lang_code=self.base_lang,
             base_lang=self.base_lang,
             folder=self.ui_folder,
@@ -810,9 +840,9 @@ class LocalizationEngine:
             # Persist the populated base locale so UI reads it back.
             base_localizer.save()
             # Drop the base texts cached before this save.
-            self.ui_localizer._invalidate_cache()
+            localizer._invalidate_cache()
 
-        existing = set(self.ui_localizer.keys())
+        existing = set(localizer.keys())
         missing = [key for key in keys if key not in existing]
 
         yield PreloadEvent(
@@ -834,7 +864,7 @@ class LocalizationEngine:
             include_translation
             and missing
             and self.m_translation_enabled
-            and not self._is_base_language()
+            and not is_base
         ):
             total = len(missing)
             translated_count = 0
@@ -864,7 +894,7 @@ class LocalizationEngine:
                 try:
                     translated = translate_text(
                         text=default,
-                        target_lang=self.lang_code,
+                        target_lang=language,
                         source_lang=self.base_lang,
                         raise_on_language_not_supported=True,
                     )
@@ -872,7 +902,7 @@ class LocalizationEngine:
                     logger.warning(
                         "Language pair not supported (%s -> %s): %s",
                         self.base_lang,
-                        self.lang_code,
+                        language,
                         error,
                     )
                     unsupported = True
@@ -884,7 +914,10 @@ class LocalizationEngine:
                     continue
 
                 if translated is not None:
-                    self.ui_localizer.set_text(key, translated)
+                    if not self._save_ui_text(localizer, key, translated):
+                        logger.info("Preload stopped: the language changed")
+                        break
+
                     translated_count += 1
 
             yield PreloadEvent(
@@ -893,7 +926,7 @@ class LocalizationEngine:
                 total=total,
                 message=(
                     f"Language pair {self.base_lang} -> "
-                    f"{self.lang_code} is not supported"
+                    f"{language} is not supported"
                     if unsupported
                     else f"Translated {translated_count} keys"
                 ),
@@ -909,9 +942,9 @@ class LocalizationEngine:
             done=1,
             total=1,
             message="Ready",
-            translated=len(self.ui_localizer.keys()),
+            translated=len(localizer.keys()),
             missing=sum(
-                key not in self.ui_localizer for key in missing
+                key not in localizer for key in missing
             ),
         )
 
@@ -928,8 +961,9 @@ class LocalizationEngine:
         if not self.validator.reload():
             return
 
-        self._validate_language()
-        self._build_fallback_chain()
+        with self._lock:
+            self._validate_language()
+            self._build_fallback_chain()
 
     # ------------------------------------------------------------------
     # Statistics

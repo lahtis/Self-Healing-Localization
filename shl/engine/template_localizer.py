@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import shutil
+import threading
 from datetime import datetime
 from typing import Any
 
@@ -48,6 +49,13 @@ class TemplateLocalizer:
         self._dirty = False
         self._alive = True
         self._shutting_down = False
+
+        # _lock protects the templates in memory and _save_lock the file, so
+        # that reading does not wait for the disk. When both are needed,
+        # _save_lock is always taken first.
+        self._lock = threading.RLock()
+        self._save_lock = threading.RLock()
+
         self._loaded_langs: dict[
             str,
             dict[str, Any],
@@ -124,7 +132,8 @@ class TemplateLocalizer:
         self._dirty = True
 
     def _invalidate_cache(self) -> None:
-        self._loaded_langs.clear()
+        with self._lock:
+            self._loaded_langs.clear()
 
     # ------------------------------------------------------------------
     # JSON handling
@@ -206,7 +215,9 @@ class TemplateLocalizer:
         filepath: str | None = None,
     ) -> bool:
         filepath = filepath or self.lang_file
-        tmp_path = f"{filepath}.tmp"
+        # Own name for every writer, because another Localizer may be
+        # saving the same file.
+        tmp_path = f"{filepath}.{os.getpid()}-{threading.get_ident()}.tmp"
 
         try:
             directory = os.path.dirname(filepath)
@@ -259,40 +270,35 @@ class TemplateLocalizer:
             return False
 
     def _save(self) -> bool:
-        return self._save_templates(
-            self.templates,
-            self.lang_file,
-        )
+        with self._save_lock:
+            # Copied, because other threads may add templates during the write.
+            with self._lock:
+                templates = dict(self.templates)
+                filepath = self.lang_file
+                self._dirty = False
+
+            saved = self._save_templates(templates, filepath)
+
+            if not saved:
+                self._mark_dirty()
+
+            return saved
 
     def _save_if_dirty(self) -> bool:
-        if not self._dirty:
-            return True
-
-        result = self._save()
-
-        if result:
-            self._dirty = False
-
-        return result
+        # Wait for a save that is going on, because it may still fail.
+        with self._save_lock:
+            return self._save() if self._dirty else True
 
     def save(self) -> bool:
-        """Always save current in-memory templates."""
-        result = self._save()
-
-        if result:
-            self._dirty = False
-
-        return result
+        """Always save the templates in memory."""
+        return self._save()
 
     def _atexit_save(self) -> None:
         if not self._alive or not self._dirty:
             return
-
         self._shutting_down = True
-
         try:
-            if self._save():
-                self._dirty = False
+            self._save()
         finally:
             self._shutting_down = False
 
@@ -386,13 +392,18 @@ class TemplateLocalizer:
             else ""
         )
 
-        if key not in self.templates:
-            self.templates[key] = value
-            self._mark_dirty()
-            self._invalidate_cache()
+        with self._lock:
+            missing = key not in self.templates
+            if missing:
+                self.templates[key] = value
+                self._mark_dirty()
+                self._invalidate_cache()
+            value = self.templates[key]
+
+        if missing:
             self.save()
 
-        return self.templates.get(key, value) or ""
+        return value or ""
 
     def get(
         self,
@@ -445,21 +456,22 @@ class TemplateLocalizer:
     ) -> str | None:
         language = normalize_full_tag(lang_code)
 
-        if language == self.lang_code:
-            return self.templates.get(key)
+        with self._lock:
+            if language == self.lang_code:
+                return self.templates.get(key)
 
-        if language in self._loaded_langs:
-            return self._loaded_langs[language].get(key)
+            if language in self._loaded_langs:
+                return self._loaded_langs[language].get(key)
 
-        filepath = os.path.join(
-            self.folder,
-            f"{language}.json",
-        )
+            filepath = os.path.join(
+                self.folder,
+                f"{language}.json",
+            )
 
-        data = self._load_json_safe(filepath) or {}
-        self._loaded_langs[language] = data
+            data = self._load_json_safe(filepath) or {}
+            self._loaded_langs[language] = data
 
-        return data.get(key)
+            return data.get(key)
 
     def set_template(
         self,
@@ -473,9 +485,10 @@ class TemplateLocalizer:
 
         value = value if value is not None else ""
 
-        self.templates[key] = value
-        self._mark_dirty()
-        self._invalidate_cache()
+        with self._lock:
+            self.templates[key] = value
+            self._mark_dirty()
+            self._invalidate_cache()
         self.save()
 
         return value
@@ -489,20 +502,22 @@ class TemplateLocalizer:
         if language == self.lang_code:
             return True
 
-        if not self.save():
-            return False
+        # Nothing may be added between the save and the change.
+        with self._save_lock, self._lock:
+            if not self.save():
+                return False
 
-        self.lang_code = language
-        self.lang_file = os.path.join(
-            self.folder,
-            f"{language}.json",
-        )
+            self.lang_code = language
+            self.lang_file = os.path.join(
+                self.folder,
+                f"{language}.json",
+            )
 
-        self.templates = self._load_or_create()
-        self._invalidate_cache()
-        self._dirty = False
+            self.templates = self._load_or_create()
+            self._invalidate_cache()
+            self._dirty = False
 
-        return True
+            return True
 
     def format_template(
         self,
@@ -541,19 +556,21 @@ class TemplateLocalizer:
         return list(self.templates.keys())
 
     def values(self):
-        return [
-            value if value is not None else ""
-            for value in self.templates.values()
-        ]
+        with self._lock:
+            return [
+                value if value is not None else ""
+                for value in self.templates.values()
+            ]
 
     def items(self):
-        return [
-            (
-                key,
-                value if value is not None else "",
-            )
-            for key, value in self.templates.items()
-        ]
+        with self._lock:
+            return [
+                (
+                    key,
+                    value if value is not None else "",
+                )
+                for key, value in self.templates.items()
+            ]
 
     def __contains__(self, key: str) -> bool:
         return self.has_key(key)

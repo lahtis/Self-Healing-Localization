@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import shutil
+import threading
 from datetime import datetime
 from typing import Any
 
@@ -46,6 +47,12 @@ class Localizer:
         self._dirty = False
         self._alive = True
         self._shutting_down = False
+
+        # _lock protects the texts in memory and _save_lock the file, so
+        # that reading does not wait for the disk. When both are needed,
+        # _save_lock is always taken first.
+        self._lock = threading.RLock()
+        self._save_lock = threading.RLock()
 
         # SETTINGS overrides everything
         if lang_code is None:
@@ -148,10 +155,11 @@ class Localizer:
         return normalized_key
 
     def _invalidate_cache(self) -> None:
-        if self._loaded_langs:
-            self._loaded_langs.clear()
-            if not self._shutting_down:
-                logger.debug("Loaded language cache cleared")
+        with self._lock:
+            if self._loaded_langs:
+                self._loaded_langs.clear()
+                if not self._shutting_down:
+                    logger.debug("Loaded language cache cleared")
 
     # ------------------------------------------------------------------
     # JSON loading
@@ -203,7 +211,9 @@ class Localizer:
         if filepath is None:
             filepath = self.lang_file
 
-        tmp_path = f"{filepath}.tmp"
+        # Own name for every writer, because another Localizer may be
+        # saving the same file.
+        tmp_path = f"{filepath}.{os.getpid()}-{threading.get_ident()}.tmp"
 
         try:
             directory = os.path.dirname(filepath)
@@ -228,29 +238,35 @@ class Localizer:
             return False
 
     def _save(self) -> bool:
-        return self._save_texts(self.texts, self.lang_file)
+        with self._save_lock:
+            # Copied, because other threads may add texts during the write.
+            with self._lock:
+                texts = dict(self.texts)
+                filepath = self.lang_file
+                self._dirty = False
+
+            saved = self._save_texts(texts, filepath)
+
+            if not saved:
+                self._mark_dirty()
+
+            return saved
 
     def _save_if_dirty(self) -> bool:
-        if not self._dirty:
-            return True
-        saved = self._save()
-        if saved:
-            self._dirty = False
-        return saved
+        # Wait for a save that is going on, because it may still fail.
+        with self._save_lock:
+            return self._save() if self._dirty else True
 
     def save(self) -> bool:
-        saved = self._save()
-        if saved:
-            self._dirty = False
-        return saved
+        """Always save the texts in memory."""
+        return self._save()
 
     def _atexit_save(self) -> None:
         if not self._alive or not self._dirty:
             return
         self._shutting_down = True
         try:
-            if self._save():
-                self._dirty = False
+            self._save()
         finally:
             self._shutting_down = False
 
@@ -342,14 +358,18 @@ class Localizer:
         if not validated_key:
             return default or ""
 
-        if validated_key not in self.texts:
-            value = default if default is not None else ""
-            self.texts[validated_key] = value
-            self._mark_dirty()
-            self._invalidate_cache()
+        with self._lock:
+            missing = validated_key not in self.texts
+            if missing:
+                self.texts[validated_key] = default if default is not None else ""
+                self._mark_dirty()
+                self._invalidate_cache()
+            value = self.texts[validated_key]
+
+        if missing:
             self.save()
 
-        return self.texts.get(validated_key, default) or ""
+        return value or ""
 
     def get(self, key: str, default: str = "") -> str:
         return self.L(key, default)
@@ -375,57 +395,59 @@ class Localizer:
         return None
 
     def _get_text_from_lang(self, key: str, lang_code: str) -> str | None:
-        try:
-            normalized_lang = self._parser.get_text_id(lang_code)
+        with self._lock:
+            try:
+                normalized_lang = self._parser.get_text_id(lang_code)
 
-            if normalized_lang == self.lang_code:
-                return self.texts.get(key)
+                if normalized_lang == self.lang_code:
+                    return self.texts.get(key)
 
-            if normalized_lang in self._loaded_langs:
-                return self._loaded_langs[normalized_lang].get(key)
+                if normalized_lang in self._loaded_langs:
+                    return self._loaded_langs[normalized_lang].get(key)
 
-            lang_file = os.path.join(
-                self.folder, f"{normalized_lang}.json"
-            )
-
-            existing = filter(
-                os.path.exists,
-                [lang_file, *self._legacy_files(lang_code)],
-            )
-            found_file = next(existing, None)
-
-            if found_file is None:
-                self._loaded_langs[normalized_lang] = {}
-                return None
-
-            texts = self._load_json_safe(found_file)
-            if texts is None:
-                self._loaded_langs[normalized_lang] = {}
-                return None
-
-            self._loaded_langs[normalized_lang] = texts
-            return texts.get(key)
-
-        except Exception as error:
-            if not self._shutting_down:
-                logger.error(
-                    "Error fetching key '%s' from language '%s': %s",
-                    key,
-                    lang_code,
-                    error,
+                lang_file = os.path.join(
+                    self.folder, f"{normalized_lang}.json"
                 )
-            return None
+
+                existing = filter(
+                    os.path.exists,
+                    [lang_file, *self._legacy_files(lang_code)],
+                )
+                found_file = next(existing, None)
+
+                if found_file is None:
+                    self._loaded_langs[normalized_lang] = {}
+                    return None
+
+                texts = self._load_json_safe(found_file)
+                if texts is None:
+                    self._loaded_langs[normalized_lang] = {}
+                    return None
+
+                self._loaded_langs[normalized_lang] = texts
+                return texts.get(key)
+
+            except Exception as error:
+                if not self._shutting_down:
+                    logger.error(
+                        "Error fetching key '%s' from language '%s': %s",
+                        key,
+                        lang_code,
+                        error,
+                    )
+                return None
 
     def has_texts(self, lang_code: str | None = None) -> bool:
         """Return True when a language has at least one non-empty text."""
         language = self._parser.get_text_id(lang_code or self.lang_code)
 
-        if language == self.lang_code:
-            return any(self.texts.values())
+        with self._lock:
+            if language == self.lang_code:
+                return any(self.texts.values())
 
-        # Any lookup loads the language file into the cache.
-        self._get_text_from_lang("", language)
-        return any(self._loaded_langs.get(language, {}).values())
+            # Any lookup loads the language file into the cache.
+            self._get_text_from_lang("", language)
+            return any(self._loaded_langs.get(language, {}).values())
 
     def set_text(self, key: str, value: str | None) -> bool:
         validated_key = self._validate_key(key)
@@ -433,9 +455,10 @@ class Localizer:
             return False
 
         normalized_value = value if value is not None else ""
-        self.texts[validated_key] = normalized_value
-        self._mark_dirty()
-        self._invalidate_cache()
+        with self._lock:
+            self.texts[validated_key] = normalized_value
+            self._mark_dirty()
+            self._invalidate_cache()
 
         saved = self.save()
         logger.debug("Set: '%s' = '%s'", validated_key, normalized_value)
@@ -446,19 +469,21 @@ class Localizer:
         if new_lang == self.lang_code:
             return True
 
-        if not self.save():
-            return False
+        # Nothing may be added between the save and the change.
+        with self._save_lock, self._lock:
+            if not self.save():
+                return False
 
-        self.lang_code = new_lang
-        self.lang_tag = new_lang
-        self.lang_file = os.path.join(
-            self.folder, f"{self.lang_tag}.json"
-        )
-        self.texts = self._load_or_create(lang_code)
-        self._invalidate_cache()
-        self._dirty = False
+            self.lang_code = new_lang
+            self.lang_tag = new_lang
+            self.lang_file = os.path.join(
+                self.folder, f"{self.lang_tag}.json"
+            )
+            self.texts = self._load_or_create(lang_code)
+            self._invalidate_cache()
+            self._dirty = False
 
-        return True
+            return True
 
     # ------------------------------------------------------------------
     # Mapping API
@@ -472,10 +497,12 @@ class Localizer:
         return list(self.texts.keys())
 
     def values(self):
-        return [value if value is not None else "" for value in self.texts.values()]
+        with self._lock:
+            return [value if value is not None else "" for value in self.texts.values()]
 
     def items(self):
-        return [(key, value if value is not None else "") for key, value in self.texts.items()]
+        with self._lock:
+            return [(key, value if value is not None else "") for key, value in self.texts.items()]
 
     def __contains__(self, key: str) -> bool:
         return self.has_key(key)
