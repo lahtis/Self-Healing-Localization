@@ -4,7 +4,8 @@ Author: Tuomas Lähteenmäki
 Version: 0.3.0
 License: MIT
 Description: Safe, dependency-free HTTP helpers for the local path
-(localhost + internal network). Endpoints originate directly from code.
+(localhost + internal network). The addresses come from the settings of
+the user.
 
 Security model:
 - Local path (localhost + internal network only)
@@ -16,17 +17,9 @@ Security model:
 - Redirects are NOT followed (internal APIs do not redirect)
 - Response size limit, timeout, and Content-Type check
 
-Known limitation — DNS rebinding:
-    Same as safe_http.py: the hostname is resolved once for validation
-    and again by urllib for the connection. For the current allowlist
-    (localhost, 127.0.0.1, ::1, ollama.internal) this is accepted
-    because three of the four entries are literal loopback addresses
-    that skip DNS entirely, and ollama.internal is expected to be a
-    stable internal name.
-
-    If the allowlist ever grows to include names under attacker-
-    influenced DNS, the same pinning approach described in safe_http.py
-    must be applied.
+The host name is looked up again when the connection is opened, and the
+connection is made to the address that passed the check. See
+checked_connection.py. A proxy is never used on the local path.
 """
 
 import json
@@ -36,6 +29,11 @@ import urllib.request
 from typing import NoReturn
 from urllib.parse import urlsplit
 
+from .checked_connection import (
+    CheckedHTTPHandler,
+    CheckedHTTPSHandler,
+    IPAddress,
+)
 from .safe_http_common import (
     DEFAULT_TIMEOUT,
     MAX_RESPONSE_BYTES,
@@ -63,27 +61,18 @@ _LOOPBACK_LITERALS = {"127.0.0.1", "::1"}
 _MAX_ERROR_BODY_CHARS = 2048
 
 
-def _resolve_safe(
-    hostname: str,
-    port: int,
-) -> str | None:
-    """Return one approved internal IP, or None if resolution is unsafe.
+def _internal_addresses(hostname: str, port: int) -> list[IPAddress]:
+    """Return the addresses of a host, or an empty list if one is unsafe.
 
-    Fail-closed. For localhost, every resolved address must be a loopback
-    address. For other allowlisted names, global IPs are rejected.
+    For localhost, every resolved address must be a loopback address. For
+    other allowlisted names, global IPs are rejected.
     """
     ips = resolve_all_ips(hostname, port)
 
-    if not ips:
-        return None
-
     if hostname == "localhost":
-        if not all(ip.is_loopback for ip in ips):
-            return None
-    elif any(ip.is_global for ip in ips):
-        return None
+        return ips if all(ip.is_loopback for ip in ips) else []
 
-    return str(ips[0])
+    return [] if any(ip.is_global for ip in ips) else ips
 
 
 def is_allowed_local_url(url: str) -> bool:
@@ -113,7 +102,9 @@ def is_allowed_local_url(url: str) -> bool:
     if port not in _ALLOWED_LOCAL_PORTS:
         return False
 
-    return not (hostname not in _LOOPBACK_LITERALS and _resolve_safe(hostname, port) is None)
+    return hostname in _LOOPBACK_LITERALS or bool(
+        _internal_addresses(hostname, port)
+    )
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -133,7 +124,9 @@ _SSL_CONTEXT = ssl.create_default_context()
 # enabled by default. Disable it only if a trusted deployment requires it.
 
 _opener = urllib.request.build_opener(
-    urllib.request.HTTPSHandler(context=_SSL_CONTEXT),
+    CheckedHTTPHandler(_internal_addresses),
+    CheckedHTTPSHandler(_internal_addresses, _SSL_CONTEXT),
+    urllib.request.ProxyHandler({}),
     _NoRedirectHandler(),
 )
 

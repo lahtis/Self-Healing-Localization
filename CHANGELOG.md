@@ -155,6 +155,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   dropped unless the policy allowed HTML for the provider, and DeepL style rules
   then had no effect.
 
+### Security
+
+- The address of a server is checked when the connection is opened, and SHL connects to
+  that same address. Before, the host name was looked up again after the check, so a
+  hostile DNS server could direct a request to the internal network (DNS rebinding).
+- A request to a server on this computer never goes through a proxy.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

@@ -4,10 +4,8 @@ Author: Tuomas Lähteenmäki
 Version: 0.3.0
 License: MIT
 Description: Safe, dependency-free HTTP helpers for outbound public
-internet requests. Endpoints originate directly from code — no user
-input, no configuration file. The security checks are defense-in-depth:
-they primarily guard against typos and future refactoring errors, not
-active attackers.
+internet requests. Most addresses are in the code, but the servers of
+LibreTranslate come from the settings of the user.
 
 Security model:
 - Outbound path (public internet only)
@@ -18,14 +16,10 @@ Security model:
 - Explicit timeouts
 - JSON Content-Type validation for safe_http_post()
 
-Known limitation — DNS rebinding:
-    The hostname is resolved once for validation and then again by urllib
-    for the actual connection. This is accepted because endpoints are
-    hard-coded in the source.
-
-    If endpoints become configurable from outside the code, this
-    limitation must be addressed by pinning the resolved IP to the
-    connection while preserving the original hostname for TLS and HTTP.
+The host name is looked up again when the connection is opened, and the
+connection is made to the address that passed the check. See
+checked_connection.py. If the user has set a proxy, the proxy looks up
+the name.
 
 Callers should use safe_urlopen() or safe_http_post() instead of
 urllib directly.
@@ -43,6 +37,7 @@ import urllib.request
 from typing import NoReturn, cast
 from urllib.parse import urlsplit
 
+from .checked_connection import CheckedHTTPSHandler, IPAddress
 from .safe_http_common import (
     MAX_REDIRECTS,
     MAX_RESPONSE_BYTES,
@@ -57,10 +52,10 @@ from .safe_http_common import (
 _MAX_ERROR_BODY_CHARS = 2048
 
 
-def _ip_is_global(hostname: str) -> bool:
-    """Return True only if every resolved IP is globally routable."""
-    ips = resolve_all_ips(hostname)
-    return bool(ips) and all(ip.is_global for ip in ips)
+def _global_addresses(hostname: str, port: int = 443) -> list[IPAddress]:
+    """Return the addresses of a host if all are globally routable."""
+    ips = resolve_all_ips(hostname, port)
+    return ips if all(ip.is_global for ip in ips) else []
 
 
 def is_safe_url(url: str) -> bool:
@@ -80,7 +75,7 @@ def is_safe_url(url: str) -> bool:
     if parsed.username is not None or parsed.password is not None:
         return False
 
-    return _ip_is_global(hostname)
+    return bool(_global_addresses(hostname))
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -108,7 +103,7 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
 _SSL_CONTEXT = ssl.create_default_context()
 
 _opener = urllib.request.build_opener(
-    urllib.request.HTTPSHandler(context=_SSL_CONTEXT),
+    CheckedHTTPSHandler(_global_addresses, _SSL_CONTEXT),
     _SafeRedirectHandler(),
 )
 
