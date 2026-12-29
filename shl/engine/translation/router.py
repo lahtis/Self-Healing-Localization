@@ -15,6 +15,7 @@ from typing import Any
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
 from shl.engine.language_detection.detection_router import detect_language
+from shl.engine.translation.html import HTMLDetector
 from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value
@@ -31,12 +32,13 @@ from .exceptions import (
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
+    UnchangedTranslationError,
 )
 from .glossary import Glossary
 from .html import clean_plain_text, has_hidden_markup, is_plain_text
 from .memory.memory_manager import MemoryManager
 from .metadata import TranslationRequest, TranslationResult
-from .processor import TranslationProcessor
+from .processor import ProcessingResult, TranslationProcessor
 from .provider_cache import load_cache
 from .providers.base import TranslationProvider
 from .providers.deepl import DeepLAdapter
@@ -315,6 +317,18 @@ def _without_foreign_markup(
     return translate
 
 
+def _get_text(result: ProcessingResult) -> str:
+    """Return the translated text.
+
+    The original text after a lost placeholder must not look like a word that
+    is the same in both languages.
+    """
+    if result.placeholder_lost:
+        raise NoTranslationError("The service lost a placeholder of the text.")
+
+    return result.text
+
+
 def _translate_with_processor(
     request: TranslationRequest,
     translator: Callable[[TranslationRequest], str],
@@ -349,35 +363,35 @@ def _translate_with_processor(
             html_format=True,
         )
 
-        return TranslationProcessor(
+        return _get_text(TranslationProcessor(
             translator,
             placeholder_pattern=html_request.placeholder_pattern,
-        ).process(html_request, process_html=False).text
+        ).process(html_request, process_html=False))
 
     if html_policy is False:
         if request.html_format:
-            return TranslationProcessor(
+            return _get_text(TranslationProcessor(
                 translator,
                 placeholder_pattern=request.placeholder_pattern,
-            ).process(request).text
+            ).process(request))
 
         forced_request = replace(
             request,
             html_format=True,
         )
 
-        return TranslationProcessor(
+        return _get_text(TranslationProcessor(
             translator,
             placeholder_pattern=forced_request.placeholder_pattern,
-        ).process(forced_request).text
+        ).process(forced_request))
 
     # html_policy is None: preserve existing html_format behavior,
     # but always route through TranslationProcessor so that
     # placeholders are protected.
-    return TranslationProcessor(
+    return _get_text(TranslationProcessor(
         translator,
         placeholder_pattern=request.placeholder_pattern,
-    ).process(request).text
+    ).process(request))
 
 
 # ---------------------------------------------------------------------------
@@ -1102,6 +1116,11 @@ def translate_text_with_metadata(
     unsupported_services = set()
     answered = False
 
+    # Services that returned the original text, and all that have no other
+    # translation to give.
+    same_text_services: list[str] = []
+    finished_services = set()
+
     ms_key = (
         microsoft_api_key
         or get_env_value("MICROSOFT_TRANSLATOR_KEY")
@@ -1408,7 +1427,9 @@ def translate_text_with_metadata(
                         source_lang,
                         target_lang,
                     ):
-                        continue
+                        same_text_services.append(service)
+                        finished_services.add(service)
+                        break
 
                     logger.info(
                         "Translation accepted: provider=%s, source=%s, target=%s",
@@ -1512,8 +1533,15 @@ def translate_text_with_metadata(
                 logger.warning("Provider '%s' refused: %s", service, error)
                 break
 
+            except UnchangedTranslationError:
+                answered = True
+                same_text_services.append(service)
+                finished_services.add(service)
+                break
+
             except NoTranslationError as error:
                 answered = True
+                finished_services.add(service)
                 logger.debug("Provider '%s' was skipped: %s", service, error)
                 break
 
@@ -1567,6 +1595,21 @@ def translate_text_with_metadata(
             f"'{source_lang}' -> '{target_lang}'."
         )
 
+    # A word can be the same in both languages. It is accepted when no service
+    # has anything else to give. It is not saved in the cache or the memory,
+    # so that a service turned on later can still give a better one.
+    if (
+        same_text_services
+        and finished_services | unsupported_services >= set(order)
+        and not HTMLDetector.contains_html(text)
+    ):
+        logger.info("'%s' is the same in '%s'", text, target_lang)
+        return TranslationResult(
+            translated_text=text,
+            source=same_text_services[0],
+            request_metadata=request,
+        )
+
     failure = ServiceUnavailableError if answered else NoServiceAnsweredError
     raise failure(
         f"All translation services failed or timed out "
@@ -1587,7 +1630,7 @@ def _accept_unchanged_translation(
     is identical to the original — in that case the detection is used
     to decide whether the source and target are really the same
     language, or whether the provider simply returned the original
-    unchanged.
+    unchanged. In the latter case the other services are asked first.
     """
 
     logger.info(

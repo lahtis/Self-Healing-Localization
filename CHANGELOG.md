@@ -136,6 +136,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A word that is the same in both languages, such as `Radio`, is accepted as a translation
+  when no service has another one. It was taken for a failure, so it was not saved and the
+  services were asked again at every start. A text with HTML tags is still left untranslated.
 - `ui_text()` no longer tries again the texts that `preload()` could not translate. When no
   service answered, the interface could stop for a long time after preloading. The next
   start of the program tries them again.

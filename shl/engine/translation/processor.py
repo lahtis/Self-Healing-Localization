@@ -60,11 +60,15 @@ class ProcessingResult:
             Whether HTML-like markup was detected in the original text.
         placeholder_count:
             Number of placeholders protected during processing.
+        placeholder_lost:
+            True when text is the original, because the service lost a
+            placeholder.
     """
 
     text: str
     had_html: bool
     placeholder_count: int
+    placeholder_lost: bool = False
 
 
 class TranslationProcessor:
@@ -172,6 +176,7 @@ class TranslationProcessor:
             )
 
         had_html = HTMLDetector.contains_html(text)
+        self._placeholder_lost = False
 
         if process_html is None:
             process_html = request.html_format or had_html
@@ -190,6 +195,7 @@ class TranslationProcessor:
             text=translated,
             had_html=had_html,
             placeholder_count=placeholder_count,
+            placeholder_lost=self._placeholder_lost,
         )
 
     def _protect_words(
@@ -320,6 +326,7 @@ class TranslationProcessor:
                     return retry_text, 0
 
                 # Fallback to the original text.
+                self._placeholder_lost = True
                 return request.text, 0
 
         return (

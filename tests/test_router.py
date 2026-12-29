@@ -8,6 +8,7 @@ from shl.engine.translation import router
 from shl.engine.translation.cache import TranslationCache
 from shl.engine.translation.exceptions import (
     LanguageNotSupportedError,
+    NoTranslationError,
     ServiceUnavailableError,
 )
 from shl.engine.translation.metadata import TranslationRequest
@@ -253,7 +254,7 @@ def test_translate_with_processor_undefined_policy_with_html_format() -> None:
 
 
 def test_translate_with_processor_protects_placeholders_by_default() -> None:
-    """A lost placeholder is retried once, then the original is kept."""
+    """A lost placeholder is retried once, and then it is an error."""
     received: list[str] = []
 
     def translator(request) -> str:
@@ -266,13 +267,9 @@ def test_translate_with_processor_protects_placeholders_by_default() -> None:
         target_lang="ru",
     )
 
-    result = router._translate_with_processor(
-        request,
-        translator,
-        False,
-    )
+    with pytest.raises(NoTranslationError):
+        router._translate_with_processor(request, translator, False)
 
-    assert result == "Saved: {}"
     assert len(received) == 2
     assert "{}" not in received[0]
     assert received[1] == "Saved: {}"

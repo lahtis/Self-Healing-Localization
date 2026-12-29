@@ -40,6 +40,10 @@ not be translated, so the interface does not wait even if no service answers. Th
 text is shown, and the next start of the program tries again. Only a text that `preload()`
 does not find, such as one with a key made in the code, is translated when it is needed.
 
+A word can be the same in both languages, such as `Radio`. SHL then asks also the other
+services that are on, and saves the word if none of them has another translation. If one of
+them did not answer, the word is tried again at the next start.
+
 If two texts in a row get no answer from any service, the rest are not tried, so the start
 does not take long without a network.
 
