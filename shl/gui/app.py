@@ -34,7 +34,6 @@ class ShlGuiApp(Gtk.Application):
         self._parse_args()
 
         self.config = None
-        self.localizer = None
         self.splash = None
         self.main_window = None
         self._start_time = 0.0
@@ -54,7 +53,6 @@ class ShlGuiApp(Gtk.Application):
         self.base_lang = self.config.base_lang
         if self.lang_code == DEFAULT_LANGUAGE:
             self.lang_code = self.config.language
-        self.localizer = GuiLocalizer(self.app_name, self.lang_code)
 
     def do_activate(self):
         if self.main_window:
@@ -115,11 +113,17 @@ class ShlGuiApp(Gtk.Application):
         return False
 
     def _open_main(self):
-        self.localizer = GuiLocalizer(self.app_name, self.lang_code)
+        try:
+            localizer = GuiLocalizer(self.app_name, self.lang_code)
+        except ValueError:
+            # The splash has shown that the language is unknown.
+            self.quit()
+            return False
+
         if not self.main_window:
             self.main_window = MainWindow(
                 application=self,
-                localizer=self.localizer,
+                localizer=localizer,
                 app_name=self.app_name,
                 lang_code=self.lang_code,
             )

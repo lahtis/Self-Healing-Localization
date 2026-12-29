@@ -9,6 +9,8 @@ SHL-wide paths are handled by their own modules:
 """
 from pathlib import Path
 
+from shl.language_parser import LanguageParser
+
 
 class Paths:
     """Resolve application-specific paths used by SHL 2.0."""
@@ -27,7 +29,13 @@ class Paths:
 
     @staticmethod
     def app_lang_file(app_name: str, lang_code: str) -> Path:
-        return Paths.app_locales_dir(app_name) / f"{lang_code}.json"
+        """Return the language file, with the same name as in the library.
+
+        "fi", "fin" and "fi-FI" are all fin.json. An unknown language
+        raises ValueError.
+        """
+        name = LanguageParser().get_text_id(lang_code)
+        return Paths.app_locales_dir(app_name) / f"{name}.json"
 
     @staticmethod
     def ensure_app_dirs(app_name: str) -> None:

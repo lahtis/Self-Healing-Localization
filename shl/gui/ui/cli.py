@@ -26,6 +26,12 @@ def run_cli(argv=None):
     print(f"Source: {source_path}")
     print("-" * 60)
 
+    try:
+        Paths.app_lang_file(app_name, lang_code)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
     for event in preload(
         source_path=source_path,
         app_name=app_name,

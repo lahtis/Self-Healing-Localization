@@ -52,7 +52,8 @@ Nothing here has been started or scheduled.
 **Tools**
 
 - `shl sync` and `shl translate` on the command line
-- Managing translations in `shl-gui`. It now shows the progress and the loaded texts
+- Managing translations in `shl-gui`: search, edit, add and delete. It now shows only the
+  progress and a simple list of the texts, which is a test
 - Comparing the versions of a translation side by side
 
 **Use in applications**

@@ -12,6 +12,7 @@ import logging
 from collections.abc import Iterator
 from pathlib import Path
 
+from shl.engine.localizer import Localizer
 from shl.engine.preload import (
     KIND_LANGUAGE,
     KIND_READY,
@@ -19,11 +20,12 @@ from shl.engine.preload import (
     KIND_TRANSLATE,
     PreloadEvent,
 )
-from shl.engine.translation import translate_text
+from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
 from shl.extract.scanner import merge_keys, scan_tree
 from shl.gui.paths import Paths
 from shl.json_file import write_json
+from shl.language_parser import LanguageParser
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.language_file import locked_folder
 
@@ -72,7 +74,8 @@ def preload(
 
     Steps:
         1. Scan all .py files under source_path for translation keys.
-        2. Load existing locales/<lang_code>.json.
+        2. Load the language file. If it does not exist, it is created
+           from a file with an older name, such as fi.json.
         3. Determine which keys are missing.
         4. Translate missing keys one by one, saving after each
            success so an interrupted run keeps its progress.
@@ -110,6 +113,8 @@ def preload(
     )
 
     # ---------- Step 2: load existing ----------
+    # The library knows the older names, and keeps a copy of a broken file.
+    Localizer(lang_code, base_lang, str(lang_file.parent)).close()
     existing = _load_json(lang_file)
     missing = {k: v for k, v in keys.items() if k not in existing}
 
@@ -127,13 +132,19 @@ def preload(
     added_count = 0
     failed_count = 0
     unsaved = False
-    is_base_lang = lang_code == base_lang
+    unsupported = False
+    parser = LanguageParser()
+    is_base_lang = parser.get_text_id(lang_code) == parser.get_text_id(base_lang)
 
     for i, (key, default) in enumerate(missing.items()):
         source_text = default or key
         value = source_text if is_base_lang else None
 
         if use_translation and not is_base_lang:
+            # The glossary works also for a language that no service has.
+            value = get_own_translation(source_text, lang_code, base_lang)
+
+        if use_translation and not is_base_lang and not value and not unsupported:
             try:
                 value = translate_text(
                     text=source_text,
@@ -147,15 +158,14 @@ def preload(
                     "Language pair %s -> %s is not supported: %s",
                     base_lang, lang_code, exc,
                 )
-                failed_count += total - i
-                break
+                unsupported = True
             except Exception as exc:
                 logger.warning(
                     "Translation failed for key %r: %s", key, exc
                 )
 
-            if not value:
-                failed_count += 1
+        if use_translation and not value:
+            failed_count += 1
 
         if value:
             existing[key] = value

@@ -4,8 +4,12 @@ import json
 
 import pytest
 
+import shl
+from shl.engine import Localizer
 from shl.engine.translation.exceptions import LanguageNotSupportedError
+from shl.gui.localizer import GuiLocalizer
 from shl.gui.paths import Paths
+from shl.gui.ui.cli import run_cli
 
 # shl.gui re-exports the preload function under the same name, so
 # "import shl.gui.preload as ..." would return the function.
@@ -87,6 +91,87 @@ def test_unsupported_language_stops_after_first_key(source, monkeypatch):
     assert len(calls) == 1
     assert _locale() == {}
     assert last.missing == 3
+
+
+def test_glossary_is_used_when_no_service_has_the_language(source, monkeypatch):
+    def unsupported(text):
+        raise LanguageNotSupportedError("no provider")
+
+    calls = _use_translator(monkeypatch, unsupported)
+    shl.add_translation("Two", "Kaksi", "fi")
+    last = list(gui_preload.preload(source, APP, "fi"))[-1]
+
+    assert len(calls) == 1
+    assert _locale() == {"Two": "Kaksi"}
+    assert last.missing == 2
+    assert "2 translations failed" in last.message
+
+
+@pytest.mark.parametrize("code", ["fi", "fin", "fi-FI"])
+def test_file_is_the_one_that_the_library_reads(source, monkeypatch, code):
+    _use_translator(monkeypatch, lambda text: f"fi:{text}")
+    list(gui_preload.preload(source, APP, code))
+    folder = Paths.app_locales_dir(APP)
+
+    assert [file.name for file in folder.glob("*.json")] == ["fin.json"]
+    assert Localizer(code, "en", str(folder)).get_text("One") == "fi:One"
+    assert GuiLocalizer(APP, code).L("One") == "fi:One"
+
+
+def test_texts_of_the_old_file_are_used(source, monkeypatch):
+    folder = Paths.app_locales_dir(APP)
+    folder.mkdir(parents=True)
+    old = folder / "fi.json"
+    old.write_text('{"One": "Yksi"}', encoding="utf-8")
+
+    calls = _use_translator(monkeypatch, lambda text: f"fi:{text}")
+    list(gui_preload.preload(source, APP, "fi"))
+
+    assert sorted(calls) == ["Three", "Two"]
+    assert _locale()["One"] == "Yksi"
+    assert json.loads(old.read_text("utf-8")) == {"One": "Yksi"}
+
+
+@pytest.mark.parametrize("code", ["eng", "en-GB"])
+def test_base_language_is_known_in_every_form(source, monkeypatch, code):
+    calls = _use_translator(monkeypatch, lambda text: "unused")
+    list(gui_preload.preload(source, APP, code, base_lang="en"))
+
+    assert calls == []
+    assert _locale("en")["One"] == "One"
+
+
+def test_unknown_language_is_reported(source, capsys):
+    assert run_cli(["shl-gui", "--cli", APP, "klingon", str(source)]) == 2
+    assert "klingon" in capsys.readouterr().err
+    assert not list(Paths.app_locales_dir(APP).glob("*.json"))
+
+
+def test_window_lists_every_text(source):
+    gi = pytest.importorskip("gi")
+
+    try:
+        gi.require_version("Gtk", "4.0")
+    except ValueError:
+        pytest.skip("needs GTK 4")
+
+    from gi.repository import Gtk
+
+    if not Gtk.init_check():
+        pytest.skip("needs a display")
+
+    from shl.gui.window import MainWindow
+
+    file = Paths.app_lang_file(APP, "fi")
+    file.parent.mkdir(parents=True)
+    file.write_text(json.dumps({f"k{i}": f"T{i}" for i in range(500)}))
+
+    window = MainWindow(None, GuiLocalizer(APP, "fi"), APP, "fi")
+    model = window._create_table().get_model()
+
+    assert model.get_n_items() == 500
+    assert model.get_item(499).get_string() == "k499"
+    window.destroy()
 
 
 def test_base_language_stores_source_text(source, monkeypatch):

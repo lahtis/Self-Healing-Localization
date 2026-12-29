@@ -122,6 +122,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `shl-gui` names the language file in the same way as the library, so `fi` is `fin.json`.
+  Earlier it wrote `fi.json`, and the library did not see its new translations. The texts of
+  the old file are copied when the new one is created. An unknown language is reported.
+- `shl-gui` recognizes the base language in every form, such as `en`, `eng` and `en-GB`.
+- The window of `shl-gui` lists all the texts, and not only the first 20.
 - The texts of an old language file are found also when its name has capital letters or the
   default region, such as `fi-FI.json`.
 - A service can no longer add HTML to a text. Before, an answer such as

@@ -16,8 +16,7 @@ class GuiLocalizer:
     def __init__(self, app_name: str, lang_code: str = DEFAULT_LANGUAGE):
         self.app_name = app_name
         self.lang_code = lang_code
-        self.locales_dir = Paths.app_locales_dir(app_name)
-        self.lang_file = self.locales_dir / f"{lang_code}.json"
+        self.lang_file = Paths.app_lang_file(app_name, lang_code)
         self.texts: dict[str, str] = self._load()
 
     def _load(self) -> dict[str, str]:
@@ -67,5 +66,5 @@ class GuiLocalizer:
         if lang_code == self.lang_code:
             return
         self.lang_code = lang_code
-        self.lang_file = self.locales_dir / f"{lang_code}.json"
+        self.lang_file = Paths.app_lang_file(self.app_name, lang_code)
         self.texts = self._load()

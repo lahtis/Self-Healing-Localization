@@ -2,7 +2,7 @@
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, Pango
 
 from shl.gui.localizer import GuiLocalizer
 
@@ -41,6 +41,7 @@ class MainWindow(Gtk.ApplicationWindow):
         info = Gtk.Label(
             label=f"Application: {app_name}\n"
                   f"Language: {lang_code}\n"
+                  f"File: {localizer.lang_file}\n"
                   f"Keys loaded: {len(localizer)}"
         )
         info.set_wrap(True)
@@ -48,12 +49,42 @@ class MainWindow(Gtk.ApplicationWindow):
         box.append(info)
 
         if len(localizer) > 0:
-            sample = "\n".join(
-                f"{k} = {v}" for k, v in list(localizer.texts.items())[:20]
-            )
-            sample_label = Gtk.Label(label=sample)
-            sample_label.set_wrap(True)
-            sample_label.set_selectable(True)
-            box.append(sample_label)
+            table = self._create_table()
+            scroller = Gtk.ScrolledWindow()
+            scroller.set_vexpand(True)
+            scroller.set_child(table)
+            box.append(scroller)
+            self.set_focus(table)
         else:
             box.append(Gtk.Label(label="No translations loaded yet."))
+
+    def _create_table(self) -> Gtk.ColumnView:
+        """Return a table of all the texts. Only the visible rows are drawn."""
+        keys = Gtk.StringList.new(self.localizer.keys())
+        table = Gtk.ColumnView(model=Gtk.NoSelection(model=keys))
+        table.set_show_row_separators(True)
+
+        for title, get_text in (
+            ("Key", lambda key: key),
+            ("Text", lambda key: self.localizer.texts[key]),
+        ):
+            factory = Gtk.SignalListItemFactory()
+            factory.connect("setup", self._create_cell)
+            factory.connect("bind", self._fill_cell, get_text)
+
+            column = Gtk.ColumnViewColumn(title=title, factory=factory)
+            column.set_expand(True)
+            column.set_resizable(True)
+            table.append_column(column)
+
+        return table
+
+    @staticmethod
+    def _create_cell(factory, cell):
+        label = Gtk.Label(xalign=0.0, selectable=True, wrap=True)
+        label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        cell.set_child(label)
+
+    @staticmethod
+    def _fill_cell(factory, cell, get_text):
+        cell.get_child().set_text(get_text(cell.get_item().get_string()))
