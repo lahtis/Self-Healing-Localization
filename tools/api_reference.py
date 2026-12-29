@@ -102,6 +102,7 @@ SECTIONS = (
             "LanguageNotSupportedError",
             "ServiceUnavailableError",
             "NoServiceAnsweredError",
+            "NoServiceEnabledError",
             "RateLimitExceededError",
             "ProviderAccessError",
             "InvalidRequestError",

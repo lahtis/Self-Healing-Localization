@@ -115,6 +115,42 @@ def test_window_is_not_opened_if_the_splash_is_closed():
     assert program.opened == []
 
 
+def find_button(widget):
+    while widget is not None:
+        if isinstance(widget, Gtk.Button):
+            return widget
+        found = find_button(widget.get_first_child())
+        if found is not None:
+            return found
+        widget = widget.get_next_sibling()
+    return None
+
+
+@pytest.mark.parametrize("tell", [True, False])
+def test_problem_is_told_before_the_window_opens(tell):
+    opened_before = []
+
+    def press():
+        button = find_button(program.get_windows()[0])
+        if button is None:
+            return True
+        opened_before.append(list(program.opened))
+        button.emit("clicked")
+        return False
+
+    def load():
+        if tell:
+            GLib.timeout_add(20, press)
+        yield PreloadEvent("ready", 1, 1, "No service", problem="no_service")
+        return "texts"
+
+    program = Program(load, tell_problem=tell)
+    program.start()
+
+    assert opened_before == ([[]] if tell else [])
+    assert len(program.opened) == 1
+
+
 def test_program_ends_after_an_error(caplog):
     def load():
         raise ValueError("Unknown language")

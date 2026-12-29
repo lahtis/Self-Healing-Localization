@@ -20,6 +20,7 @@ from shl.engine.translation import (
     # Provider Adapters
     MyMemoryAdapter,
     NoServiceAnsweredError,
+    NoServiceEnabledError,
     PapagoAdapter,
     ProviderAccessError,
     RateLimitExceededError,
@@ -124,6 +125,7 @@ __all__ = [
     "RateLimitExceededError",
     "ServiceUnavailableError",
     "NoServiceAnsweredError",
+    "NoServiceEnabledError",
     "LanguageNotSupportedError",
     "ProviderAccessError",
     "InvalidRequestError",

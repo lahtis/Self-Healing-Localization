@@ -23,6 +23,8 @@ them to a JSON file.
 **Missing key → translate → save → reuse.**
 
 - **Automatic** — missing language files and keys are created on first use.
+- **Users can add their own language** — a program can let its user translate it into a
+  language that it does not have, with the services that the user has chosen.
 - **You stay in control** — translations are plain JSON files. SHL never
   overwrites the texts you edit.
 - **Resilient** — if one translation service fails, the next one takes over.

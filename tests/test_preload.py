@@ -4,10 +4,12 @@ import pytest
 
 from shl.engine import LocalizationEngine
 from shl.engine import preload as preload_module
+from shl.engine.translation import router
 from shl.engine.translation.exceptions import (
     InvalidRequestError,
     LanguageNotSupportedError,
     NoServiceAnsweredError,
+    NoServiceEnabledError,
     NoTranslationError,
     ProviderAccessError,
     RateLimitExceededError,
@@ -151,3 +153,72 @@ def caused_by(reason):
 )
 def test_tells_an_answer_from_silence(error, answer):
     assert _is_answer(error) is answer
+
+
+# ----------------------------------------------------------------------
+# The user turns the translating on after using the program without it
+# ----------------------------------------------------------------------
+
+
+def start_without_translation():
+    engine = LocalizationEngine(
+        lang_code="fi", base_lang="en", config={"m_translation_enabled": False}
+    )
+    engine.ui_text("a", "One")
+    engine.ui_text("b", "Two")
+    return engine
+
+
+def test_texts_in_the_source_language_are_translated(source, monkeypatch):
+    start_without_translation().ui_localizer.set_text("b", "Kaksi")
+    calls = use_service(monkeypatch, lambda text: f"fi:{text}")
+    engine = new_engine()
+    events = list(engine.preload(source_path=source, translate_unchanged=True))
+
+    # A text that somebody has translated is kept.
+    assert engine.ui_text("a", "One") == "fi:One"
+    assert engine.ui_text("b", "Two") == "Kaksi"
+    assert calls == ["One"]
+    assert events[-1].missing == 0
+
+
+def test_they_are_not_translated_without_asking(source, monkeypatch):
+    start_without_translation()
+    calls = use_service(monkeypatch, lambda text: f"fi:{text}")
+    list(new_engine().preload(source_path=source))
+
+    assert calls == []
+
+
+def test_text_stays_if_it_cannot_be_translated(source, monkeypatch):
+    start_without_translation()
+    use_service(monkeypatch, fail(NoServiceAnsweredError("down")))
+    engine = new_engine()
+    events = list(engine.preload(source_path=source, translate_unchanged=True))
+
+    assert engine.ui_text("a", "One") == "One"
+    assert events[-1].missing == 2
+
+
+@pytest.mark.parametrize(
+    ("error", "problem", "tried"),
+    [
+        (NoServiceEnabledError("none"), "no_service", 1),
+        (NoServiceAnsweredError("down"), "no_answer", 2),
+        (LanguageNotSupportedError("no"), "language", 1),
+        (ServiceUnavailableError("this text"), "", 2),
+    ],
+)
+def test_last_event_tells_the_problem(source, monkeypatch, error, problem, tried):
+    calls = use_service(monkeypatch, fail(error))
+    last = list(new_engine().preload(source_path=source))[-1]
+
+    assert last.problem == problem
+    assert len(calls) == tried
+
+
+def test_router_tells_that_no_service_is_on(monkeypatch):
+    monkeypatch.setattr(router, "get_provider_priority", lambda **_: [])
+
+    with pytest.raises(NoServiceEnabledError):
+        router.translate_text("Nothing here", "fi", raise_on_no_answer=True)

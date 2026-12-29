@@ -30,7 +30,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from shl.engine.translation.exceptions import NoServiceAnsweredError
+from shl.engine.translation.exceptions import (
+    NoServiceAnsweredError,
+    NoServiceEnabledError,
+)
 
 # Event kinds. These are stable strings; callers may compare against
 # them directly.
@@ -39,6 +42,20 @@ KIND_SCAN = "scan"
 KIND_LANGUAGE = "language"
 KIND_TRANSLATE = "translate"
 KIND_READY = "ready"
+
+# Reasons why texts were left without a translation, in PreloadEvent.problem.
+PROBLEM_NO_SERVICE = "no_service"
+PROBLEM_NO_ANSWER = "no_answer"
+PROBLEM_LANGUAGE = "language"
+
+PROBLEM_MESSAGES = {
+    PROBLEM_NO_SERVICE: (
+        "No translation service is in use. "
+        "Turn one on in ~/.config/shl/shl-policy-config.json"
+    ),
+    PROBLEM_NO_ANSWER: "The translation services do not answer",
+    PROBLEM_LANGUAGE: "The language is not supported by the services in use",
+}
 
 # The translating stops after this many texts in a row without an answer, or
 # when they have taken this many seconds.
@@ -52,14 +69,24 @@ class ServiceWatch:
     def __init__(self) -> None:
         self._texts = 0
         self._seconds = 0.0
+        self._enabled = True
 
     @property
     def stopped(self) -> bool:
         """True when it is useless to try more texts."""
         return (
-            self._texts >= MAX_TEXTS_WITHOUT_ANSWER
+            not self._enabled
+            or self._texts >= MAX_TEXTS_WITHOUT_ANSWER
             or self._seconds >= MAX_SECONDS_WITHOUT_ANSWER
         )
+
+    @property
+    def problem(self) -> str:
+        """The reason for stopping, or "" when not stopped."""
+        if not self._enabled:
+            return PROBLEM_NO_SERVICE
+
+        return PROBLEM_NO_ANSWER if self.stopped else ""
 
     def translate(self, translate: Callable[[], str | None]) -> str | None:
         """Call the function, and return None if no service answers."""
@@ -67,6 +94,9 @@ class ServiceWatch:
 
         try:
             translated = translate()
+        except NoServiceEnabledError:
+            self._enabled = False
+            return None
         except NoServiceAnsweredError:
             self._texts += 1
             self._seconds += time.monotonic() - start
@@ -90,6 +120,9 @@ class PreloadEvent:
             missing in the active language.
         current_key: The key that is being translated, or "" in the other
             phases.
+        problem: In the last event, why the translating was stopped:
+            "no_service" (no service is on), "no_answer" (the services do not
+            answer), "language" (no service has the language), or "".
     """
 
     kind: str
@@ -99,6 +132,7 @@ class PreloadEvent:
     translated: int = 0
     missing: int = 0
     current_key: str = ""
+    problem: str = ""
 
     @property
     def key_total(self) -> int:

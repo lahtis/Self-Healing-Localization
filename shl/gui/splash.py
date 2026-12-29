@@ -35,9 +35,20 @@ class SplashWindow(Gtk.Window):
         self.status.set_wrap(True)
         box.append(self.status)
 
-        spinner = Gtk.Spinner()
-        spinner.start()
-        box.append(spinner)
+        self.spinner = Gtk.Spinner()
+        self.spinner.start()
+        box.append(self.spinner)
+        self.box = box
+
+    def ask_to_continue(self, message, on_continue):
+        """Show a message until the user presses the button."""
+        self.set_status(message, 1.0)
+        self.box.remove(self.spinner)
+
+        button = Gtk.Button(label="OK", halign=Gtk.Align.CENTER)
+        button.connect("clicked", lambda _: on_continue())
+        self.box.append(button)
+        button.grab_focus()
 
     def set_status(self, message: str, fraction: float | None = None):
         self.status.set_text(message)

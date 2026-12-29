@@ -36,6 +36,7 @@ def open_after_preload(
     source_path: Path,
     title: str = "SHL",
     get_status: Callable[[PreloadEvent], str] | None = None,
+    translate_now: bool = False,
 ) -> None:
     """Translate the missing texts, and then open the window of a program.
 
@@ -51,20 +52,30 @@ def open_after_preload(
         title: Name of the program, shown while the texts are loaded.
         get_status: Function that makes the text about the progress, for
             example in another language. By default it is event.message.
+        translate_now: The user has asked for the translation, for example
+            with an option of the program. Machine translation is turned on
+            for this run, the texts that are still in the language of the
+            code are translated too, and if that does not succeed, the user
+            is told why before the window opens.
     """
 
     def load() -> Generator[PreloadEvent, None, LocalizationEngine]:
         engine = create_engine()
 
+        if translate_now:
+            engine.m_translation_enabled = True
+
         try:
-            yield from engine.preload(source_path=source_path)
+            yield from engine.preload(
+                source_path=source_path, translate_unchanged=translate_now
+            )
         except Exception:
             # The program works also with the texts that are missing.
             logger.exception("The texts could not be loaded")
 
         return engine
 
-    run_with_splash(application, load, open_window, title, get_status)
+    run_with_splash(application, load, open_window, title, get_status, translate_now)
 
 
 def run_with_splash(
@@ -73,12 +84,14 @@ def run_with_splash(
     finish: Callable[[Any], Any],
     title: str = "SHL",
     get_status: Callable[[PreloadEvent], str] | None = None,
+    tell_problem: bool = False,
 ) -> None:
     """Show the events of load(), and give its return value to finish().
 
     load() runs in a worker thread and finish() in the main thread. If the
     user closes the splash, finish() is not called. If load() fails, the
-    error is shown and the program ends.
+    error is shown and the program ends. With tell_problem the user must
+    accept the problem of the last event before finish() is called.
     """
     windows = application.get_windows()
 
@@ -95,13 +108,22 @@ def run_with_splash(
         return False
 
     # GTK is not thread-safe. The functions below run in the main loop.
+    def describe(event: PreloadEvent) -> str:
+        return get_status(event) if get_status else event.message
+
     def show(event: PreloadEvent) -> bool:
         if not closed.is_set():
-            text = get_status(event) if get_status else event.message
-            splash.set_status(text, event.phase_fraction)
+            splash.set_status(describe(event), event.phase_fraction)
         return False
 
-    def end(result: Any) -> bool:
+    def end(result: Any, last: PreloadEvent | None) -> bool:
+        if tell_problem and last and last.problem and not closed.is_set():
+            splash.ask_to_continue(describe(last), lambda: open_program(result))
+            return False
+
+        return open_program(result)
+
+    def open_program(result: Any) -> bool:
         if not closed.is_set():
             try:
                 # Opened first, because a program without windows ends.
@@ -121,6 +143,8 @@ def run_with_splash(
         return False
 
     def work() -> None:
+        event = None
+
         try:
             events = load()
 
@@ -143,7 +167,7 @@ def run_with_splash(
 
         elapsed = time.monotonic() - start
         delay = max(0, int((MIN_SPLASH_SECONDS - elapsed) * 1000))
-        GLib.timeout_add(delay, end, result)
+        GLib.timeout_add(delay, end, result, event)
 
     splash.connect("close-request", close)
     splash.present()

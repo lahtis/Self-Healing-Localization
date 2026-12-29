@@ -46,9 +46,14 @@ does not take long without a network.
 ### In a GTK program
 
 `open_after_preload()` shows a small window with the progress, translates the missing texts
-in the background, and then opens the window of your program:
+in the background, and then opens the window of your program.
+
+In this example the user translates the program into a language that it does not have, by
+starting it once with `--translate`. The option belongs to the program and not to SHL. The
+user must first turn on a [translation service](configuration.md).
 
 ```python
+import sys
 from pathlib import Path
 
 import gi
@@ -59,19 +64,30 @@ from gi.repository import Gtk
 from shl.engine import LocalizationEngine
 from shl.gui.startup import open_after_preload
 
+FOLDER = Path(__file__).parent
+
 
 class Program(Gtk.Application):
     def do_activate(self):
-        open_after_preload(
-            self,
-            create_engine=self.create_engine,
-            open_window=self.open_window,
-            source_path=Path(__file__).parent,
-            title="My program",
-        )
+        if "--translate" in sys.argv:
+            open_after_preload(
+                self,
+                create_engine=self.create_engine,
+                open_window=self.open_window,
+                source_path=FOLDER,
+                title="My program",
+                translate_now=True,
+            )
+        else:
+            self.open_window(self.create_engine())
 
     def create_engine(self):
-        return LocalizationEngine(config={"m_translation_enabled": True})
+        return LocalizationEngine(
+            ui_folder=str(FOLDER / "locales"),
+            template_folder=str(FOLDER / "prompts"),
+            config={"m_translation_enabled": False},
+            app_name="my-program",
+        )
 
     def open_window(self, engine):
         window = Gtk.ApplicationWindow(application=self, title="My program")
@@ -82,11 +98,25 @@ class Program(Gtk.Application):
 Program(application_id="org.example.program").run()
 ```
 
+- Without the option the program opens at once and calls no service. The option is needed
+  again only when an update of the program brings new texts. The user must close the program
+  first: GTK shows the window of a program that is already running, and ignores the option.
+- `translate_now=True` turns machine translation on for this run. It translates also the
+  texts that were saved in the language of the code when the program was used without the
+  option. Texts that somebody has translated or corrected are kept. If no service is on or
+  none of them answers, the user is told so before the window opens.
+- `app_name` is for an installed program, whose folder the user cannot write. The files are
+  then saved in `~/.config/my-program/`. The languages that come with the program work as
+  before, and an update adds its new texts to the files of the user.
 - `create_engine` is called in a worker thread, so do not touch the widgets in it.
 - `open_window` must open the window before it returns. A GTK program without windows ends.
 - The progress is shown in English. To show it in another way, give `get_status`, a function
   that gets a [PreloadEvent](../reference/api.md#preloadevent) and returns a text.
 - If the user closes the progress window, the program ends. The finished translations stay.
+
+Without GTK, do the same with
+`engine.preload(source_path=FOLDER, translate_unchanged=True)` when machine translation is
+on. `problem` in the last event tells why texts were left without a translation.
 
 ## Synchronizing a language
 

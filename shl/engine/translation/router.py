@@ -25,6 +25,7 @@ from .exceptions import (
     InvalidRequestError,
     LanguageNotSupportedError,
     NoServiceAnsweredError,
+    NoServiceEnabledError,
     NoTranslationError,
     ProviderAccessError,
     RateLimitExceededError,
@@ -999,6 +1000,7 @@ def translate_text_with_metadata(
         ServiceUnavailableError: No service translated the text.
         NoServiceAnsweredError: The same, but because no service can be used
             now.
+        NoServiceEnabledError: The same, but because no service is on.
     """
     if not text:
         return TranslationResult(
@@ -1091,6 +1093,11 @@ def translate_text_with_metadata(
     )
 
     logger.debug("Router provider order: %s", order)
+
+    if not order:
+        raise NoServiceEnabledError(
+            "No translation service is on, or its key is missing."
+        )
 
     unsupported_services = set()
     answered = False

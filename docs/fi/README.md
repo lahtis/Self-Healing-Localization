@@ -51,12 +51,20 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän
 kielen.
 
-## Kielitiedostot ennen ohjelman avautumista
+## Käyttäjä kääntää ohjelman omalle kielelleen
 
-GTK-ohjelma voi päivittää kielitiedostot käynnistyessään, jotta käyttöliittymä ei jumita.
-`open_after_preload()` näyttää latausikkunan, kääntää puuttuvat tekstit taustalla ja avaa
-sitten ohjelman oman ikkunan. Jos käännöspalvelu ei vastaa, ohjelma avautuu ilman uusia
-käännöksiä. Esimerkki on [oppaassa](../en/guides/usage.md#in-a-gtk-program).
+Jos ohjelma ei tue käyttäjän kieltä, käyttäjä voi kääntää sen itse:
+
+1. Käyttäjä ottaa haluamansa käännöspalvelun käyttöön.
+2. Hän käynnistää ohjelman kerran lipulla, esimerkiksi `--translate`. Latausikkuna näyttää
+   edistymisen, ja sen jälkeen ohjelma avautuu käännettynä.
+3. Seuraavilla kerroilla ohjelma avautuu käännettynä ilman lippua eikä ota yhteyttä
+   palveluihin.
+
+Lippu tehdään ohjelmaan, ei SHL:ään. Lipun takana kutsutaan funktiota `open_after_preload()`.
+Asennetun ohjelman käännökset tallennetaan kansioon `~/.config/<ohjelma>/locales/`. Käsin
+korjatut tekstit säilyvät. Valmis esimerkki on
+[oppaassa](../en/guides/usage.md#in-a-gtk-program).
 
 ## Oma sanasto
 

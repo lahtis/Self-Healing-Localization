@@ -28,6 +28,10 @@ class NoServiceAnsweredError(ServiceUnavailableError):
     """No service can be used now, so other texts would fail as well."""
 
 
+class NoServiceEnabledError(NoServiceAnsweredError):
+    """No service is on in the policy, or those that are on have no key."""
+
+
 class RateLimitExceededError(TranslationError):
     """The quota of a service, or its limit in SHL, is used up."""
 

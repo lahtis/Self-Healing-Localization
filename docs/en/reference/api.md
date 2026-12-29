@@ -42,6 +42,7 @@ A missing text is translated and saved, when machine translation is on.
 | `template_folder` | Folder of the prompt templates. | `'prompts'` |
 | `config` | Settings as a dictionary: language, base_lang, m_translation_enabled and fallback_to_base. They replace the saved settings. | `None` |
 | `glfm_path` | Another GLFM database file. By default the one that comes with SHL. | `None` |
+| `app_name` | Name of the program. When it is given and the folders of the program cannot be written, the files are saved in ~/.config/\<app_name>. | `None` |
 
 | Attribute | Description |
 | --- | --- |
@@ -57,7 +58,7 @@ A missing text is translated and saved, when machine translation is on.
 | `ensure_template_key(key, default='')` | Return a prompt template, and create it if it is missing. |
 | `template(key, default='', **kwargs)` | Return a prompt template with the values filled in. |
 | `sync()` | Synchronize missing keys from the base language. Texts of the GLFM fallback languages are only shown, never copied: a saved copy would pass for a real translation. With machine translation enabled this calls the providers once for every missing UI key, including keys that failed earlier. |
-| `preload(include_translation=True, source_path=None)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. ui_text() does not try it again, so that the interface does not wait. The next start of the program does. If no service answers, the rest of the texts are not tried. |
+| `preload(include_translation=True, source_path=None, translate_unchanged=False)` | Translate the texts beforehand. A generator of PreloadEvent objects. The phases are "scan" (the keys are read from the code), "glfm" (the database is read), "language" (the language file is read), "translate" (the missing texts are translated) and "ready". A text that cannot be translated does not stop it. The text is written to the log and counted as missing. ui_text() does not try it again, so that the interface does not wait. The next start of the program does. If no service answers, the rest of the texts are not tried, and the last event tells the problem. With translate_unchanged also the texts that are still in the language of the code are translated. They are in the file if the program has been used in this language without machine translation. |
 | `reload_glfm()` | Read the GLFM file again and rebuild the fallback chain. If the file cannot be read, the data in use is kept. |
 | `get_stats()` | Return the languages, the number of texts and the settings in use. |
 
@@ -76,6 +77,7 @@ One step of LocalizationEngine.preload(), for showing the progress.
 | `message` | Text for the user. | |
 | `translated`, `missing` | Number of texts that are ready and that are missing in the active language. | `0` |
 | `current_key` | The key that is being translated, or "" in the other phases. | `''` |
+| `problem` | In the last event, why the translating was stopped: "no_service" (no service is on), "no_answer" (the services do not answer), "language" (no service has the language), or "". | `''` |
 
 | Method | Description |
 | --- | --- |
@@ -195,6 +197,7 @@ Translate a text with the first service that succeeds.
 | `LanguageNotSupportedError` | No enabled service supports the language pair. |
 | `ServiceUnavailableError` | No service translated the text. |
 | `NoServiceAnsweredError` | The same, but because no service can be used now. |
+| `NoServiceEnabledError` | The same, but because no service is on. |
 
 ### get_provider_priority
 
@@ -411,6 +414,7 @@ from shl.engine.translation import (
     LanguageNotSupportedError,
     ServiceUnavailableError,
     NoServiceAnsweredError,
+    NoServiceEnabledError,
     RateLimitExceededError,
     ProviderAccessError,
     InvalidRequestError,
@@ -423,6 +427,7 @@ from shl.engine.translation import (
 | `LanguageNotSupportedError` | No enabled service supports the language pair. |
 | `ServiceUnavailableError` | The services did not answer or did not translate the text. |
 | `NoServiceAnsweredError` | No service can be used now, so other texts would fail as well. |
+| `NoServiceEnabledError` | No service is on in the policy, or those that are on have no key. |
 | `RateLimitExceededError` | The quota of a service, or its limit in SHL, is used up. |
 | `ProviderAccessError` | The key is missing or wrong. |
 | `InvalidRequestError` | The request is not valid. |

@@ -34,6 +34,7 @@ shl/
 │   ├── safe_http.py             Connections to public servers
 │   ├── safe_local_http.py       Connections to servers on this computer
 │   ├── checked_connection.py    Connects only to an address that was checked
+│   ├── user_folder.py           Folder for the files of an installed program
 │   └── language_file.py         Lets several programs save the same language file
 ├── data/                        GLFM database and default settings
 ├── json_file.py                 Writes a JSON file at once, never a part of it

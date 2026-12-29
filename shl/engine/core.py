@@ -35,6 +35,8 @@ from shl.engine.preload import (
     KIND_READY,
     KIND_SCAN,
     KIND_TRANSLATE,
+    PROBLEM_LANGUAGE,
+    PROBLEM_MESSAGES,
     PreloadEvent,
     ServiceWatch,
 )
@@ -46,6 +48,7 @@ from shl.language_validator import LanguageValidator
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value, load_shl_env
 from shl.utils.lang_utils import base_language, normalize_full_tag
+from shl.utils.user_folder import get_writable_folder
 
 if TYPE_CHECKING:
     from shl.config.policy_manager import ConfigManager
@@ -93,6 +96,9 @@ class LocalizationEngine:
             saved settings.
         glfm_path: Another GLFM database file. By default the one that comes
             with SHL.
+        app_name: Name of the program. When it is given and the folders of
+            the program cannot be written, the files are saved in
+            ~/.config/<app_name>.
 
     Attributes:
         ui_localizer: The Localizer that handles the language files.
@@ -108,6 +114,7 @@ class LocalizationEngine:
         template_folder: str = "prompts",
         config: dict[str, Any] | None = None,
         glfm_path: str | None = None,
+        app_name: str | None = None,
     ) -> None:
         load_shl_env()
 
@@ -131,6 +138,14 @@ class LocalizationEngine:
             or self.config["base_lang"]
             or DEFAULT_LANGUAGE
         )
+
+        if app_name is not None:
+            self.ui_folder = get_writable_folder(
+                ui_folder, app_name, "locales", self.base_lang
+            )
+            self.template_folder = get_writable_folder(
+                template_folder, app_name, "prompts", self.base_lang
+            )
 
         selected_language = lang_code or self.config.get("language")
 
@@ -573,11 +588,13 @@ class LocalizationEngine:
         localizer: Localizer,
         key: str,
         value: str,
+        replaced: str | None = None,
     ) -> bool:
         """Save a missing text, unless the language has changed after
         localizer was taken into use. Return False if it has changed.
 
-        A text that another program or the user has saved is kept.
+        A text that another program or the user has saved is kept, unless
+        it is the one to be replaced.
         """
 
         with self._lock:
@@ -586,7 +603,10 @@ class LocalizationEngine:
 
             localizer.read_changes()
 
-            if key not in localizer:
+            if key not in localizer or (
+                replaced is not None
+                and localizer.get_text(key, fallback=False) == replaced
+            ):
                 localizer.set_text(key, value)
 
             return True
@@ -785,6 +805,7 @@ class LocalizationEngine:
         self,
         include_translation: bool = True,
         source_path: Path | None = None,
+        translate_unchanged: bool = False,
     ):
         """Translate the texts beforehand. A generator of PreloadEvent objects.
 
@@ -795,7 +816,12 @@ class LocalizationEngine:
         A text that cannot be translated does not stop it. The text is written
         to the log and counted as missing. ui_text() does not try it again, so
         that the interface does not wait. The next start of the program does.
-        If no service answers, the rest of the texts are not tried.
+        If no service answers, the rest of the texts are not tried, and the
+        last event tells the problem.
+
+        With translate_unchanged also the texts that are still in the language
+        of the code are translated. They are in the file if the program has
+        been used in this language without machine translation.
         """
 
         # ------------------------------------------------------------------
@@ -882,6 +908,18 @@ class LocalizationEngine:
         existing = set(localizer.keys())
         missing = [key for key in keys if key not in existing]
 
+        # Texts that are in the file in the language of the code.
+        unchanged: dict[str, str] = {}
+
+        if translate_unchanged and not is_base:
+            for key, text in localizer.items():
+                source_texts = (keys.get(key), base_localizer.get_text(key))
+                if text in source_texts or not text and any(source_texts):
+                    unchanged[key] = text
+
+            missing += unchanged
+            existing -= unchanged.keys()
+
         yield PreloadEvent(
             kind=KIND_LANGUAGE,
             done=1,
@@ -897,6 +935,9 @@ class LocalizationEngine:
         # ------------------------------------------------------------------
         # 4. Translate missing keys
         # ------------------------------------------------------------------
+        problem = ""
+        translated_count = 0
+
         if (
             include_translation
             and missing
@@ -904,7 +945,6 @@ class LocalizationEngine:
             and not is_base
         ):
             total = len(missing)
-            translated_count = 0
             unsupported = False
             services = ServiceWatch()
 
@@ -970,22 +1010,24 @@ class LocalizationEngine:
                     self._failed_translations.add((language, key))
 
                 if translated is not None:
-                    if not self._save_ui_text(localizer, key, translated):
+                    if not self._save_ui_text(
+                        localizer, key, translated, unchanged.get(key)
+                    ):
                         logger.info("Preload stopped: the language changed")
                         break
 
                     translated_count += 1
+
+            if translated_count < total:
+                problem = PROBLEM_LANGUAGE if unsupported else services.problem
 
             yield PreloadEvent(
                 kind=KIND_TRANSLATE,
                 done=total,
                 total=total,
                 message=(
-                    f"Language pair {self.base_lang} -> "
-                    f"{language} is not supported"
-                    if unsupported
-                    else "The translation services do not answer"
-                    if services.stopped
+                    PROBLEM_MESSAGES[problem]
+                    if problem
                     else f"Translated {translated_count} keys"
                 ),
                 translated=translated_count,
@@ -999,11 +1041,10 @@ class LocalizationEngine:
             kind=KIND_READY,
             done=1,
             total=1,
-            message="Ready",
+            message=PROBLEM_MESSAGES[problem] if problem else "Ready",
             translated=len(localizer.keys()),
-            missing=sum(
-                key not in localizer for key in missing
-            ),
+            missing=len(missing) - translated_count,
+            problem=problem,
         )
 
     # ------------------------------------------------------------------

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A user can translate a program into a language that it does not have, when the program has
+  an option for it. The program calls `open_after_preload()` with `translate_now=True`, or
+  `preload()` with `translate_unchanged=True`. Also the texts that were saved in the language
+  of the code are then translated. Corrected texts are kept.
+- `app_name` in `LocalizationEngine`: the files of an installed program are saved in
+  `~/.config/<app_name>/` when the folders of the program cannot be written.
+- `PreloadEvent.problem` tells why texts were left without a translation, for example because
+  no service is on. `NoServiceEnabledError` tells the same.
 - `open_after_preload()` in `shl.gui.startup` for GTK programs: it shows the progress in a
   small window, translates the missing texts in the background and then opens the window of
   the program.
