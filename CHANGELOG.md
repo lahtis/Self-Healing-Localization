@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The language list of a service is fetched again when it is older than 7 days, so SHL
+  notices the languages that a service adds. If the service does not answer, the old list
+  is used and the service is asked again an hour later at the earliest.
 - The guides to getting started, usage and configuration, and the description of the
   structure, are rewritten for the current code. The parts that were twice in the full
   guide are there once.
@@ -86,6 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A missing language list is fetched at the next start. Before, a service whose key was
+  added after the first start, such as DeepL, never got its list and refused every
+  language.
 - `reload_glfm()` reads the same GLFM file again. Before, it replaced the file given in
   `glfm_path` with the one that comes with SHL, and did not notice changes in the file.
   `preload()` had the same fault, because it reloads GLFM. If the file cannot be read, the

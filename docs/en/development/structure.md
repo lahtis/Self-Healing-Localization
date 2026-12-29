@@ -26,6 +26,7 @@ shl/
 ├── extract/                     shl-extract: finds the texts in the source code
 ├── gui/                         shl-gui: GTK 4 window
 ├── utils/                       Language codes, .env, safe HTTP connections
+│   ├── language_lists.py        When the language lists of the services are fetched
 │   ├── safe_http.py             Connections to public servers
 │   ├── safe_local_http.py       Connections to servers on this computer
 │   └── checked_connection.py    Connects only to an address that was checked

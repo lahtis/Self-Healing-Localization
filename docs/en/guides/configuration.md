@@ -161,6 +161,20 @@ default. Set `enabled` of `private_mymemory` to `true` and put
 `MYMEMORY_DEV_API_KEY` in `.env`. SHL creates the space on first use. See
 [Usage](usage.md#translation-memory).
 
+## Language lists
+
+SHL asks each service which languages it supports and saves the lists in `~/.cache/shl/`.
+The lists are checked when the program starts:
+
+- A list that is missing is fetched at once. A service that needs a key is asked when the
+  key has been set.
+- A list that is older than 7 days is fetched again.
+- If the service does not answer, the old list is used, and the service is asked again an
+  hour later at the earliest.
+
+To fetch all lists again, delete `languages_cache.json`, `language_detection_cache.json`
+and `local_languages_cache.json`. The lists of Papago and MyMemory come with SHL.
+
 ## Cache
 
 The `cache` section of `shl-config.json`:

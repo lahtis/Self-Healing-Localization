@@ -17,8 +17,9 @@ Description:
     local_languages_cache.json so that get_provider_code() can
     resolve local language codes the same way it resolves the others.
 
-    This module is imported during SHL startup and may run a network
-    refresh when the cache file is missing.
+    This module is imported during SHL startup and may use the network,
+    because a list that is missing or too old is fetched then. See
+    shl/utils/language_lists.py.
 
     A single unreachable or misbehaving provider must not break the
     whole cache. Each provider fetch is isolated and returns a safe
@@ -29,13 +30,15 @@ import json
 import logging
 import os
 import shutil
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 from urllib.request import Request
 
 from shl.config import get_config_value
 from shl.utils.env_loader import get_env_value
+from shl.utils.language_lists import ListSource, refresh
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
     SafeHTTPError,
@@ -61,20 +64,6 @@ LOCAL_CACHE_FILE = Path.home() / ".cache" / "shl" / "local_languages_cache.json"
 PM_FILE = SHL_DIR / "data" / "papago_mymemory.json"
 
 
-# Every provider that the cache has an entry for.
-PROVIDERS = (
-    "microsoft_translator",
-    "libretranslate",
-    "libretranslate_community",
-    "deepl",
-    "yandex",
-    "google",
-    "papago",
-    "mymemory_iso_639_1",
-    "local",
-)
-
-
 # ---------------------------------------------------------------------------
 # LOCAL PROVIDER
 # ---------------------------------------------------------------------------
@@ -91,7 +80,7 @@ def fetch_local() -> list[str]:
     """
 
     if not LOCAL_CACHE_FILE.exists():
-        logger.warning(
+        logger.debug(
             "Local languages cache not found: %s",
             LOCAL_CACHE_FILE,
         )
@@ -130,7 +119,7 @@ def fetch_local() -> list[str]:
         if isinstance(code, str) and code.strip()
     ]
 
-    logger.info(
+    logger.debug(
         "Local provider: %d languages from cache",
         len(codes),
     )
@@ -143,30 +132,42 @@ def fetch_local() -> list[str]:
 # ---------------------------------------------------------------------------
 
 def load_cache() -> dict:
-    """Load the existing cache or generate a new one.
+    """Load the saved lists and fetch the ones that are missing or old.
 
     Calls load_endpoints() first so the user's editable endpoint
     template exists even when the language cache is already present.
-    This avoids forcing a full cache regeneration just to expose
-    the endpoint configuration.
+    This avoids fetching the languages just to expose the endpoint
+    configuration.
     """
 
     load_endpoints()
+
+    cache = _read_cache()
+    changed = _add_saved_lists(cache["providers"])
+
+    if refresh(cache, _sources()) or changed:
+        try:
+            _write_cache(cache)
+        except OSError:
+            # Already logged. The lists are used without saving them.
+            pass
+
+    return cache
+
+
+def _read_cache() -> dict[str, Any]:
+    """Read the saved lists, or a backup of them if the file is broken."""
 
     if CACHE_FILE.exists():
         try:
             with CACHE_FILE.open("r", encoding="utf-8") as file:
                 data = json.load(file)
 
-            if isinstance(data, dict) and "providers" in data:
-                if set(PROVIDERS) <= set(data["providers"]):
-                    return data
-
-                # Written by an older version that knew fewer providers.
-                return _regenerate_cache(data)
+            if _is_valid(data):
+                return data
 
             logger.warning(
-                "Cache file %s has unexpected structure; regenerating.",
+                "Cache file %s has unexpected structure.",
                 CACHE_FILE,
             )
 
@@ -178,7 +179,6 @@ def load_cache() -> dict:
             )
 
         # Backup with timestamp, then try to restore from it
-        from datetime import datetime
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup = CACHE_FILE.with_suffix(f".json.{timestamp}.bak")
 
@@ -196,7 +196,7 @@ def load_cache() -> dict:
             try:
                 with candidate.open("r", encoding="utf-8") as file:
                     data = json.load(file)
-                if isinstance(data, dict) and "providers" in data:
+                if _is_valid(data):
                     logger.warning(
                         "Restored cache from backup %s",
                         candidate,
@@ -205,20 +205,69 @@ def load_cache() -> dict:
             except (json.JSONDecodeError, OSError):
                 continue
 
-    # No valid cache or backup; regenerate
-    return _regenerate_cache({"providers": {}})
+    return {"providers": {}}
 
 
-def _regenerate_cache(previous: dict) -> dict:
-    """Generate the cache, or return the previous one if that fails."""
+def _is_valid(data: object) -> TypeGuard[dict[str, Any]]:
+    """Return True if the data has the lists of the providers."""
+    return isinstance(data, dict) and isinstance(data.get("providers"), dict)
+
+
+def _has_key(name: str) -> Callable[[], bool]:
+    """Return a function that tells if an API key is set."""
+    return lambda: bool(get_env_value(name))
+
+
+def _has_libretranslate_address() -> bool:
     try:
-        return generate_cache(previous["providers"])
-    except (OSError, SafeHTTPError) as exc:
-        logger.error(
-            "Cache regeneration failed (%s); using the previous data",
-            exc,
-        )
-        return previous
+        return bool(get_base_url())
+    except ValueError:
+        return False
+
+
+def _sources() -> dict[str, ListSource]:
+    """Return the services that are asked for their languages."""
+    return {
+        "microsoft_translator": ListSource(
+            fetch_microsoft_translator, lambda: True
+        ),
+        "libretranslate": ListSource(
+            fetch_libretranslate, _has_libretranslate_address
+        ),
+        "libretranslate_community": ListSource(
+            fetch_community, lambda: bool(load_endpoints())
+        ),
+        "deepl": ListSource(fetch_deepl, _has_key("DEEPL_API_KEY")),
+        "yandex": ListSource(
+            fetch_yandex_translator, _has_key("YANDEX_API_KEY")
+        ),
+        "google": ListSource(fetch_google, _has_key("GOOGLE_API_KEY")),
+    }
+
+
+def _add_saved_lists(providers: dict[str, Any]) -> bool:
+    """Add the lists that are in files on this computer.
+
+    Papago and MyMemory come with SHL, and local_languages_cache.py takes
+    care of the age of the local list. Returns True if a list changed.
+    """
+    static = load_papago_mymemory()
+    lists = {
+        "papago": sorted(code.lower() for code in static.get("papago", [])),
+        "mymemory_iso_639_1": sorted(
+            code.lower() for code in static.get("mymemory_iso_639_1", [])
+        ),
+        "local": fetch_local(),
+    }
+    changed = False
+
+    for name, languages in lists.items():
+        # An empty list does not replace the saved one.
+        if name not in providers or (languages and languages != providers[name]):
+            providers[name] = languages
+            changed = True
+
+    return changed
 
 
 def fetch_json(
@@ -292,47 +341,17 @@ def fetch_json(
     return parsed
 
 
-def generate_cache(previous: dict | None = None) -> dict:
-    """Generate the provider language cache with current data.
+def fetch_community() -> list[str]:
+    """Fetch the languages of all LibreTranslate Community endpoints.
 
-    Every provider is fetched in isolation; a failure in one does
-    not affect the others. A provider that gives no languages keeps
-    the ones it has in previous.
+    The addresses come from ~/.config/shl/libretranslate_endpoints.json.
+    They are not stored with the languages.
     """
+    codes: set[str] = set()
 
-    try:
-        microsoft = fetch_microsoft_translator()
-    except (OSError, SafeHTTPError):
-        microsoft = {}
-
-    try:
-        libretranslate = fetch_libretranslate()
-    except (OSError, SafeHTTPError):
-        libretranslate = {}
-
-    # -----------------------------------------------------------------------
-    # LibreTranslate Community
-    #
-    # Endpoint URLs are resolved by load_endpoints(), which honours the
-    # user file (~/.config/shl/libretranslate_endpoints.json).
-    #
-    # Each endpoint is queried separately and its /languages response
-    # is merged into one provider-specific language mapping.
-    #
-    # Endpoint URLs themselves are NOT stored in the language cache.
-    # -----------------------------------------------------------------------
-
-    community_endpoints = load_endpoints()
-
-    libretranslate_community: dict[str, str] = {}
-
-    for endpoint in community_endpoints:
+    for endpoint in load_endpoints():
         try:
-            languages = fetch_libretranslate_community(endpoint)
-
-            for code, name in languages.items():
-                libretranslate_community[code] = name
-
+            codes.update(fetch_libretranslate_community(endpoint))
         except (OSError, SafeHTTPError) as exc:
             logger.warning(
                 "LibreTranslate Community language fetch failed "
@@ -341,78 +360,11 @@ def generate_cache(previous: dict | None = None) -> dict:
                 exc,
             )
 
-    # Registry-compatible provider language list.
-    libretranslate_community_languages = sorted(
-        code.lower()
-        for code in libretranslate_community
-        if isinstance(code, str) and code.strip()
-    )
+    return sorted(codes)
 
-    logger.info(
-        "LibreTranslate Community: collected %d languages "
-        "from %d endpoints",
-        len(libretranslate_community_languages),
-        len(community_endpoints),
-    )
 
-    try:
-        yandex = fetch_yandex_translator()
-    except (OSError, SafeHTTPError):
-        yandex = {}
-
-    try:
-        deepl = fetch_deepl()
-    except (OSError, SafeHTTPError):
-        deepl = []
-
-    try:
-        google = fetch_google()
-    except (OSError, SafeHTTPError):
-        google = []
-
-    papago_mymemory = load_papago_mymemory()
-
-    # Local provider reads its languages from local_languages_cache.json.
-    local = fetch_local()
-
-    cache: dict[str, Any] = {
-        "providers": {
-            "microsoft_translator": microsoft,
-            "libretranslate": libretranslate,
-
-            # Provider-specific language list.
-            # Endpoint URLs are intentionally not stored here.
-            "libretranslate_community": (
-                libretranslate_community_languages
-            ),
-
-            "deepl": deepl,
-            "yandex": yandex,
-            "google": google,
-
-            "papago": sorted(
-                code.lower()
-                for code in papago_mymemory.get("papago", [])
-            ),
-
-            "mymemory_iso_639_1": sorted(
-                code.lower()
-                for code in papago_mymemory.get(
-                    "mymemory_iso_639_1",
-                    [],
-                )
-            ),
-
-            "local": local,
-        },
-        "last_updated": datetime.now(timezone.utc).isoformat(),
-    }
-
-    providers = cache["providers"]
-
-    for name, languages in (previous or {}).items():
-        if not providers.get(name):
-            providers[name] = languages
+def _write_cache(cache: dict[str, Any]) -> None:
+    """Write the lists atomically."""
 
     CACHE_FILE.parent.mkdir(
         parents=True,
@@ -446,13 +398,6 @@ def generate_cache(previous: dict | None = None) -> dict:
             except OSError:
                 pass
         raise
-
-    logger.info(
-        "Provider language cache generated: %s",
-        CACHE_FILE,
-    )
-
-    return cache
 
 
 # ---------------------------------------------------------------------------

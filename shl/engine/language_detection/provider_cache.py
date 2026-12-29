@@ -22,8 +22,10 @@ import json
 import logging
 import os
 import shutil
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
+from typing import Any, TypeGuard
 
 # CHANGED: import Request only; urlopen is replaced with the safe
 # variant so every call gets HTTPS-only, is_global DNS checks,
@@ -32,6 +34,7 @@ from urllib.request import Request
 
 from shl.config import get_config_value
 from shl.utils.env_loader import get_env_value
+from shl.utils.language_lists import ListSource, refresh
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
     MAX_RESPONSE_BYTES,
@@ -56,15 +59,25 @@ CACHE_FILE = Path.home() / ".cache" / "shl" / "language_detection_cache.json"
 # ---------------------------------------------------------------------------
 
 def load_cache() -> dict:
-    """Load the existing language detection cache or generate a new one.
+    """Load the saved lists and fetch the ones that are missing or old.
 
-    A cache written before a provider was added is completed with the
-    missing providers only. Providers already in the file are kept.
-
-    If the cache file is corrupted, it is backed up with a timestamp
-    and the most recent valid backup is restored before falling back
-    to a full regeneration.
+    See shl/utils/language_lists.py for the age of a list.
     """
+
+    cache = _read_cache()
+
+    if refresh(cache, _sources()):
+        try:
+            _write_cache(cache)
+        except OSError:
+            # Already logged. The lists are used without saving them.
+            pass
+
+    return cache
+
+
+def _read_cache() -> dict[str, Any]:
+    """Read the saved lists, or a backup of them if the file is broken."""
 
     if CACHE_FILE.exists():
         try:
@@ -95,45 +108,50 @@ def load_cache() -> dict:
                 try:
                     with candidate.open("r", encoding="utf-8") as file:
                         restored = json.load(file)
-                    if isinstance(restored, dict):
+                    if _is_valid(restored):
                         logger.warning(
                             "Restored detection cache from backup %s",
                             candidate,
                         )
-                        return _add_missing_providers(restored)
+                        return restored
                 except (json.JSONDecodeError, OSError):
                     continue
 
         else:
-            return _add_missing_providers(cache)
+            if _is_valid(cache):
+                return cache
 
-    return generate_cache()
+            logger.warning(
+                "Detection cache %s has unexpected structure.",
+                CACHE_FILE,
+            )
+
+    return {"providers": {}}
 
 
-def _provider_fetchers() -> dict:
-    """Return provider name -> (fetch function, empty value on failure).
+def _is_valid(data: object) -> TypeGuard[dict[str, Any]]:
+    """Return True if the data has the lists of the providers."""
+    return isinstance(data, dict) and isinstance(data.get("providers"), dict)
+
+
+def _has_key(name: str) -> Callable[[], bool]:
+    """Return a function that tells if an API key is set."""
+    return lambda: bool(get_env_value(name))
+
+
+def _sources() -> dict[str, ListSource]:
+    """Return the services that are asked for their languages.
 
     This is the single list of providers in the detection cache.
     """
 
     return {
-        "detectlanguage": (fetch_detectlanguage, dict),
-        "yandex": (fetch_yandex, dict),
-        "deepl": (fetch_deepl, list),
+        "detectlanguage": ListSource(
+            fetch_detectlanguage, _has_key("DETECTLANGUAGE_API_KEY")
+        ),
+        "yandex": ListSource(fetch_yandex, _has_key("YANDEX_API_KEY")),
+        "deepl": ListSource(fetch_deepl, _has_key("DEEPL_API_KEY")),
     }
-
-
-def _fetch_provider(name: str) -> object:
-    """Fetch one provider's language data, or its empty value on failure."""
-
-    fetcher, empty = _provider_fetchers()[name]
-
-    # CHANGED: catch SafeHTTPError in addition to OSError so security
-    # and transport failures do not crash startup.
-    try:
-        return fetcher()
-    except (OSError, SafeHTTPError):
-        return empty()
 
 
 def _write_cache(cache: dict) -> None:
@@ -176,36 +194,6 @@ def _write_cache(cache: dict) -> None:
             except OSError:
                 pass
         raise
-
-
-def _add_missing_providers(cache: object) -> dict:
-    """Fetch providers that are absent from an existing cache.
-
-    Existing entries are never refetched or overwritten, so a cache
-    that holds data from an earlier run keeps it.
-    """
-
-    if not isinstance(cache, dict) or not isinstance(
-        cache.get("providers"), dict
-    ):
-        return generate_cache()
-
-    providers = cache["providers"]
-
-    missing = [
-        name for name in _provider_fetchers() if name not in providers
-    ]
-
-    if not missing:
-        return cache
-
-    for name in missing:
-        providers[name] = _fetch_provider(name)
-
-    cache["last_updated"] = datetime.now(timezone.utc).isoformat()
-    _write_cache(cache)
-
-    return cache
 
 
 def fetch_json(
@@ -252,29 +240,6 @@ def fetch_json(
         raw = read_limited_response(response, MAX_RESPONSE_BYTES)
 
     return json.loads(raw.decode("utf-8"))
-
-
-def generate_cache() -> dict:
-    """Generate the language detection provider cache."""
-
-    cache = {
-        "providers": {
-            name: _fetch_provider(name)
-            for name in _provider_fetchers()
-        },
-        "last_updated": datetime.now(timezone.utc).isoformat(),
-    }
-
-    try:
-        _write_cache(cache)
-    except OSError as exc:
-        logger.error(
-            "Detection cache generation failed (%s); returning in-memory cache",
-            exc,
-        )
-        return cache
-
-    return cache
 
 
 # ---------------------------------------------------------------------------

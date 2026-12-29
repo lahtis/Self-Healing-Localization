@@ -2,6 +2,7 @@
 
 import io
 import json
+from datetime import datetime, timezone
 
 import pytest
 
@@ -29,11 +30,12 @@ def cache_file(tmp_path, monkeypatch):
 def test_cache_of_an_older_version_is_completed_without_losing_data(cache_file):
     cache_file.write_text(json.dumps({"providers": {"deepl": ["en", "fi"]}}))
 
-    providers = provider_cache.load_cache()["providers"]
+    cache = provider_cache.load_cache()
 
-    assert providers["deepl"] == ["en", "fi"]
-    assert set(provider_cache.PROVIDERS) == set(providers)
-    assert json.loads(cache_file.read_text())["providers"] == providers
+    assert cache["providers"]["deepl"] == ["en", "fi"]
+    assert set(provider_cache._sources()) < set(cache["providers"])
+    assert cache["providers"]["papago"]
+    assert json.loads(cache_file.read_text()) == cache
 
 
 @pytest.mark.parametrize(
@@ -65,12 +67,50 @@ def test_libretranslate_languages_come_from_the_configured_address(
     assert addresses == ["http://localhost:5000/languages"]
 
 
-def test_complete_cache_is_used_as_it_is(cache_file, monkeypatch):
-    data = {"providers": {name: [] for name in provider_cache.PROVIDERS}}
-    cache_file.write_text(json.dumps(data))
-    monkeypatch.setattr(provider_cache, "generate_cache", None)
+def test_fresh_lists_are_used_as_they_are(cache_file, monkeypatch):
+    now = datetime.now(timezone.utc).isoformat()
+    names = provider_cache._sources()
+    cache_file.write_text(
+        json.dumps(
+            {
+                "providers": {name: ["en"] for name in names},
+                "updated": dict.fromkeys(names, now),
+                "failed": {},
+            }
+        )
+    )
+    first = provider_cache.load_cache()
 
-    assert provider_cache.load_cache() == data
+    # Nothing is written the second time.
+    monkeypatch.setattr(provider_cache, "_write_cache", None)
+
+    assert provider_cache.load_cache() == first
+    assert {first["providers"][name][0] for name in names} == {"en"}
+
+
+def test_list_is_fetched_after_the_key_is_added(cache_file, monkeypatch):
+    """The first start is without a key, and the key is added later."""
+    assert provider_cache.load_cache()["providers"]["deepl"] == []
+
+    monkeypatch.setattr(
+        provider_cache,
+        "get_env_value",
+        lambda name: "secret" if name == "DEEPL_API_KEY" else None,
+    )
+    monkeypatch.setattr(
+        provider_cache,
+        "urlopen",
+        lambda request, timeout: io.BytesIO(b'[{"lang": "FI"}, {"lang": "EN"}]'),
+    )
+
+    assert provider_cache.load_cache()["providers"]["deepl"] == ["en", "fi"]
+    assert json.loads(cache_file.read_text())["providers"]["deepl"] == ["en", "fi"]
+
+
+def test_broken_file_does_not_stop_shl(cache_file):
+    cache_file.write_text("{")
+
+    assert provider_cache.load_cache()["providers"]["papago"]
 
 
 def test_google_languages_come_from_google(monkeypatch):

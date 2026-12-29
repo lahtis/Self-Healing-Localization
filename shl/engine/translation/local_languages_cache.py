@@ -27,6 +27,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 from shl._version import __version__ as SHL_VERSION
+from shl.utils.language_lists import MAX_AGE_SECONDS, is_older
 from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import safe_local_urlopen as urlopen
 
@@ -34,7 +35,6 @@ logger = logging.getLogger(__name__)
 
 
 CACHE_FILE = Path.home() / ".cache" / "shl" / "local_languages_cache.json"
-CACHE_MAX_AGE_SECONDS = 7 * 24 * 3600   # 1 week
 FETCH_TIMEOUT_SECONDS = 5
 
 
@@ -144,24 +144,11 @@ def save_cache(languages: list[str]) -> None:
 
 def is_stale(
     cache: dict,
-    max_age_seconds: int = CACHE_MAX_AGE_SECONDS,
+    max_age_seconds: int = MAX_AGE_SECONDS,
 ) -> bool:
     """Return True if the cache has no last_updated or is older than max_age."""
 
-    last = cache.get("last_updated")
-    if not isinstance(last, str) or not last:
-        return True
-
-    try:
-        when = datetime.fromisoformat(last)
-    except ValueError:
-        return True
-
-    if when.tzinfo is None:
-        return True
-
-    age = (datetime.now(timezone.utc) - when).total_seconds()
-    return age > max_age_seconds
+    return is_older(cache.get("last_updated"), max_age_seconds)
 
 
 # ---------------------------------------------------------------------------
