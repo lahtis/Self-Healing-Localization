@@ -84,6 +84,43 @@ A program gives the sentence in `ui_text()`. See
 
 `tests/test_translation_context.py` repeats some of the words with `--live`.
 
+## How well the audit finds errors
+
+On 2026-12-29 [`shl audit`](../guides/command_line.md#shl-audit) was measured with 158
+translations from English into Finnish, Swedish, German and Spanish: 97 right and 61 wrong.
+The right answers were written down before the test. The wrong ones are words with the wrong
+meaning ("Volume" as *Tilavuus*), sentences that say something else, and sentences with bad
+grammar. The words in Finnish, Swedish and German are real translations of DeepL. The Spanish
+words and all the sentences were written for the test.
+
+Three ways to ask, with a limit of 80:
+
+| The model gets | `muse-glimmer:30b` found | flagged in vain | `gemma3:12b` found | flagged in vain |
+| --- | --- | --- | --- | --- |
+| One text | 61 of 61 | 13 of 97 | 50 of 61 | 2 of 97 |
+| One text, and the original texts near it in the code | 58 of 61 | 10 of 97 | 42 of 61 | 2 of 97 |
+| All texts of the language file, about 20 | 60 of 61 | 1 of 97 | 48 of 61 | 2 of 97 |
+
+The larger model judges best when it sees the texts together, and the smaller one is almost
+as good as with one text. SHL therefore sends the texts in groups of 20 (`group_size`).
+Larger groups have not been measured.
+
+The finished command, with Ollama on a Quadro P6000:
+
+| Model | Found | Flagged in vain | In a program with only right translations | Time for a text |
+| --- | --- | --- | --- | --- |
+| `muse-glimmer:30b-q4_K_M` | 60 of 61 | 2 of 97 | 0 of 97 flagged | 3.1 s |
+| `gemma3:12b` | 48 of 61 | 2 of 97 | 0 of 97 flagged | 2.6 s |
+
+- **`min_score` is 80.** With 70 the two models found 58 and 41 errors, and with 80 they found 60 and 48. The
+  limit was chosen with the same texts, so the result can be a little too good.
+- **The context decides.** When the words had no context, the larger model found only 10 of
+  the 29 wrong ones at best with a group, and 17 of 25 with the texts near it.
+- **Languages:** the larger model missed one error, in Swedish. The smaller one found 10 of 14
+  in Finnish, 9 of 13 in Swedish, 13 of 15 in German and 16 of 19 in Spanish. Other languages
+  have not been measured.
+- A model can also be sure and wrong: `gemma3:12b` gave 100 to *Tilavuus*.
+
 ## Before a service is called verified
 
 Do this by hand, with a test account or a staging server:

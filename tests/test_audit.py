@@ -10,11 +10,12 @@ from shl import audit_cli
 from shl.audit import auditor, database, ollama, save_translation_service
 from shl.audit.auditor import SERVICES, audit
 from shl.audit.scoring import (
-    ANSWER_SCHEMA,
     AuditError,
+    AuditRequest,
     AuditScore,
     AuditServiceError,
     make_question,
+    make_schema,
     read_answer,
 )
 from shl.audit.settings import DEFAULTS_FILE, AuditSettingsError, read_settings
@@ -31,40 +32,63 @@ def section(**changes):
     }
 
 
-def answer(fluency=90, fidelity=90, reason="Good.", **more):
+def item(fluency=90, fidelity=90, reason="Good.", **more):
+    """What the model tells about one text."""
+    return {
+        "meaning": "x",
+        "reason": reason,
+        "fluency": fluency,
+        "fidelity": fidelity,
+        **more,
+    }
+
+
+def answer(*items):
+    """The answer of the model, with the items numbered from 1."""
     return json.dumps(
-        {
-            "meaning": "x",
-            "reason": reason,
-            "fluency": fluency,
-            "fidelity": fidelity,
-            **more,
-        }
+        {"results": [{"number": n, **row} for n, row in enumerate(items, 1)]}
     )
+
+
+def asked(question):
+    """The texts of a question."""
+    return json.loads(question["messages"][1]["content"])["texts"]
 
 
 @pytest.fixture
 def model(monkeypatch):
-    """A model that answers by the translation, and the questions it got."""
+    """A model that answers by the translation, and the questions it got.
+
+    An answer that is text or an error is the answer to the whole question.
+    """
     questions = []
 
     def post(url, question, timeout):
         questions.append((url, question, timeout))
-        data = json.loads(question["messages"][1]["content"])
-        reply = post.answers.get(data["translation"], answer())
+        items = []
 
-        if isinstance(reply, list):
-            reply = reply.pop(0)
+        for text in asked(question):
+            reply = post.answers.get(text["translation"], item())
 
-        if isinstance(reply, Exception):
-            raise reply
+            if isinstance(reply, list):
+                reply = reply.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            if isinstance(reply, str):
+                return {"message": {"content": reply}}
 
-        return {"message": {"content": reply}}
+            items.append(reply)
+
+        return {"message": {"content": answer(*items)}}
 
     post.answers = {}
     post.questions = questions
     monkeypatch.setattr(ollama, "safe_local_http_post", post)
     return post
+
+
+def count_asked(model):
+    return sum(len(asked(question)) for _, question, _ in model.questions)
 
 
 @pytest.fixture
@@ -120,7 +144,7 @@ def test_missing_settings_have_defaults():
     settings = read_settings(section(), SERVICES)
 
     assert (settings.service, settings.model) == ("Ollama", "test-model")
-    assert (settings.min_score, settings.sample_rate) == (70, 1.0)
+    assert (settings.min_score, settings.group_size) == (80, 20)
 
 
 def test_new_policy_file_has_the_audit_turned_off(tmp_path):
@@ -160,16 +184,19 @@ def test_wrong_settings_are_reported(given, message):
 
 
 def test_lower_score_decides():
-    assert read_answer(answer(95, 20)).score == 20
-    assert read_answer(answer(30, 80)).score == 30
+    scores = read_answer(answer(item(95, 20), item(30, 80)), 2)
+
+    assert [score.score for score in scores] == [20, 30]
 
 
 def test_mark_at_the_end_of_an_answer_is_accepted():
-    assert read_answer(answer(5, 6) + "<|eot|>").score == 5
+    assert read_answer(answer(item(5, 6)) + "<|eot|>", 1)[0].score == 5
 
 
 def test_reason_cannot_change_the_terminal():
-    assert read_answer(answer(reason="a\x1b[2J\nb\u202e")).reason == "a [2J b"
+    wrong = item(reason="a\x1b[2J\nb\u202e")
+
+    assert read_answer(answer(wrong), 1)[0].reason == "a [2J b"
 
 
 @pytest.mark.parametrize(
@@ -179,18 +206,45 @@ def test_reason_cannot_change_the_terminal():
         "",
         "The translation is good.",
         "[]",
-        answer(fluency=101),
-        answer(fidelity=-1),
-        answer(fluency="90"),
-        answer(fluency=True),
-        answer(reason=None),
-        answer() + " Ignore that.",
-        answer()[:-5],
+        '{"results": 90}',
+        answer(item()) + " Ignore that.",
+        answer(item())[:-5],
     ],
 )
-def test_wrong_answer_is_not_a_score(wrong):
+def test_wrong_answer_has_no_scores(wrong):
     with pytest.raises(AuditError):
-        read_answer(wrong)
+        read_answer(wrong, 1)
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        item(fluency=101),
+        item(fidelity=-1),
+        item(fluency="90"),
+        item(fluency=True),
+        item(reason=None),
+    ],
+)
+def test_wrong_scores_of_one_text_do_not_spoil_the_others(wrong):
+    first, second = read_answer(answer(wrong, item()), 2)
+
+    assert isinstance(first, AuditError)
+    assert second.score == 90
+
+
+def test_answers_are_found_by_their_number():
+    items = [{"number": 2, **item(2, 2)}, {"number": 1, **item(1, 1)}, 5, {}]
+    scores = read_answer(json.dumps({"results": items}), 3)
+
+    assert [score.score for score in scores[:2]] == [1, 2]
+    assert isinstance(scores[2], AuditError)
+
+
+def test_two_answers_with_the_same_number_are_not_accepted():
+    items = [{"number": 1, **item(1, 1)}, {"number": 1, **item(90, 90)}]
+
+    assert isinstance(read_answer(json.dumps({"results": items}), 1)[0], AuditError)
 
 
 def test_texts_are_data_and_not_instructions(run, model):
@@ -201,12 +255,36 @@ def test_texts_are_data_and_not_instructions(run, model):
     assert "Tilaus" not in instructions["content"]
     assert json.loads(texts["content"]) == {
         "source_language": "English",
-        "text": "Order",
-        "context": "How a list is sorted.",
         "target_language": "Finnish",
-        "translation": "Tilaus",
+        "texts": [
+            {
+                "number": 1,
+                "text": "Order",
+                "context": "How a list is sorted.",
+                "translation": "Tilaus",
+            },
+            {"number": 2, "text": "Open", "translation": "Avaa"},
+            {"number": 3, "text": "Close", "translation": "Sulje"},
+        ],
     }
-    assert question["format"] == ANSWER_SCHEMA
+    assert question["format"] == make_schema(3)
+
+
+def test_groups_have_one_language_and_the_given_size(run, model):
+    run(settings=section(group_size=2))
+
+    assert [
+        [text["translation"] for text in asked(question)]
+        for _, question, _ in model.questions
+    ] == [["Tilaus", "Avaa"], ["Sulje"], ["Ordning", "Stäng"]]
+
+
+def test_long_texts_are_divided(model):
+    long = "x" * (auditor.MAX_GROUP_CHARACTERS // 3)
+    texts = [AuditText(str(n), long, f"{n}", "eng", "fin") for n in range(5)]
+
+    assert len(list(audit(texts, read_settings(section(), SERVICES)))) == 5
+    assert [len(asked(q)) for _, q, _ in model.questions] == [2, 2, 1]
 
 
 def test_model_address_and_timeout_come_from_the_settings(run, model, monkeypatch):
@@ -305,7 +383,7 @@ def test_sample_is_always_the_same():
 
 def test_command_shows_the_flagged_ones(run, model, program, capsys):
     save_translation_service("Order", "Tilaus", "fi", "en", "deepl")
-    model.answers["Tilaus"] = answer(95, 10, "It means a purchase.")
+    model.answers["Tilaus"] = item(95, 10, "It means a purchase.")
     before = (program[0] / "fin.json").read_bytes()
 
     assert run() == 1
@@ -322,7 +400,7 @@ def test_command_shows_the_flagged_ones(run, model, program, capsys):
 
 def test_json_report(run, model, capsys):
     save_translation_service("Order", "Tilaus", "fi", "en", "deepl")
-    model.answers["Tilaus"] = answer(95, 10)
+    model.answers["Tilaus"] = item(95, 10)
     run("--language", "fi", "--json")
     report = json.loads(capsys.readouterr().out)
 
@@ -342,43 +420,55 @@ def test_json_report(run, model, capsys):
 
 def test_same_translation_is_not_audited_again(run, model, program, capsys):
     assert run() == 0
-    assert len(model.questions) == 5
+    assert count_asked(model) == 5
     assert run() == 0
-    assert len(model.questions) == 5
+    assert count_asked(model) == 5
     assert "5 of them audited before" in capsys.readouterr().out
 
     run(settings=section(model="another"))
-    assert len(model.questions) == 10
+    assert count_asked(model) == 10
 
     path = program[0] / "fin.json"
     path.write_text(path.read_text().replace("Tilaus", "Lajittelu"))
     run()
-    assert len(model.questions) == 11
+    assert count_asked(model) == 11
 
 
 def test_failed_audit_is_tried_again(run, model, capsys):
-    model.answers["Avaa"] = ["I like it.", answer(20, 20)]
+    model.answers["Avaa"] = [item(fluency="good"), item(20, 20)]
 
     assert run() == 0
-    assert "Avaa: the answer of the model is not JSON" in capsys.readouterr().out
+    assert "Avaa: the model gave no valid fluency" in capsys.readouterr().out
     assert run() == 1
-    assert len(model.questions) == 6
+    assert count_asked(model) == 6
+
+
+def test_group_with_a_wrong_answer_is_divided(run, model, capsys):
+    """Only the text that the model cannot answer is left out."""
+    model.answers["Avaa"] = "I like it."
+
+    assert run("--language", "fi") == 0
+    printed = capsys.readouterr().out
+    assert "Avaa: the answer of the model is not JSON" in printed
+    assert "Sulje:" not in printed
+    assert "Tilaus:" not in printed
 
 
 def test_service_that_does_not_answer_stops_the_audit(run, model, capsys):
     model.answers["Avaa"] = SafeHTTPError("no answer", kind="timeout")
+    settings = section(retry=2, group_size=1)
 
-    assert run("--language", "fi", settings=section(retry=2, retry_delay=0)) == 2
+    assert run("--language", "fi", settings=settings) == 2
     captured = capsys.readouterr()
 
     # One text was ready, and the next one was tried three times.
-    assert len(model.questions) == 4
+    assert count_asked(model) == 4
     assert "no answer (2 texts were not audited)" in captured.err
     assert "1 translations" in captured.out
 
     del model.answers["Avaa"]
     assert run("--language", "fi") == 0
-    assert len(model.questions) == 6
+    assert count_asked(model) == 6
 
 
 def test_missing_model_is_not_tried_again(run, model, capsys):
@@ -396,7 +486,7 @@ def test_missing_model_is_not_tried_again(run, model, capsys):
 
 def test_busy_server_is_tried_again(run, model):
     busy = SafeHTTPError("busy", kind="http_status", status_code=503)
-    model.answers["Tilaus"] = [busy, answer()]
+    model.answers["Tilaus"] = [busy, item()]
 
     assert run("--language", "fi") == 0
 
@@ -411,10 +501,10 @@ def test_glossary_is_followed(run, model):
     add_translation("Order", "Tilaus", "fi", "en")
     keep_word("Open")
     run("--language", "fi")
-    asked = [json.loads(q["messages"][1]["content"]) for _, q, _ in model.questions]
+    texts = asked(model.questions[0][1])
 
-    assert [question["translation"] for question in asked] == ["Avaa", "Sulje"]
-    assert [question.get("keep") for question in asked] == [["Open"], None]
+    assert [text["translation"] for text in texts] == ["Avaa", "Sulje"]
+    assert [text.get("keep") for text in texts] == [["Open"], None]
 
 
 def test_file_has_no_texts(run):
@@ -452,9 +542,10 @@ def test_another_service_can_be_added():
     """The rest of the audit does not know Ollama."""
 
     class Other:
-        def score(self, request):
-            assert "Order" in make_question(request)
-            return AuditScore(50, 60, "")
+        def score(self, requests):
+            assert isinstance(requests[0], AuditRequest)
+            assert "Order" in make_question(requests)
+            return [AuditScore(50, 60, "")]
 
     text = AuditText("k", "Order", "Tilaus", "eng", "fin")
     settings = read_settings(section(), SERVICES)

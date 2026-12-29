@@ -32,7 +32,7 @@ These are settled. Do not plan against them.
 
 ## Audit
 
-Status on 2026-12-29: steps 1 and 2 are done. SHL saves
+Status on 2026-12-29: steps 1, 2 and 3 are done. SHL saves
 [which service made each translation](../guides/usage.md#which-service-made-a-translation),
 and [`shl audit`](../guides/command_line.md#shl-audit) gives scores with a model in Ollama.
 The help of the [SHL Policy Editor](../guides/policy_editor.md) already tells about the audit.
@@ -79,10 +79,8 @@ Each step is useful alone and can be released alone.
 
 1. Done: the service of every translation is saved
 2. Done: `shl audit` with Ollama
-3. **Measure the audit itself** before its scores are trusted. The
-   [context measurement](testing.md#what-a-context-does) gives a test set of right and wrong
-   translations. Count how many wrong ones are found and how many right ones are flagged in
-   vain, choose `min_score` by the result, and write it in [Testing](testing.md)
+3. Done: the audit was [measured](testing.md#how-well-the-audit-finds-errors), and the texts
+   are now sent in groups
 4. **ChatGPT, Gemini and Claude**, each tested with a real key
 5. **Suggestions**, and the command that accepts them
 6. **The Audit view of the Policy Editor.** It is a separate project. The settings are in the
@@ -92,8 +90,8 @@ Each step is useful alone and can be released alone.
 
 - Whether prompt templates are audited too. They are long, so they cost more. The plan starts
   with the texts of the interface
-- Whether a model may audit translations in languages it knows badly. Step 3 must show which
-  languages give reliable scores
+- Whether a model may audit translations in languages it knows badly. Only Finnish, Swedish,
+  German and Spanish have been measured
 
 ## MyMemory.dev
 

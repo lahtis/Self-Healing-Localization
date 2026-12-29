@@ -20,7 +20,7 @@ shl audit locales/ --base-lang en --language fi --source src/
 ```
 
 ```text
-Score below 70:
+Score below 80:
 
    10  Volume -> Tilavuus  (fin, deepl)
        fluency 100, fidelity 10. The translation means the size of a container.
@@ -40,11 +40,13 @@ The audit is off until you turn it on. See [Audit](configuration.md#audit).
 - **Nothing is changed.** Read the flagged translations and correct the wrong ones in the
   language file yourself.
 - The scores are the opinion of a model, and it can be wrong in both directions. A larger
-  model is usually better and slower.
+  model is usually better and slower. See the
+  [measurement](../development/testing.md#how-well-the-audit-finds-errors).
 - The table at the end compares the services that made the translations. "unknown" means that
   SHL [does not know the service](usage.md#which-service-made-a-translation).
 - The scores are saved. A translation is sent again only when the text, the translation, the
   context or the model has changed. You can stop with Ctrl+C and continue later.
+  Only the group of texts that was being audited is sent again.
 - Your own translations in the glossary are not audited.
 
 | Exit code | Meaning |

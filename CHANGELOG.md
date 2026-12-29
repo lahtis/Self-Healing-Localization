@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `shl audit`: a language model in Ollama gives scores to the translations and flags the ones
   that look wrong. It changes nothing, and it is off until it is turned on in the new `audit`
   section of `shl-policy-config.json`. The address of Ollama is `providers.ollama.url` in
-  `shl-config.json`. This is the second step of the audit in the roadmap.
+  `shl-config.json`. The model gets the texts in groups of 20 with their contexts. In a
+  measurement with 158 translations the better model found 60 of 61 errors and flagged 2 of
+  97 right translations in vain. See the testing guide.
 - A new module, `shl.audit`. SHL remembers which service made each translation, and
   `get_translation_service()` of the module tells it. The information is in `~/.config/shl/audits.sql`, which has no texts, only a hash of
   each one. This is the first step of the audit in the roadmap.

@@ -25,6 +25,7 @@ class AuditSettings:
         service: Name of the service, such as "Ollama".
         model: Name of the language model.
         min_score: A translation with a lower score is flagged. From 0 to 100.
+        group_size: How many texts the model gets at once.
         sample_rate: Share of the texts to audit, from 0 to 1.
         timeout: How many seconds to wait for one answer.
         retry: How many times to try again when the service does not answer.
@@ -34,6 +35,7 @@ class AuditSettings:
     service: str
     model: str
     min_score: float
+    group_size: int
     sample_rate: float
     timeout: float
     retry: int
@@ -110,6 +112,7 @@ def read_settings(section: object, known: Collection[str]) -> AuditSettings:
         service=service,
         model=model.strip(),
         min_score=_number(service, values, "min_score", 100),
+        group_size=max(1, int(_number(service, values, "group_size"))),
         sample_rate=_number(service, values, "sample_rate", 1),
         timeout=_number(service, values, "timeout"),
         retry=int(_number(service, values, "retry")),

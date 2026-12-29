@@ -292,11 +292,15 @@ texts do not leave it. Turn it on in the `audit` section of
 | --- | --- | --- |
 | `enabled` | `false` | Is the service in use |
 | `model` | none | Name of the model, as `ollama list` shows it. There is no default |
-| `min_score` | 70 | A translation with a lower score is flagged. From 0 to 100 |
+| `min_score` | 80 | A translation with a lower score is flagged. From 0 to 100 |
+| `group_size` | 20 | How many texts the model gets at once. It judges a text better when it sees the others |
 | `sample_rate` | 1.0 | Share of the texts to audit. `0.2` audits a fifth, always the same texts |
-| `timeout` | 60 | How many seconds to wait for one answer. The first one is slow, because Ollama loads the model |
+| `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow, because Ollama loads the model |
 | `retry`, `retry_delay` | 2, 2.0 | How many times to try again when Ollama does not answer, and the seconds between |
 | `priority` | 1 | The smallest number is used if several services are on |
+
+The model matters most. In a [measurement](../development/testing.md#how-well-the-audit-finds-errors)
+a model of 30 billion parameters found 60 of 61 errors, and one of 12 billion 48 of 61.
 
 The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
 `http://localhost:11434`. Only an address on this computer or in the internal network is

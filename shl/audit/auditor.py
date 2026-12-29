@@ -1,12 +1,12 @@
 """
-File: auditor.py — Audits translations one by one.
+File: auditor.py — Audits translations a group at a time.
 Author: Tuomas Lähteenmäki
 License: MIT
 """
 
 import logging
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -22,12 +22,19 @@ from .texts import AuditText
 
 logger = logging.getLogger(__name__)
 
+# A question with more is divided. One text may still be longer.
+MAX_GROUP_CHARACTERS = 8000
+
 
 class AuditService(Protocol):
     """What every audit service has."""
 
-    def score(self, request: AuditRequest) -> AuditScore:
-        """Return the scores of a translation, or raise AuditError."""
+    def score(self, requests: Sequence[AuditRequest]) -> list[AuditScore | AuditError]:
+        """Return the scores of translations of the same language.
+
+        An error in the list is the problem of one text. AuditError is raised
+        if the whole answer is wrong, and AuditServiceError if there is none.
+        """
 
 
 # The names are the ones in the "audit" section of shl-policy-config.json.
@@ -67,20 +74,55 @@ def get_language_name(language: str) -> str:
 
 def _ask(
     service: AuditService,
-    request: AuditRequest,
+    requests: Sequence[AuditRequest],
     settings: AuditSettings,
-) -> AuditScore:
+) -> list[AuditScore | AuditError]:
     for tries_left in range(settings.retry, -1, -1):
         try:
-            return service.score(request)
+            return service.score(requests)
         except AuditServiceError as error:
             if not error.temporary or not tries_left:
                 raise
 
             logger.info("Trying again: %s", error)
             time.sleep(settings.retry_delay)
+        except AuditError as error:
+            if len(requests) == 1:
+                return [error]
+
+            # The answer may have been too long, or one text confused the model.
+            logger.info("Trying in smaller groups: %s", error)
+            half = len(requests) // 2
+            return [
+                *_ask(service, requests[:half], settings),
+                *_ask(service, requests[half:], settings),
+            ]
 
     raise AssertionError("not reached")
+
+
+def _make_groups(texts: Iterable[AuditText], size: int) -> Iterator[list[AuditText]]:
+    """Divide the texts into groups that have one language and are not too long."""
+    group: list[AuditText] = []
+    length = 0
+
+    for text in texts:
+        added = len(text.text) + len(text.translation) + len(text.context)
+
+        if group and (
+            len(group) >= size
+            or length + added > MAX_GROUP_CHARACTERS
+            or text.target_lang != group[0].target_lang
+            or text.source_lang != group[0].source_lang
+        ):
+            yield group
+            group, length = [], 0
+
+        group.append(text)
+        length += added
+
+    if group:
+        yield group
 
 
 def audit(
@@ -92,7 +134,7 @@ def audit(
     """Audit translations and save the scores. The translations do not change.
 
     A translation that has been audited with the same model is not sent again.
-    A failed audit is not saved.
+    A failed audit is not saved. The earlier scores come first.
 
     Raises:
         AuditServiceError: The service cannot be used. The scores that were
@@ -100,38 +142,44 @@ def audit(
     """
     service = service or SERVICES[settings.service](settings)
     results = results or AuditResults()
-    names: dict[str, str] = {}
+    waiting = []
 
     for text in texts:
-        for language in (text.source_lang, text.target_lang):
-            if language not in names:
-                names[language] = get_language_name(language)
-
-        maker = get_translation_service(
-            text.text, text.translation, text.target_lang, text.source_lang
-        )
         score = results.get(text, settings)
 
-        if score is not None:
-            yield AuditResult(text, score, maker, is_new=False)
-            continue
+        if score is None:
+            waiting.append(text)
+        else:
+            yield AuditResult(text, score, _find_service(text), is_new=False)
 
-        request = AuditRequest(
-            text=text.text,
-            translation=text.translation,
-            source_language=names[text.source_lang],
-            target_language=names[text.target_lang],
-            context=text.context,
-            keep=text.keep,
-        )
+    for group in _make_groups(waiting, settings.group_size):
+        source = get_language_name(group[0].source_lang)
+        target = get_language_name(group[0].target_lang)
+        requests = [
+            AuditRequest(
+                text=text.text,
+                translation=text.translation,
+                source_language=source,
+                target_language=target,
+                context=text.context,
+                keep=text.keep,
+            )
+            for text in group
+        ]
 
-        try:
-            score = _ask(service, request, settings)
-        except AuditServiceError:
-            raise
-        except AuditError as error:
-            yield AuditResult(text, None, maker, problem=str(error))
-            continue
+        answers = _ask(service, requests, settings)
 
-        results.save(text, settings, score, maker)
-        yield AuditResult(text, score, maker)
+        for text, answer in zip(group, answers, strict=True):
+            maker = _find_service(text)
+
+            if isinstance(answer, AuditError):
+                yield AuditResult(text, None, maker, problem=str(answer))
+            else:
+                results.save(text, settings, answer, maker)
+                yield AuditResult(text, answer, maker)
+
+
+def _find_service(text: AuditText) -> str | None:
+    return get_translation_service(
+        text.text, text.translation, text.target_lang, text.source_lang
+    )

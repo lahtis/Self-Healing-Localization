@@ -4,6 +4,7 @@ Author: Tuomas Lähteenmäki
 License: MIT
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 from shl.config import get_config_value
@@ -11,19 +12,23 @@ from shl.utils.safe_http_common import SafeHTTPError
 from shl.utils.safe_local_http import is_allowed_local_url, safe_local_http_post
 
 from .scoring import (
-    ANSWER_SCHEMA,
     INSTRUCTIONS,
     AuditError,
     AuditRequest,
     AuditScore,
     AuditServiceError,
     make_question,
+    make_schema,
     read_answer,
 )
 from .settings import AuditSettings, AuditSettingsError
 
-# Enough for a short answer. A model that does not stop is cut here.
-MAX_ANSWER_TOKENS = 500
+# Enough for one text. A model that does not stop is cut here.
+MAX_ANSWER_TOKENS = 200
+
+# How much the model can see at once: the question and the answer. If this is
+# not told, Ollama can leave out the start of a long question without an error.
+CONTEXT_TOKENS = 16384
 
 
 class OllamaAuditor:
@@ -41,22 +46,23 @@ class OllamaAuditor:
 
         self.url = f"{address.rstrip('/')}/api/chat"
 
-    def score(self, request: AuditRequest) -> AuditScore:
-        """Return the scores of a translation."""
+    def score(self, requests: Sequence[AuditRequest]) -> list[AuditScore | AuditError]:
+        """Return the scores of a group of translations."""
         question: dict[str, Any] = {
             "model": self.settings.model,
             "messages": [
                 {"role": "system", "content": INSTRUCTIONS},
-                {"role": "user", "content": make_question(request)},
+                {"role": "user", "content": make_question(requests)},
             ],
-            "format": ANSWER_SCHEMA,
+            "format": make_schema(len(requests)),
             "stream": False,
             "think": False,
             # The same text must get the same scores.
             "options": {
                 "temperature": 0,
                 "seed": 0,
-                "num_predict": MAX_ANSWER_TOKENS,
+                "num_predict": MAX_ANSWER_TOKENS * (len(requests) + 1),
+                "num_ctx": CONTEXT_TOKENS,
             },
         }
 
@@ -76,4 +82,5 @@ class OllamaAuditor:
             raise AuditError(message) from error
 
         reply = answer.get("message")
-        return read_answer(reply.get("content") if isinstance(reply, dict) else None)
+        content = reply.get("content") if isinstance(reply, dict) else None
+        return read_answer(content, len(requests))
