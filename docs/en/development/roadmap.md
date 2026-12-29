@@ -28,7 +28,6 @@ These are settled. Do not plan against them.
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
-| Cache | The cache is one JSON file. Two processes that use it at the same time can overwrite each other's entries | An optional SQLite cache |
 | Scanner | `shl-extract` does not understand plural forms or contexts | Read the plural of `ngettext` and add a way to give a context |
 | Migration | Old language files stay in the folder after they have been moved to the new names | An option that removes them |
 | Unused code | `googlev3.py`, `libretranslate_mirrors.py`, `local_translator_mirrors.py` and `usage_tracker.py` are not used by anything | Finish them or remove them |

@@ -95,6 +95,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Several programs can use the same translation cache at the same time, and they use each
+  other's translations. Before, each of them removed the translations of the others.
+- Translations made less than two seconds after the last save of the cache are now saved
+  when the program ends.
 - Several programs can use the same language files at the same time. Before, a program wrote
   the whole file from its own memory, and removed the texts that others had saved.
 - Edits made by hand while a program is running are kept, and taken into use.
