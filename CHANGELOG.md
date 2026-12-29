@@ -95,6 +95,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Several programs can use the same language files at the same time. Before, a program wrote
+  the whole file from its own memory, and removed the texts that others had saved.
+- Edits made by hand while a program is running are kept, and taken into use.
 - Several threads can save texts and prompt templates in the same language file. Some of the
   saves failed before.
 - When the language was changed while a text was being translated, the translation was saved

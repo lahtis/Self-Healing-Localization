@@ -30,7 +30,8 @@ shl/
 │   ├── language_lists.py        When the language lists of the services are fetched
 │   ├── safe_http.py             Connections to public servers
 │   ├── safe_local_http.py       Connections to servers on this computer
-│   └── checked_connection.py    Connects only to an address that was checked
+│   ├── checked_connection.py    Connects only to an address that was checked
+│   └── language_file.py         Lets several programs save the same language file
 ├── data/                        GLFM database and default settings
 ├── language_parser.py           Resolves a language code with GLFM
 ├── language_validator.py        Language information from GLFM

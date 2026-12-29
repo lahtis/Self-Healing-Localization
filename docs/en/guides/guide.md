@@ -242,7 +242,14 @@ No xgettext. No .po file. No msgfmt. No manual translation.
 Machine translation is a starting point, not the final word.
 Once a translation is saved to `locales/<lang>.json`, you can edit it
 by hand. SHL will not overwrite your edits — it only fills in what's
-missing.
+missing. You can edit the file while the program is running: the edits are
+kept, and the program takes them into use when it next saves a text or looks
+for a missing one.
+
+Several programs can use the same language files at the same time. Each of
+them adds its own texts and keeps the texts of the others. On Windows the
+file is not locked, so texts that two programs save at the very same moment
+can still be lost.
 
 If you want to translate everything manually, just disable
 m_translation_enabled in your config:

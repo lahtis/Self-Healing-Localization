@@ -9,6 +9,7 @@ other GUI toolkit.
 """
 import json
 import logging
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from shl.engine.translation.exceptions import LanguageNotSupportedError
 from shl.extract.scanner import merge_keys, scan_tree
 from shl.gui.paths import Paths
 from shl.utils.defaults import DEFAULT_LANGUAGE
+from shl.utils.language_file import locked_folder
 
 logger = logging.getLogger(__name__)
 
@@ -43,13 +45,20 @@ def _load_json(path: Path) -> dict[str, str]:
 
 
 def _save_json(path: Path, data: dict[str, str]) -> bool:
+    """Add the missing texts to the file.
+
+    The texts that another program or the user has saved are kept, and
+    copied to data.
+    """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-            f.flush()
-        tmp.replace(path)
+        with locked_folder(path.parent):
+            data.update(_load_json(path))
+            tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+                f.flush()
+            tmp.replace(path)
         return True
     except OSError as exc:
         logger.error("Failed to save %s: %s", path, exc)

@@ -504,10 +504,18 @@ class LocalizationEngine:
         if value is not None:
             return value
 
+        # Another program or the user may have added the text.
+        self.ui_localizer.read_changes()
+
         with self._lock:
             localizer = self.ui_localizer
             language = self.lang_code
             can_translate = self._can_translate()
+
+        value = localizer.get_text(validated_key, fallback=False)
+
+        if value is not None:
+            return value
 
         if can_translate:
             translated = self._translate_ui_key(
@@ -518,7 +526,10 @@ class LocalizationEngine:
 
             if translated:
                 self._save_ui_text(localizer, validated_key, translated)
-                return translated
+                return (
+                    localizer.get_text(validated_key, fallback=False)
+                    or translated
+                )
 
         with self._lock:
             value = self._get_with_fallback(
@@ -540,15 +551,21 @@ class LocalizationEngine:
         key: str,
         value: str,
     ) -> bool:
-        """Save a text, unless the language has changed after localizer
-        was taken into use. Return False if the language has changed.
+        """Save a missing text, unless the language has changed after
+        localizer was taken into use. Return False if it has changed.
+
+        A text that another program or the user has saved is kept.
         """
 
         with self._lock:
             if localizer is not self.ui_localizer:
                 return False
 
-            localizer.set_text(key, value)
+            localizer.read_changes()
+
+            if key not in localizer:
+                localizer.set_text(key, value)
+
             return True
 
     def _translate_ui_key(
@@ -633,12 +650,7 @@ class LocalizationEngine:
             if value is not None:
                 return value
 
-            self.template_localizer.set_template(
-                validated_key,
-                default,
-            )
-
-            return default
+            return self.template_localizer.ensure_key(validated_key, default)
 
     def template(
         self,

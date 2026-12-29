@@ -30,6 +30,12 @@ from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import (
     normalize_full_tag,
 )
+from shl.utils.language_file import (
+    file_state,
+    locked_folder,
+    merge_texts,
+    take_changes,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +59,11 @@ class Localizer:
         # _save_lock is always taken first.
         self._lock = threading.RLock()
         self._save_lock = threading.RLock()
+
+        # Content of the file when it was last read or written. It tells
+        # which texts have been changed here and which by others.
+        self._known: dict[str, Any] = {}
+        self._file_state: tuple[int, int, int] | None = None
 
         # SETTINGS overrides everything
         if lang_code is None:
@@ -238,19 +249,51 @@ class Localizer:
             return False
 
     def _save(self) -> bool:
-        with self._save_lock:
+        """Save the changes, and keep the changes of other programs."""
+        with self._save_lock, locked_folder(self.folder):
+            filepath = self.lang_file
+            on_disk = self._load_json_safe(filepath)
+
             # Copied, because other threads may add texts during the write.
             with self._lock:
                 texts = dict(self.texts)
-                filepath = self.lang_file
                 self._dirty = False
 
-            saved = self._save_texts(texts, filepath)
+            merged = (
+                texts if on_disk is None
+                else merge_texts(self._known, texts, on_disk)
+            )
 
-            if not saved:
+            if not self._save_texts(merged, filepath):
                 self._mark_dirty()
+                return False
 
-            return saved
+            with self._lock:
+                take_changes(self.texts, texts, merged)
+
+            self._known = merged
+            self._file_state = file_state(filepath)
+            return True
+
+    def read_changes(self) -> None:
+        """Read the texts that another program or the user has saved."""
+        if file_state(self.lang_file) == self._file_state:
+            return
+
+        with self._save_lock:
+            # Read first: a change during the read is then noticed later.
+            self._file_state = file_state(self.lang_file)
+            on_disk = self._load_json_safe(self.lang_file)
+
+            if on_disk is None:
+                return
+
+            with self._lock:
+                texts = dict(self.texts)
+                merged = merge_texts(self._known, texts, on_disk)
+                take_changes(self.texts, texts, merged)
+
+            self._known = on_disk
 
     def _save_if_dirty(self) -> bool:
         # Wait for a save that is going on, because it may still fail.
@@ -326,6 +369,14 @@ class Localizer:
         ]
 
     def _load_or_create(self, lang_code: str) -> dict[str, Any]:
+        # Another program may be creating the same file.
+        with locked_folder(self.folder):
+            self._file_state = file_state(self.lang_file)
+            texts = self._read_or_create(lang_code)
+            self._known = dict(texts)
+            return texts
+
+    def _read_or_create(self, lang_code: str) -> dict[str, Any]:
         if os.path.exists(self.lang_file):
             texts = self._load_json_safe(self.lang_file)
             if texts is not None:
@@ -357,6 +408,9 @@ class Localizer:
         validated_key = self._validate_key(key)
         if not validated_key:
             return default or ""
+
+        if validated_key not in self.texts:
+            self.read_changes()
 
         with self._lock:
             missing = validated_key not in self.texts

@@ -28,7 +28,6 @@ These are settled. Do not plan against them.
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
-| Language files | Threads that use the same engine can save at the same time. Two processes, or two engines, that use the same language file can still overwrite each other's texts | Add the new texts to the file instead of writing the whole file |
 | Cache | The cache is one JSON file. Two processes that use it at the same time can overwrite each other's entries | An optional SQLite cache |
 | Scanner | `shl-extract` does not understand plural forms or contexts | Read the plural of `ngettext` and add a way to give a context |
 | Migration | Old language files stay in the folder after they have been moved to the new names | An option that removes them |

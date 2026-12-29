@@ -32,6 +32,12 @@ from shl.utils.lang_utils import (
     base_language,
     normalize_full_tag,
 )
+from shl.utils.language_file import (
+    file_state,
+    locked_folder,
+    merge_texts,
+    take_changes,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +61,11 @@ class TemplateLocalizer:
         # _save_lock is always taken first.
         self._lock = threading.RLock()
         self._save_lock = threading.RLock()
+
+        # Content of the file when it was last read or written. It tells
+        # which templates have been changed here and which by others.
+        self._known: dict[str, Any] = {}
+        self._file_state: tuple[int, int, int] | None = None
 
         self._loaded_langs: dict[
             str,
@@ -270,19 +281,51 @@ class TemplateLocalizer:
             return False
 
     def _save(self) -> bool:
-        with self._save_lock:
+        """Save the changes, and keep the changes of other programs."""
+        with self._save_lock, locked_folder(self.folder):
+            filepath = self.lang_file
+            on_disk = self._load_json_safe(filepath)
+
             # Copied, because other threads may add templates during the write.
             with self._lock:
                 templates = dict(self.templates)
-                filepath = self.lang_file
                 self._dirty = False
 
-            saved = self._save_templates(templates, filepath)
+            merged = (
+                templates if on_disk is None
+                else merge_texts(self._known, templates, on_disk)
+            )
 
-            if not saved:
+            if not self._save_templates(merged, filepath):
                 self._mark_dirty()
+                return False
 
-            return saved
+            with self._lock:
+                take_changes(self.templates, templates, merged)
+
+            self._known = merged
+            self._file_state = file_state(filepath)
+            return True
+
+    def read_changes(self) -> None:
+        """Read the templates that another program or the user has saved."""
+        if file_state(self.lang_file) == self._file_state:
+            return
+
+        with self._save_lock:
+            # Read first: a change during the read is then noticed later.
+            self._file_state = file_state(self.lang_file)
+            on_disk = self._load_json_safe(self.lang_file)
+
+            if on_disk is None:
+                return
+
+            with self._lock:
+                templates = dict(self.templates)
+                merged = merge_texts(self._known, templates, on_disk)
+                take_changes(self.templates, templates, merged)
+
+            self._known = on_disk
 
     def _save_if_dirty(self) -> bool:
         # Wait for a save that is going on, because it may still fail.
@@ -338,6 +381,14 @@ class TemplateLocalizer:
         return None
 
     def _load_or_create(self) -> dict[str, Any]:
+        # Another program may be creating the same file.
+        with locked_folder(self.folder):
+            self._file_state = file_state(self.lang_file)
+            templates = self._read_or_create()
+            self._known = dict(templates)
+            return templates
+
+    def _read_or_create(self) -> dict[str, Any]:
         if os.path.exists(self.lang_file):
             data = self._load_json_safe(self.lang_file)
 
@@ -391,6 +442,9 @@ class TemplateLocalizer:
             if default_value is not None
             else ""
         )
+
+        if key not in self.templates:
+            self.read_changes()
 
         with self._lock:
             missing = key not in self.templates
