@@ -96,7 +96,17 @@ shl audit locales/ --base-lang en --language fi --source src/
 Valinnalla `--accept` malli ehdottaa myös korjauksia, ja hyväksyt ne yksi kerrallaan. Ilman sitä
 mikään ei muutu. Auditoijaksi voi valita omalla koneella toimivan Ollaman tai maksullisen
 ChatGPT:n, Geminin tai Clauden, joille tekstit lähetetään. Ota haluamasi ensin
-käyttöön [asetuksissa](../en/guides/configuration.md#audit). Komennon ohje on
+käyttöön [asetuksissa](../en/guides/configuration.md#audit). Esimerkiksi Gemini, jonka
+avain `GEMINI_API_KEY` on `.env`-tiedostossa, otetaan käyttöön näin tiedostossa
+`~/.config/shl/shl-policy-config.json`:
+
+```json
+"audit": {
+    "Gemini": { "enabled": true, "model": "gemini-flash-lite-latest" }
+}
+```
+
+Palvelun mallit näet komennolla `shl audit --models Gemini`. Komennon ohje on
 [komentorivin oppaassa](../en/guides/command_line.md#shl-audit).
 
 ## Oma sanasto

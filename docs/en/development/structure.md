@@ -35,7 +35,7 @@ shl/
 │   ├── ollama.py                Asks a model in Ollama
 │   ├── cloud.py                 Asks ChatGPT, Gemini or Claude, and counts the tokens
 │   ├── models.py                Finds the newest model that matches a pattern
-│   ├── auditor.py               Audits the translations one by one
+│   ├── auditor.py               Audits the translations in groups
 │   ├── settings.py              "audit" of shl-policy-config.json
 │   ├── results.py               The saved scores
 │   └── database.py              The database of the services and the scores

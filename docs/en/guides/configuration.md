@@ -112,6 +112,9 @@ file does not exist.
 | `YANDEX_API_KEY` | Yandex |
 | `DETECTLANGUAGE_API_KEY` | DetectLanguage |
 | `MYMEMORY_DEV_API_KEY` | MyMemory.dev, the translation memory |
+| `OPENAI_API_KEY` | ChatGPT, only for the [audit](#audit) |
+| `GEMINI_API_KEY` | Gemini, only for the audit |
+| `ANTHROPIC_API_KEY` | Claude, only for the audit |
 
 The address of a LibreTranslate service is set in `shl-config.json`, not in an
 environment variable: `providers.local.url` for the Local provider and
@@ -185,7 +188,7 @@ default. Set `enabled` of `private_mymemory` to `true` and put
 ## Usage limits
 
 SHL counts how many characters each service translates, and stops at the limits of the
-service. `shl usage` shows both:
+service. For the paid services of the [audit](#costs) it counts tokens. `shl usage` shows both:
 
 ```text
 Service   Today       This month     Total  One text
@@ -196,7 +199,7 @@ According to deepl: 12400 / 1000000
 ```
 
 A limit is for one day (`day`), one month (`month`), all time (`total`) or one text
-(`text`). Set your own limits, for example to stay within a free plan, or remove a limit
+(`text`, not in an audit). Set your own limits, for example to stay within a free plan, or remove a limit
 with `none`:
 
 ```bash
@@ -291,21 +294,21 @@ structure as the providers:
 
 ```json
 "audit": {
-    "Ollama": {
+    "Gemini": {
         "enabled": true,
-        "model": "gemma3:12b",
+        "model": "gemini-flash-lite-latest",
         "priority": 1
     },
-    "Claude": {
+    "Ollama": {
         "enabled": false,
-        "model": "claude-sonnet-*",
+        "model": "gemma3:12b",
         "priority": 2
     }
 }
 ```
 
 If several services are on, the one with the smallest `priority` is used. One without its API
-key is passed over. `shl audit --service Claude` uses another one that is on. If the service
+key is passed over. `shl audit --service Ollama` uses another one that is on. If the service
 stops answering, SHL does not change to another one in the middle of an audit, because the
 scores of two models cannot be compared.
 
@@ -320,7 +323,7 @@ scores of two models cannot be compared.
 | `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow in Ollama, because it loads the model |
 | `retry`, `retry_delay` | 2, 2.0 (Ollama)<br>3, 10.0 (others) | How many times to try again when the service does not answer, and the seconds between |
 | `requires_env` | see above | Name of the API key in `.env` |
-| `priority` | 1 | The smallest number is used if several services are on |
+| `priority` | Ollama 1, ChatGPT 2, Gemini 3, Claude 4 | The smallest number is used if several services are on |
 
 ### Choosing the model
 
@@ -340,12 +343,12 @@ Then set `model` in one of two ways:
 
 - A pattern works with ChatGPT and Claude, which tell when a model was published. Gemini and
   Ollama do not tell it. Google has names of its own that always mean the newest model, such as
-  `gemini-flash-latest`.
+  `gemini-flash-lite-latest`.
 - Use a pattern that matches only one family of models. A new model of another family can cost
   many times more. `shl audit --models` marks the model in use with `*`.
 - When a pattern finds a new model, all texts are audited again, because the scores of two
   models cannot be compared. With an exact name you decide when that happens. A name such as
-  `gemini-flash-latest` stays the same, so the earlier scores stay too.
+  `gemini-flash-lite-latest` stays the same, so the earlier scores stay too.
 
 ### Costs
 
@@ -361,11 +364,19 @@ The audit stops when the limit is full. The tokens of a question are known only 
 the last one can go over the limit. SHL does not know the prices. For a hard limit in money, use
 the settings of your account in the service.
 
+### Privacy
+
+The original texts, their contexts and the translations are sent to the service that you
+choose, but not to the others. Read its terms before you audit texts that are not public. A
+free plan can have other terms than a paid one. With Ollama nothing leaves the computer.
+
 ### Accuracy
 
 The model matters most. In a [measurement](../development/testing.md#how-well-the-audit-finds-errors)
 a model of 30 billion parameters found 60 of 61 errors, and one of 12 billion 48 of 61.
 `gemini-flash-lite-latest` found all of them. ChatGPT and Claude have not been measured.
+
+### Files
 
 The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
 `http://localhost:11434`. Only an address on this computer or in the internal network is
