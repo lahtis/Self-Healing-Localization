@@ -60,6 +60,31 @@ DeepL and MyMemory kept both forms every time.
 header, the address or the body. The rules of its server are written from the
 code of SHL, not by the services.
 
+## What a context does
+
+A short text can have several meanings. On 2026-12-29, 18 words of user interfaces were
+translated from English with DeepL. The right answers were written down before the test:
+
+| Context | fi | sv | de | Right in all |
+| --- | --- | --- | --- | --- |
+| None | 12 | 13 | 11 | 36 of 54 |
+| `component` and `screen`, such as "menu item" and "text alignment" | 17 | 17 | 17 | 51 of 54 |
+| A sentence, such as "Aligns the text to the right side." | 18 | 18 | 18 | 54 of 54 |
+
+Without a context "Right" was *Okej* in Swedish, "Order" was *Tilaus* (a purchase) and
+"Volume" *Tilavuus* (of a container) in Finnish. DeepL counted only the characters of the
+texts, not those of the context.
+
+The words were chosen because they have several meanings, so the difference is smaller in
+ordinary texts. The LibreTranslate on this computer translated "Close" into Swedish as
+*Nära* (near) also with a context. The other services have not been measured.
+
+SHL sends a context only when it is in a
+[TranslationRequest](../reference/api.md#translationrequest). `ui_text()` and `preload()` do
+not send any.
+
+`tests/test_translation_context.py` repeats three of the words with `--live`.
+
 ## Before a service is called verified
 
 Do this by hand, with a test account or a staging server:

@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A test tells that DeepL uses the context of a word. The testing guide has the measurement:
+  36 of 54 translations were right without a context, and 54 of 54 with a sentence about it.
+
 ### Changed
 
 - The roadmap no longer lists the release on PyPI, because 0.6.0 is there.
+
+### Fixed
+
+- A `--live` test called the router without the language of the text.
 
 ## [0.6.0] - 2026-12-29
 

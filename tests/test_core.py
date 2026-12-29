@@ -706,7 +706,7 @@ def test_integration_engine_with_real_translation(tmp_path):
 
     This test may require network access and a configured provider.
     """
-    if not router.get_provider_priority(target_lang="fi"):
+    if not router.get_provider_priority(target_lang="fi", source_lang="en"):
         pytest.skip("no translation provider is enabled")
 
     config = {
