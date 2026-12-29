@@ -127,12 +127,15 @@ The guides in [docs/en](https://codeberg.org/lahtis/Self_Healing_Localization/sr
 |---|---|
 | Read everything in one place | [SHL Guide](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md) |
 | Choose a translation service | [Which provider should I use?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#which-provider-should-i-use) |
-| Translate a text directly, without language files | [Direct translation](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#direct-translation-smart-routing) |
+| Translate a text directly, without language files | [Direct translation](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#direct-translation) |
 | Localize AI prompts | [Prompt templates](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#prompt-templates) |
 | Use another script or region, such as `zh-Hant` | [Language codes](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#language-codes) |
 | Move from gettext | [Coming from gettext?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#coming-from-gettext) |
 | Set API keys and server addresses | [Configuration](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md) |
-| Synchronize all languages or search the translation memory | [Usage guide](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md) |
+| Translate the texts before they are needed | [Preloading](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#texts-translated-before-they-are-needed) |
+| Store and search translations in a memory | [Translation memory](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#translation-memory) |
+| Check in continuous integration that no text is missing | [Command line](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/command_line.md) |
+| Look up a class or a function | [API reference](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/reference/api.md) |
 | Solve a problem | [Troubleshooting](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#troubleshooting) |
 
 ---
@@ -145,7 +148,7 @@ that share the same core.
 | Component | What it does | Needs | Link |
 |---|---|---|---|
 | **`shl`** | The library itself | Python 3.10+ | [Codeberg](https://codeberg.org/lahtis/Self_Healing_Localization) |
-| **`shl-gui`** | GTK4 management GUI for locales and providers | GTK4 (optional) | [Codeberg](https://codeberg.org/lahtis/Self_Healing_Localization) |
+| **`shl-gui`** | GTK4 window that translates the texts and shows the progress | GTK4 (optional) | [Codeberg](https://codeberg.org/lahtis/Self_Healing_Localization) |
 | **SHL Policy Editor** | Full GTK4 visual editor for provider policy | GTK4 | [Codeberg](https://codeberg.org/lahtis/shl_policy_editor) |
 | **Digital Guestbook** | Demo application: a multilingual guestbook for hotels | Flet | [Codeberg](https://codeberg.org/lahtis/Digital-Guestbook) |
 
@@ -215,6 +218,8 @@ server addresses, the translation memory and projects.
 - Canonical repository (Codeberg): https://codeberg.org/lahtis/Self_Healing_Localization
 - GitHub mirror: https://github.com/lahtis/Self-Healing-Localization
 - Documentation: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/
+- Ohjeet suomeksi: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/fi/README.md
+- Roadmap: https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/development/roadmap.md
 - Demo video: https://www.youtube.com/watch?v=t5veRZtt3dU
 
 ---

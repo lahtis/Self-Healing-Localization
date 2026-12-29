@@ -1,89 +1,65 @@
-# Getting Started
+# Getting started
 
-## Installation
+## 1. Install
 
 ```bash
+python3 -m venv venv
+source venv/bin/activate
 pip install self-healing-localization
 ```
---- 
 
-## Basic Usage
+## 2. Write the texts
+
 ```python
 from shl.engine import LocalizationEngine
 
-# Initialize engine (Finnish as active language, English as base)
-engine = LocalizationEngine(lang_code="fi", base_lang="en")
+engine = LocalizationEngine(
+    base_lang="eng",
+    lang_code="fin",
+    config={"m_translation_enabled": True},
+)
 
-# Retrieve UI text — missing keys are created automatically
-title = engine.ui_text("welcome_msg", "Welcome to the App!")
-
-print(title)  # "Tervetuloa sovellukseen!"
+print(engine.ui_text("welcome", "Welcome!"))
 ```
---- 
 
-## Configuration via File
+`base_lang` is the language of the texts in your code, and `lang_code` is the language
+that the user sees. The first run creates the settings files in `~/.config/shl`.
 
-Create config.conf in the folder where you start the application:
+## 3. Enable a translation service
+
+Every service is off in a new installation. Set `enabled` to `true` for one of them in
+`~/.config/shl/shl-policy-config.json`, or use the
+[SHL Policy Editor](policy_editor.md). [Which provider should I
+use?](guide.md#which-provider-should-i-use) helps to choose one.
+
+Run the program again. The translation is now in `locales/fin.json`, and you can edit it.
+
+## 4. Move the settings out of the code
+
+Create `config.conf` in the folder where you start the application:
+
 ```ini
 [SETTINGS]
-language = fi
-base_lang = en
+language = fin
+base_lang = eng
 m_translation_enabled = true
 ```
 
 ```python
-from shl.engine.core import LocalizationEngine
-
-# Reads the settings from config.conf
 engine = LocalizationEngine()
 ```
 
 Settings for all your projects can be in `~/.config/shl/shl-config.json`. See
 [Configuration](configuration.md#language-and-translation-settings).
---- 
 
-## Enable Machine Translation
-Machine translation can be toggled on during initialization to allow automatic real-time fallbacks using configured providers.
+## 5. Change the language while the program runs
+
 ```python
-from shl.engine.core import LocalizationEngine
-
-engine = LocalizationEngine(
-    lang_code="fi",
-    config={"m_translation_enabled": True},
-)
-
-text = engine.ui_text("new_key", "Hello World!")
-
-print(text)  # "Hei maailma!"
+engine.set_language("swe")
+print(engine.ui_text("welcome", "Welcome!"))
 ```
 
---- 
+## Next
 
-## Dynamic Language Switching
-Your application's source code and default strings can be written in any language. However, using a major language (like English) as your base is highly recommended to ensure the highest possible machine translation quality.
-```python
-# Start with the language used in your source code (e.g., "en")
-engine = LocalizationEngine(lang_code="en")
-
-# Switch the active UI language dynamically
-engine.set_language("fi")
-
-print(engine.ui_text("greeting", "Hello!"))  # "Hei!"
-```
-
---- 
-
-## Prompt Templates
-Just like with UI text, your default prompt templates in the source code can be written in any language. However, using a major base language (like English) is recommended for the best translation accuracy.
-```python
-from shl.engine.core import LocalizationEngine
-
-engine = LocalizationEngine(lang_code="fi")
-
-# Retrieves or creates the prompt template translated into Finnish
-prompt = engine.template("summarize_task", "Please summarize the following text:")
-
-print(prompt)  # "Tiivistä seuraava teksti:"
-```
-
----
+- [Usage](usage.md): preloading, direct translation, prompt templates
+- [Command line](command_line.md): check that no text is missing

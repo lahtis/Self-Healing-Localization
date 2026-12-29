@@ -16,7 +16,7 @@ https://api.mymemory.dev/v1
 
 SHL uses Python's standard-library `urllib` for API communication and does not require `requests` or another HTTP client dependency.
 
-The current API behavior should be considered the authoritative result of the latest regression tests. Earlier observations from 2026-09-12 are retained near the end of this document as historical findings.
+Deleting was tested on 2026-12-28, when it was added to SHL.
 
 ---
 
@@ -1005,6 +1005,12 @@ The current regression tests have confirmed the following:
 
 23. A memory can become searchable before its processing status reaches `ready`.
 
+24. A memory can be deleted with `DELETE /v1/memories/{uuid}`. On a free plan the
+    deletion is permanent.
+
+25. A space can be deleted with `DELETE /v1/spaces/{uuid}`. SHL deletes only an empty
+    space.
+
 ---
 
 # Not Yet Tested
@@ -1024,174 +1030,3 @@ Therefore, the following cross-user behavior has not yet been verified:
 A second MyMemory.dev user or a second working API key is required to test these cases properly.
 
 Until that test is performed, SHL should not assume a specific cross-user permission model merely from the `isPublic` field.
-
----
-
-# Historical Findings from 2026-09-12
-
-The following observations are retained for historical reference only.
-
-They describe the API state observed during the earlier September tests and should not be treated as the current API behavior where newer regression tests contradict them.
-
-At that time, the documentation was sparse, and several endpoint behaviors had to be discovered experimentally.
-
-## Endpoints observed as unavailable
-
-The following endpoints returned 404 or otherwise did not provide a usable API:
-
-```text
-POST /v1/spaces
-GET  /v1/memories/private
-GET  /v1/spaces/{uuid}/memories
-GET  /v1/spaces/{uuid}/content
-GET  /v1/spaces/{uuid}/items
-GET  /v1/memories/{uuid}/content
-GET  /v1/get
-POST /v1/memories/search
-```
-
-The endpoint:
-
-```text
-GET /v1/memories/search?q=...
-```
-
-could return a successful HTTP response with an empty body, but it was not a usable search interface.
-
-These historical results do not affect the current `/v1/search` implementation, which has since been verified independently.
-
----
-
-# Historical Search Behavior
-
-During the 2026-09-12 testing, the following behavior was observed:
-
-* `/v1/search` accepted a `query` field.
-* The search appeared to use vector/semantic retrieval.
-* Short queries such as `test` or `SHL` did not produce useful results.
-* Space restrictions did not appear to restrict results at that time.
-
-These observations have been superseded by the 2026-10-04 regression tests.
-
-The current API has demonstrated:
-
-```text
-matchType: hybrid
-embeddingModel: v2
-```
-
-and successful space-restricted searches.
-
----
-
-# Historical Error Interpretation
-
-The earlier tests also established some useful general API behavior:
-
-```text
-404
-```
-
-usually indicated that an endpoint did not exist.
-
-```text
-400 ZodError
-```
-
-generally indicated that the endpoint existed but a required field was missing or had the wrong type.
-
-For example:
-
-```json
-{
-  "issues": [
-    {
-      "path": ["query"],
-      "message": "Required"
-    }
-  ]
-}
-```
-
-A response such as:
-
-```text
-HTTP 200 + empty body
-```
-
-could indicate a stub or non-functional endpoint.
-
-A response such as:
-
-```json
-{
-  "results": []
-}
-```
-
-indicates that the search itself executed successfully but did not find any matching results.
-
-A response of:
-
-```text
-401
-```
-
-indicates that the API key is invalid or is not associated with an authorized user account.
-
----
-
-# Current Status
-
-The current MyMemory.dev regression test succeeds with a new API key.
-
-The following major capabilities have been verified:
-
-```text
-Authentication
-Space creation
-Private spaces
-Public spaces
-Space listing
-Individual space retrieval
-Memory creation
-Memory listing
-Individual memory retrieval
-Tags
-Semantic search
-Hybrid search
-Space-restricted search
-Short search queries
-Chat
-Asynchronous memory processing
-```
-
-The only significant open area in the current SHL investigation is cross-user access control for public and private spaces.
-
-That requires a second MyMemory.dev user or API key.
-
-The earlier issue where a newly added memory did not immediately appear in:
-
-```text
-GET /v1/memories?spaceId=...
-```
-
-has now been reproduced and explained by the observed asynchronous processing behavior. The memory eventually appeared after polling, and it could already be found through `/v1/search` while processing was still underway.
-
-Therefore, SHL should not interpret an immediate empty space-specific memory list as an insertion failure.
-
-For the current SHL integration, the most important verified capability is the combination of:
-
-```text
-POST /v1/add
-    spaces: [space_uuid]
-
-        +
-
-POST /v1/search
-    query: ...
-    spaceId: <space_uuid>
-```
-
-This provides SHL with a working space-aware semantic/hybrid retrieval mechanism for translation memory.
-

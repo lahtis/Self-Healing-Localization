@@ -1,210 +1,70 @@
-# SHL — Itsekorjautuvan lokalisointikirjaston dokumentaatio
-## Täydellinen tekninen API-viite
+# SHL:n ohjeet suomeksi
 
-> **Versio:** 0.2.3
-> **Tekijä:** Tuomas Lähteenmäki
-> **Lisenssi:** MIT
-> **Laajuus:** Ydinmoottori, käännösjärjestelmä, palveluntarjoajat, apuohjelmat ja GLFM-integraatio.
+SHL (Self-Healing Localization) on Python-kirjasto, joka etsii ohjelman puuttuvat
+tekstit, kääntää ne ja tallentaa ne JSON-tiedostoihin. Tämä sivu kertoo perusasiat.
+Tarkemmat ohjeet ovat [englanniksi](../en/README.md).
 
----
+## Asennus
 
-Tervetuloa itsekorjautuvan lokalisointikirjaston dokumentaatioon. SHL on älykäs, nolla-riippuvuutta vaativa lokalisointikirjasto, joka sisältää automaattisen puuttuvien avainten käännöksen ja vankat kielivaraketjut.
+SHL tarvitsee Pythonin version 3.10 tai uudemman.
 
-## Pikalinkit
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install self-healing-localization
+```
 
-- [Aloittaminen (englanniksi)](../en/guides/getting_started.md)
-- [Määritysopas (englanniksi)](../en/guides/configuration.md)
-- [Käyttöopas (englanniksi)](../en/guides/usage.md)
-- [API-viite (englanniksi)](../en/api/v0_2_0/engine.md)
-- [Täydellinen opas (englanniksi)](../en/api/v0_2_3/SHL_Complete_API_Reference_v023.md)
-- [Kehitys (englanniksi)](../en/development/readme.md)
+## Peruskäyttö
 
----
+```python
+from shl.engine import LocalizationEngine
 
-# Mikä tekee SHL:stä erilaisen?
+engine = LocalizationEngine(
+    base_lang="eng",
+    lang_code="fin",
+    config={"m_translation_enabled": True},
+)
 
-## Ominaisuuksien vertailu
+print(engine.ui_text("greeting", "Hello!"))
+```
 
-| Ominaisuus | SHL | Perinteinen i18n | Muu (gettext, Babel) |
-|---------|-----|-------------------|-----------------------|
-| Puuttuvat avaimet luodaan automaattisesti | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Puuttuvat kielitiedostot luodaan automaattisesti | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Ei suorituksenaikaisia ​​riippuvuuksia | ✅ Kyllä | ❌ Ei | ❌ Ei (usein vaatii gettextin, Babelin jne.) |
-| BCP-47-alueen alitunnisteiden tuki | ✅ Kyllä | ⚠️ Rajoitettu | ⚠️ Rajoitettu |
-| GLFM-kielen validointi (yli 7 900 kieltä) | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Itsekorjaavat varaketjut | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Älykäs käännösten reititys | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Palveluntarjoajasta riippumaton arkkitehtuuri | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| DeepL-, Google-, Papago- ja MyMemory-tuki | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Tekoälyllä toimiva laadunvarmistus (tulevaisuudessa) | ✅ Suunnitelmissa | ❌ Ei | ❌ Ei |
-| Ihmisen muokattavissa olevat käännöstiedostot | ✅ Kyllä | ✅ Kyllä | ✅ Kyllä |
-| Käännösmuistia (TM) ei vaadita | ✅ Kyllä | ⚠️ Valinnainen | ⚠️ Valinnainen |
+- `base_lang` on koodissa olevien tekstien kieli.
+- `lang_code` on kieli, jonka käyttäjä näkee.
+- `m_translation_enabled` ottaa konekäännöksen käyttöön.
 
----
+Uudessa asennuksessa kaikki käännöspalvelut ovat pois päältä. Ota jokin käyttöön
+tiedostossa `~/.config/shl/shl-policy-config.json`: vaihda sen kohtaan `enabled` arvo
+`true`. Kun ajat ohjelman uudelleen, käännös on tiedostossa `locales/fin.json`. Voit
+muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 
-## Käännösominaisuudet
+## Asetukset
 
-| Ominaisuus | SHL | Perinteinen i18n | Muu |
-|----------|------|-----------------|---------|
-| Yksittäiset sanat | ✅ Kyllä | ✅ Kyllä | ✅ Kyllä |
-| Kokonaiset lauseet | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Dynaaminen teksti | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Kysymykset | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Virheilmoitukset | ✅ Kyllä | ❌ Ei | ❌ Ei |
-| Paikkamerkit ja muuttujat | ✅ Kyllä | ⚠️ Vain manuaalinen | ⚠️ Vain manuaalinen |
-| Kontekstitietoiset käännökset | ✅ Suunniteltu | ❌ Ei | ❌ Ei |
-| Muodollisuustasot | ✅ Vain DeepL | ❌ Ei | ❌ Ei |
-| HTML/Markdown-säilytys | ✅ DeepL/Google | ❌ Ei | ❌ Ei |
-| Sanastotuki | ✅ DeepL | ❌ Ei | ❌ Ei |
+| Tiedosto | Mihin |
+| --- | --- |
+| `config.conf` ohjelman käynnistyskansiossa | Yhden projektin kieli ja konekäännös |
+| `~/.config/shl/shl-config.json` | Samat asetukset kaikille projekteille kohdassa `general`, palvelimien osoitteet ja välimuisti |
+| `~/.config/shl/shl-policy-config.json` | Käännöspalvelut ja niiden järjestys |
+| `~/.config/shl/libretranslate_endpoints.json` | LibreTranslate Communityn palvelimet |
+| `~/.config/shl/.env` | API-avaimet |
 
----
+Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän
+kielen.
 
-## Tekoälyllä toimiva käännöslaatu
+## SHL Policy Editor
 
-### Nykytila ​​(v0.2.3)
+Käännöspalvelut voi valita myös graafisella ohjelmalla. Ubuntu 24.04:ään, Linux Mint
+22:een ja uudempiin sen saa näin:
 
-SHL käyttää useita käännöspalveluntarjoajia parhaan laadun varmistamiseksi:
+```bash
+sudo add-apt-repository ppa:lahtis/shl-policy-editor
+sudo apt update
+sudo apt install shl-policy-editor
+```
 
-| Palveluntarjoaja | Paras käyttökohde | Ominaisuudet |
-|----------|-----------|-----------|
-| **DeepL** | Eurooppalaiset kielet | Muodollisuus, sanasto, konteksti, HTML-säilytys |
-| **Papago** | Aasialaiset kielet (korea, japani, kiina) | Kulttuuritarkkuus |
-| **Google Translate v2** | Laaja kielivalikoima | HTML-muoto, vikasietoisuus |
-| **LibreTranslate** | Yksityisyys, itseisännöinti ja offline-käyttö | Avoimen lähdekoodin itseisännöity API, offline-tuki, Argos-kääntäjä |
-| **myMemory** | Ilmainen, aina saatavilla | Yhteisön käännökset |
+## Lisää ohjeita
 
-
-## Käännös-API:iden vertailu
-
-### Ominaisuusvertailu
-
-| SHL | Palveluntarjoaja | HTML-muoto | Glossaries | Formal/informal tone | Contextual suggestions | Honorifics | Kielen tunnistus | Dokumenttikäännös | Verkkosivukäännös | Eräkäännös | Huomioitavaa |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| + | **DeepL** | + | + | + | – | – | – | + (rajoitettu) | – | + | Korkein laatu erityisesti eurooppalaisilla kielillä. Ilmainen kiintiö 500k merkkiä/kk (kertaluonteinen). |
-| + | **Papago** | – | + | + (vain tietyt kielet) | – | + | + | + | + | – | Vahva Aasian kielissä, erityisesti koreassa. |
-| + | **Google Translate v2** | + | – (v2) / + (v3) | + | + | – | + | + | – | + | Laajin kielituki (100+ kieltä). Ilmainen 500k merkkiä/kk. |
-| + | **LibreTranslate** | + (*) | – | – (***) | – | – | + | + | – | + | Ainoa ilmainen ja itseisännöitävä vaihtoehto. Laatu jää kaupallisista. |
-| + | **myMemory** | – | – | – | – | – | + (rajoitettu) | + | – | + | Ilmainen, mutta rajoitettu 5000 merkkiin/päivä. Hyödyntää valtavaa käännösmuistia. |
-| - | **Microsoft Azure Translator** | + | + | + | – | – | + | + | – | + | Edullisin isoista pilvipalveluista (n. $10 / milj. merkkiä). |
-| - | **Amazon Translate** | ? | + | – | – | – | + | + | – | + | S3-batch-käännökset ja syvä AWS-integraatio. |
-| - | **ModernMT** | ? | + (Adaptiivinen) | ? | + | ? | ? | + (DOCX) | ? | + | Oppii reaaliajassa käännösmuistista, 200+ kieltä. |
-| - | **SYSTRAN** | ? | + | ? | ? | ? | ? | ? | ? | ? | Vahva erikoistuneilla aloilla (esim. juridinen, tekninen). |
-| - | **IBM Watson** | ? | + | ? | ? | ? | ? | ? | ? | ? | Räätälöitävissä omalle datalle ja toimialalle. |
-| - | **Yandex Translate** | ? | + | ? | ? | ? | ? | ? | ? | ? | Laaja kielituki ja yritystason tuki. |
-| - | **OpenAI (GPT-4o ym.)** | + (kautta promptin) | + (kautta promptin) | + (kautta promptin) | + | + (kautta promptin) | + | – | – | + | Erinomainen sävyn, tyylin ja kontekstin hallintaan, mutta kallis ja hidas verrattuna NMT-API:hin. |
-
-#### Merkkien selitykset
-
-| Merkki | Selitys |
-| :---: | :--- |
-| **+** | Täysi tai vahva tuki |
-| **–** | Ei tukea tai ei merkittävä ominaisuus |
-| **?** | Tietoa ei ollut saatavissa |
-| **(*)** | Kokeellinen |
-| **(***)** | Kehitteillä |
-| **SHL +** | Palvelu on mukana alkuperäisessä listassa |
-| **SHL –** | Palvelu on lisätty vertailuun myöhemmin |
-
-### Ominaisuuksien kuvaukset
-
-| Ominaisuus | Kuvaus |
-| :--- | :--- |
-| **HTML-muoto** | Säilyttää HTML-tagit ja -rakenteen käännöksessä |
-| **Glossaries** | Sanastot, joilla varmistetaan tiettyjen termien (esim. tuotenimet) johdonmukainen kääntäminen |
-| **Formal/informal tone** | Käännöksen muodollisuusasteen säätäminen (esim. "sinä" vs. "Te") |
-| **Contextual suggestions** | Kontekstin huomioivat vaihtoehtoiset käännösehdotukset |
-| **Honorifics** | Kunnioittavan muodon (erityisesti aasialaiset kielet) tuki |
-| **Kielen tunnistus** | Syötetyn tekstin kielen automaattinen tunnistus |
-| **Dokumenttikäännös** | Kokonaisten tiedostojen (PDF, Word, Excel) kääntäminen |
-| **Verkkosivukäännös** | Verkkosivujen rakenteen säilyttävä käännös |
-| **Eräkäännös** | Useiden tekstien kääntäminen yhdellä pyynnöllä |
-
-## POST-metodin tuki
-
-| SHL | Palveluntarjoaja | POST-tuki | Huomioita |
-| :---: | :--- | :---: | :--- |
-| + | **DeepL** | **Pakollinen** | DeepL on ilmoittanut, että maaliskuusta 2025 alkaen `/translate`-päätepiste hyväksyy ainoastaan POST-pyyntöjä. GET-pyynnöt ja kyselyparametrit hylätään. Tämä on tehty tietoturvan ja alan standardien noudattamiseksi. |
-| + | **Papago** | Kyllä | Papagon tekstikäännöksen API-rajapinta (`/nmt/v1/translation`) toimii POST-pyynnöillä. API-kutsu vaatii Client ID ja Client Secret -tiedot HTTP-headerissa. |
-| + | **Google Translate v2** | Kyllä | Google Translation API v2 käyttää POST-pyyntöjä. Teksti lähetään JSON-muodossa pyynnön rungossa (`q`-parametri) ja API-avain toimitetaan joko URL-kyselyparametrina tai headerissa. |
-| + | **LibreTranslate** | Kyllä | LibreTranslatessa REST API toimii POST-pyynnöillä `/translate`-päätepisteeseen. Pyynnön runko sisältää JSON-muodossa käännettävän tekstin (`q`), lähde- ja kohdekielikoodit. API-avain voidaan tarvittaessa liittää mukaan. |
-| + | **myMemory** | Kyllä | MyMemoryn käännösrajapinta (`/api/v1/translate`) vastaanottaa POST-pyyntöjä. Parametrit (`q` ja `langpair`) lähetetään URL-encoded-muodossa pyynnön rungossa. |
-| - | **Microsoft Azure Translator** | Kyllä | Azure Translator Text API käyttää POST-pyyntöjä. Teksti lähetetään JSON-muodossa pyynnön rungossa. |
-| - | **Amazon Translate** | Kyllä | Amazon Translate API käyttää POST-pyyntöjä. Teksti lähetetään JSON-muodossa pyynnön rungossa. |
-| - | **ModernMT** | Kyllä | ModernMT:n API käyttää POST-pyyntöjä. |
-| - | **SYSTRAN** | Kyllä | SYSTRANin API käyttää POST-pyyntöjä. |
-| - | **IBM Watson** | Kyllä | IBM Watson Language Translator käyttää POST-pyyntöjä. |
-| - | **Yandex Translate** | Kyllä | Yandex Translate API käyttää POST-pyyntöjä. |
-| - | **OpenAI (GPT-4o ym.)** | Kyllä | OpenAI:n API käyttää POST-pyyntöjä chat-kompletointiin. |
-
-## Miten valita oikea API?
-
-| SHL | Käyttötarkoitus | Suositeltava palvelu |
-| :---: | :--- | :--- |
-| + | **Korkein laatu (Euroopan kielet)** | **DeepL** on selvä valinta, kun käännöksen sujuvuus ja luonnollisuus ovat tärkeitä. |
-| + | **Laajin kielituki ja skaalautuvuus** | **Google Translate** on ylivoimainen kielten määrässä, ja **Microsoft Azure** tarjoaa erittäin kattavan valikoiman edullisesti. |
-| - | **Edullisin hinta ja AWS-ekosysteemi** | **Amazon Translate** on looginen valinta AWS-ympäristössä. **Microsoft Azure** on hinnoittelultaan usein halvin. |
-| + | **Aasian markkinat (erityisesti Korea)** | **Papago** on vahva, erikoistunut vaihtoehto. |
-| + | **Täysi hallinta, yksityisyys ja hinta** | **LibreTranslate** on ainoa vaihtoehto, jonka voit isännöidä itse ilmaiseksi. |
-| + | **Nopea prototypointi ilman rekisteröitymistä** | **myMemory** on helppo ja nopea tapa testata käännöksiä ilman API-avainta. |
-| - | **Sävy, tyyli ja monimutkainen sisältö** | **LLM-pohjaiset API:t** (OpenAI, Claude, Gemini) loistavat markkinointi- ja brändisisällössä, mutta ovat kalliimpia. |
-| - | **Erikoistuneet tai säännellyt alat** | **SYSTRAN** ja **IBM Watson** tarjoavat räätälöintiä ja tietoturvaa, joka sopii esim. juridiikkaan ja terveydenhuoltoon. |
-
-
-### Tekoälyllä toimiva laatuputki (suunniteltu)
-
----
-
-### Tärkeimmät edut
-
-- **Ei enää manuaalista JSON-muokkausta.**
-- **Ei enää "puuttuvien käännösten" virheitä.**
-- **Ei enää keskeneräisiä kielipaketteja.**
-- **Kirjoita koodia omalla äidinkielelläsi.** SHL hoitaa loput.
-
----
-
-## Ominaisuudet
-
-### Peruskieli
-Peruskieli (base_lang) on täysin kehittäjän hallinnassa.
-
-Se on kieli, jolla ensisijaisesti kirjoitat sovelluksen tekstejä.
-
-SHL käyttää sitä:
-- varakielenä, kun kohdekielen käännös puuttuu
-- lähteenä muita kielitiedostoja luotaessa tai synkronoitaessa
-
-### Itsekorjautuva käyttöliittymän lokalisointi
-- Puuttuvat kielitiedostot luodaan automaattisesti.
-- Puuttuvat avaimet lisätään lennossa.
-- Kehittäjän määrittämää peruskieltä käytetään varakielenä.
-- Alueen alitunnisteet säilytetään: `zh-TW`, `pt-BR` saavat omat tiedostonsa.
-
-### Itsekorjautuvan tekoälykehotemallin lokalisointi
-Suuret kielimallit (LLM) vaativat usein lokalisoituja kehotemalleja lokalisoidun käyttöliittymätekstin lisäksi. SHL hallitsee molempia saman itsekorjaavan lokalisointimoottorin avulla.
-
-- Puuttuvat mallitiedostot luodaan automaattisesti.
-- Perusmallit kopioidaan varaksi.
-- Puuttuvat malliavaimet lisätään automaattisesti.
-- Saman alueen alitunnisteiden tuki kuin käyttöliittymän lokalisoinnissa.
-
-### Yhtenäinen korkean tason moottori
-`LocalizationEngine` yhdistää kaiken:
-- Varmistaa kielten olemassaolon.
-- Synkronoi kaikki kielet peruskielen kanssa.
-- Tarjoaa yhden käyttöliittymän käyttöliittymätekstille ja kehotemalleille.
-- Valinnainen GLFM-kielen validointi BCP-47-tageilla.
-
-### GLFM-integraatio (yli 7 900 kieltä)
-- **GLFM Lite** (oletus): ~428 kt, yli 7 900 kieltä ja 20 lähintä sukukieltä.
-- **Täysi GLFM** (valinnainen): ~925 Mt – sisältää yli 7 900 kieltä ja niiden lähimmät kielet (nearest languages, lang2vec / URIEL) tutkimukseen ja tekoälyyn.
-- Kielen validointi BCP-47-tageilla.
-- Kieliperheen varaketjut.
-
-### Älykäs käännösten reititys (v0.2.0)
-- Valitsee automaattisesti parhaan saatavilla olevan palvelun (MyMemory → LibreTranslate -).
-- Automaattinen varmistus nopeusrajoitusten tai käyttökatkosten sattuessa.
-- Kielituen tunnistus 24 tunnin välimuistilla.
-- Konekäännös on valinnainen (oletuksena `m_translation_enabled=False`).
-
-### Nolla riippuvuutta.
+- [Koko opas](../en/guides/guide.md)
+- [Asetukset](../en/guides/configuration.md)
+- [Komentorivi](../en/guides/command_line.md)
+- [API-viite](../en/reference/api.md)
+- [Suunnitelmat](../en/development/roadmap.md)

@@ -75,11 +75,22 @@ DEEPL_API_KEY=your-api-key
 GOOGLE_API_KEY=your-api-key
 ```
 
-| Variable                 | Description                       | Example           |
-| ------------------------ | --------------------------------- | ----------------- |
-| `DEEPL_API_KEY`          | DeepL API key                     | `your-deepl-key`  |
-| `GOOGLE_API_KEY`         | Google Cloud API key              | `your-google-key` |
-| `LIBRETRANSLATE_API_KEY` | LibreTranslate API key, required by libretranslate.com | `your-lt-key`     |
+SHL reads the `.env` file of the folder where the application is started only if that
+file does not exist.
+
+| Variable | Service |
+| --- | --- |
+| `MYMEMORY_EMAIL` | MyMemory. An email address, not a key |
+| `LOCAL_TRANSLATOR_API_KEY` | Local, only if your server asks for a key |
+| `LIBRETRANSLATE_API_KEY` | LibreTranslate, required by libretranslate.com |
+| `LIBRETRANSLATE_COMMUNITY_API_KEY` | LibreTranslate Community, only if the server asks for a key |
+| `DEEPL_API_KEY` | DeepL |
+| `GOOGLE_API_KEY` | Google |
+| `MICROSOFT_TRANSLATOR_KEY` | Microsoft Translator |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | Papago |
+| `YANDEX_API_KEY` | Yandex |
+| `DETECTLANGUAGE_API_KEY` | DetectLanguage |
+| `MYMEMORY_DEV_API_KEY` | MyMemory.dev, the translation memory |
 
 The address of a LibreTranslate service is set in `shl-config.json`, not in an
 environment variable: `providers.local.url` for the Local provider and
@@ -105,14 +116,60 @@ disabled.
 
 ---
 
-## Translation Services
-Enable a service in `~/.config/shl/shl-policy-config.json` before use, and turn on `m_translation_enabled`. The services with an API key also need it in the `.env` file. [Testing](../development/testing.md) tells which services have been tested.
+## Translation services
 
-| Service | Role | Limits | Notes |
-|---------|------|--------|-------|
-| **MyMemory** | Free provider | 1,000 chars/day (30,000 with email) | Translation memory with machine-translation fallback |
-| **LibreTranslate** | Public or self-hosted provider | libretranslate.com requires an API key | Open-source machine-translation service |
-| **DeepL** | Premium provider (optional) | API key required | Highest quality, supports formality & glossary |
-| **Google Cloud Translation** | Premium provider (optional) | API key required | Supports HTML formatting, automatic failover |
+`~/.config/shl/shl-policy-config.json` tells which services SHL uses and in what order.
+SHL creates it on the first run and reads it again when it changes. You can edit it with
+the [SHL Policy Editor](policy_editor.md).
 
----
+```json
+{
+    "providers": {
+        "Local": {
+            "enabled": true,
+            "priority": 1,
+            "detection_enabled": false,
+            "detection_priority": null,
+            "timeout": 5,
+            "retry": 2,
+            "retry_delay": 2.0,
+            "requires_env": [],
+            "allow": [],
+            "deny": ["html", "honorific"]
+        }
+    }
+}
+```
+
+| Setting | Description |
+|---------|-------------|
+| `enabled` | Use the service for translation |
+| `priority` | Order, the smallest number first |
+| `detection_enabled`, `detection_priority` | The same for detecting the language of a text |
+| `timeout` | Seconds to wait for an answer |
+| `retry`, `retry_delay` | How many times to try again, and the seconds between the tries |
+| `requires_env` | The keys that the service needs. SHL skips the service if one is missing |
+| `allow`, `deny` | What the service may do. The router uses only `html`: if it is in `deny`, SHL sends the texts between the tags one by one |
+
+[Testing](../development/testing.md) tells which services have been checked, and the
+[guide](guide.md#which-provider-should-i-use) helps to choose one.
+
+### Translation memory
+
+The `memory` section of the same file is for MyMemory.dev, which is optional and off by
+default. Set `enabled` of `private_mymemory` to `true` and put
+`MYMEMORY_DEV_API_KEY` in `.env`. SHL creates the space on first use. See
+[Usage](usage.md#translation-memory).
+
+## Cache
+
+The `cache` section of `shl-config.json`:
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `cache_persist` | Keep the translations in a file between runs | true |
+| `cache_persist_path` | The file | `~/.cache/shl/shl_cache.json` |
+| `ttl` | How many seconds a translation is kept | 3600 |
+| `max_size` | The largest number of translations | 10000 |
+
+The `ttl` section has the same time for each service.

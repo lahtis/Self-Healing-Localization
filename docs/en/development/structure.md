@@ -1,63 +1,51 @@
-## `doc/en/development/structure.md`
-
-
-## Project Structure to version 0.2.0 to 0.2.2
-The library follows a modular design to keep the core logic separate from your application code:
-
+# Structure
 
 ```text
-self-healing-localization/
-│
-├── shl/
-│   ├── engine/
-│   │   ├── __init__.py               			# Engine package exports
-│   │   ├── core.py                           	# Main localization engine
-│   │   ├── localizer.py                      	# UI localization
-│   │   ├── template_localizer.py             	# Template localization
-│   │   └── translation/ 
-│   │       ├── __init__.py                   	# Translation package exports
-│   │       ├── exceptions.py                 	# Translation exceptions
-│   │       ├── cache.py                      	# Translation cache
-│   │       ├── metadata.py                   	# Translation metadata models
-│   │       ├── router.py                     	# Provider routing
-│   │       └── providers/
-│   │           ├── __init__.py               	# Providers package exports
-│   │           ├── base.py               		# Base provider
-│   │           ├── deepl.py               		# DeepL provider
-│   │           ├── googlev2.py               	# Google v2 provider
-│   │           ├── google_registry.py          # Google registery
-│   │           ├── mymemory.py               	# MyMemory provider
-│   │           ├── mymemory_registry.py        # MyMemory registry
-│   │           ├── libretranslate.py         	# LibreTranslate provider
-│   │           ├── libretranslate_mirrors.py 	# LibreTranslate mirror handling
-│   │           └── libretranslate_registry.py 	# LibreTranslate registry
-│   │
-│   ├── data/
-│   │   └── languages_top20.json.gz           	# Compressed language data
-│   │   
-│   │
-│   ├── utils/
-│   │   ├── __init__.py						  	# Utils package exports
-│   │   ├── glfm_load_database.py			  	# GLFM database loader (`shl/data/languages_top20.json.gz`)
-│   │   └── lang_utils.py                     	# Language utilities
-│   │
-│   │
-│   ├── language_validator.py                 	# Language validation
-│   ├── logging_config.py                     	# Logging configuration
-│   ├── __init__.py                           	# Package exports
-│   └── _version.py                           	# Version exports
-│
-├── tests/
-│   ├── test_localizer.py
-│   ├── test_template_localizer.py
-│   ├── test_core.py
-│   ├── test_ai_translation.py
-│   ├── test_language_validator.py
-│   ├── test_lang_utils.py
-│   └── conftest.py
-│
-├── pyproject.toml
-└── README.md
+shl/
+├── engine/
+│   ├── core.py                  LocalizationEngine
+│   ├── localizer.py             Texts of the interface, one JSON file per language
+│   ├── template_localizer.py    Prompt templates
+│   ├── preload.py               Progress events of preload()
+│   ├── errors/                  Turns the errors of the services into common ones
+│   ├── language_detection/      Detects the language of a text
+│   └── translation/
+│       ├── router.py            Chooses the service and moves on when one fails
+│       ├── processor.py         Sends a text to a service
+│       ├── html.py              Keeps the HTML tags
+│       ├── placeholder.py       Keeps placeholders such as {name}
+│       ├── cache.py             Saved translations
+│       ├── provider_cache.py    Languages that the services support
+│       ├── memory/              Translation memory in MyMemory.dev
+│       └── providers/           One module for each service
+├── config/
+│   ├── settings.py              config.conf and "general" of shl-config.json
+│   ├── config.py                shl-config.json
+│   ├── policy_manager.py        shl-policy-config.json
+│   └── provider_capabilities.py What each service can do
+├── extract/                     shl-extract: finds the texts in the source code
+├── gui/                         shl-gui: GTK 4 window
+├── utils/                       Language codes, .env, safe HTTP connections
+├── data/                        GLFM database and default settings
+├── language_parser.py           Resolves a language code with GLFM
+├── language_validator.py        Language information from GLFM
+├── logging_config.py            Logging
+├── manager.py                   Preloaders of applications
+└── cli.py                       shl
+tests/                           pytest
+docs/                            Documentation
 ```
 
-Note: Language files (`locales/xx.json`), prompt templates (`prompts/xx.json`) are created in your application, not inside the library.
+## What happens in `ui_text()`
+
+1. `LocalizationEngine` looks for the key in the file of the language.
+2. If the key is missing and machine translation is on, the engine asks the router for
+   a translation.
+3. The router looks in the cache and in the translation memory, if it is on. Then it
+   tries the enabled services in the order of the policy.
+4. The processor protects the placeholders and the HTML, and sends the text.
+5. The translation is saved to the file of the language. If every service failed,
+   nothing is saved and the user sees the default text.
+
+The files of the languages, `locales/<lang>.json` and `prompts/<lang>.json`, are created
+in the application, not in the library.

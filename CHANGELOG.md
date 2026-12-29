@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- New documents: an API reference for the current version, a guide to the command line
+  and a page in Finnish.
+- All plans, known gaps and decisions are in `docs/en/development/roadmap.md`. Items that
+  were already done have been left out.
 - When a language has no UI texts and cannot be translated, the engine shows the
   whole UI in the nearest related GLFM language that has texts. One language is
   chosen for the whole UI, so languages are never mixed text by text. Only
@@ -26,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The guides to getting started, usage and configuration, and the description of the
+  structure, are rewritten for the current code. The parts that were twice in the full
+  guide are there once.
 - The configuration guide tells why SHL does not read `config.toml`: two files are
   enough, and support for it would drop Python 3.10.
 - The README starts with the installation and the basic use, and then leads to the
@@ -68,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The documents of the versions 0.2.0–0.2.11, the separate lists of plans, the notes that
+  other documents replace, and the images and archives that nothing used.
 - The old Tkinter Policy Editor in `shl_policy_editor/` and its usage guide. The
   GTK4 Policy Editor is a project of its own: https://codeberg.org/lahtis/shl_policy_editor
 

@@ -20,28 +20,6 @@ git clone https://codeberg.org/lahtis/Self_Healing_Localization
 cd Self_Healing_Localization
 ```
 
-# Contributing to Self-Healing Localization Library (SHL)
-
-Thank you for your interest in contributing!
-
-SHL aims to become a simple, automatic, and self-maintaining localization library for Python projects.
-
-All contributions — code, documentation, ideas, and bug reports — are welcome.
-
----
-
-## How to Contribute
-
-### 1. Fork the Repository
-
-Create your own fork and clone it locally:
-
-```bash
-git clone https://codeberg.org/lahtis/Self_Healing_Localization
-
-cd Self_Healing_Localization
-```
-
 ### 2. Create a Feature Branch
 
 Use a descriptive branch name:
@@ -69,8 +47,6 @@ tests/
 ```
 
 ### 5. Run the Test Suite
-
-If tests exist:
 
 ```bash
 pytest
@@ -109,10 +85,18 @@ If you find a bug, please open an issue in the Codeberg repository and include:
 
 ---
 
+## Plans
+
+Plans and known gaps are in the [roadmap](docs/en/development/roadmap.md).
+
+---
+
 ## Coding Standards
 
-* Python 3.8+
+* Python 3.10+
 * No external dependencies
+* All code, comments and messages in English
+* No hard-coded data. Read [AGENTS.md](AGENTS.md)
 * Keep modules pure and deterministic
 * Prefer small, composable functions
 * Document public methods and interfaces
