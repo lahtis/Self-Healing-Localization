@@ -4,6 +4,7 @@
 | --- | --- |
 | `shl version` | Shows the version |
 | `shl usage` | Shows how much each service has translated, and sets [limits](configuration.md#usage-limits) |
+| `shl clean` | Finds language files that older versions have left, and [deletes](#shl-clean) them if you want |
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
@@ -76,6 +77,30 @@ ui_text("state.open", "Open")
 `shl-extract` only finds the texts. SHL has no function that chooses the plural form when
 the application runs, so choose the key in your own code. The source code has two forms,
 but some languages need more, such as Russian and Arabic. SHL cannot make those.
+
+## shl clean
+
+Older versions of SHL named the language files in other ways, such as `fi.json`,
+`fi-FI.json` or `lang_fi.json`. SHL copies the texts to the new file, `fin.json`, and
+leaves the old one in the folder. This shows the old files and deletes nothing:
+
+```bash
+shl clean locales/
+```
+
+```text
+Old      fi.json, all texts are in fin.json
+Kept     sv.json, texts different in swe.json: 2
+```
+
+This deletes the files that are marked as `Old`:
+
+```bash
+shl clean locales/ --delete
+```
+
+A file is deleted only when the new file has exactly the same text for every key. Check
+first that no other program reads the old file.
 
 ## shl-gui
 

@@ -72,7 +72,16 @@ def test_localizer_init_with_legacy_file(temp_locales_dir, legacy_file):
 
 
 @pytest.mark.parametrize(
-    "old_name, lang", [("fi.json", "fi"), ("fi.json", "fin"), ("zh-tw.json", "zh-TW")]
+    "old_name, lang",
+    [
+        ("fi.json", "fi"),
+        ("fi.json", "fin"),
+        ("fi-fi.json", "fi-FI"),
+        ("fi-FI.json", "fi-FI"),
+        ("fi-FI.json", "fin"),
+        ("lang_FI.json", "fi"),
+        ("zh-tw.json", "zh-TW"),
+    ],
 )
 def test_localizer_migrates_files_named_by_older_versions(
     temp_locales_dir, old_name, lang

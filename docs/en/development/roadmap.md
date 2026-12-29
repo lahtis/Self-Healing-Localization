@@ -30,7 +30,6 @@ These are settled. Do not plan against them.
 | Area | Gap | Proposal |
 | --- | --- | --- |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Decide first where the rules come from |
-| Migration | Old language files stay in the folder after they have been moved to the new names | An option that removes them |
 | Documentation | The API reference is written by hand | Generate it from the docstrings |
 
 ## MyMemory.dev

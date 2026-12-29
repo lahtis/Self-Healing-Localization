@@ -40,6 +40,7 @@ shl/
 ├── logging_config.py            Logging
 ├── manager.py                   Preloaders of applications
 ├── cli.py                       shl
+├── clean_cli.py                 shl clean
 └── usage_cli.py                 shl usage
 tests/                           pytest
 docs/                            Documentation

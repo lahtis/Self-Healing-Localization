@@ -766,6 +766,10 @@ class LanguageParser:
             and parsed.region in (None, "", info.get("default_region"))
         )
 
+    def get_default_region(self, language: str) -> str | None:
+        """Return the default region of a language in GLFM, such as FI."""
+        return self.parse(language).glfm_info.get("default_region") or None
+
     @staticmethod
     def _language_base_codes(language: ParsedLanguage) -> set[str]:
         """

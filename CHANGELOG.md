@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl clean` finds the language files that older versions have left, such as `fi.json`. With
+  `--delete` it deletes those whose texts are all in the new file.
 - `docs/en/development/service_languages.md` tells why the languages of Papago and MyMemory
   come from a file, and how well the file matches the services.
 - `shl-extract` and `preload()` read the contexts of `pgettext` and `npgettext`. The key of
@@ -109,6 +111,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The texts of an old language file are found also when its name has capital letters or the
+  default region, such as `fi-FI.json`.
 - A service can no longer add HTML to a text. Before, an answer such as
   `<script>…</script>` was saved as the translation. Tags are removed when the original is
   not HTML, also when they are hidden in entities such as `&lt;`, and entities such as

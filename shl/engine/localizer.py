@@ -331,8 +331,9 @@ class Localizer:
     def _legacy_files(self, lang_code: str) -> list[str]:
         """Return file paths older SHL versions used for a language.
 
-        Files were named after the requested tag or the ISO 639-1 code
-        (fi.json), and before that with a prefix (lang_fi.json).
+        Files were named after the requested tag (fi-fi.json) or the ISO
+        639-1 code (fi.json), and before that with a prefix (lang_fi.json).
+        The letter case of the name does not matter.
         """
         canonical = self._parser.get_text_id(lang_code)
         names = [normalize_full_tag(lang_code)]
@@ -346,12 +347,26 @@ class Localizer:
         if iso639_1 and iso639_1 not in names:
             names.append(iso639_1)
 
+        if iso639_1 and self._parser.is_default_variant(lang_code):
+            region = self._parser.get_default_region(lang_code)
+            full_name = f"{iso639_1}-{region}".lower()
+
+            if region and full_name not in names:
+                names.append(full_name)
+
         names = [name for name in names if name != canonical]
         names += [f"lang_{name}" for name in (*names, canonical)]
 
+        files: dict[str, list[str]] = {}
+
+        for file in sorted(os.listdir(self.folder)):
+            files.setdefault(file.lower(), []).append(file)
+
         return [
-            os.path.join(self.folder, f"{name}.json")
+            os.path.join(self.folder, file)
             for name in names
+            for file in files.get(f"{name}.json".lower(), [])
+            if file != os.path.basename(self.lang_file)
         ]
 
     def _load_or_create(self, lang_code: str) -> dict[str, Any]:
