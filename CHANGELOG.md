@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   has been tested with a real key, ChatGPT and Claude only with simulated answers.
 - `shl audit --models` shows the models of a service, and `model` can be a pattern, such as
   `claude-sonnet-*`, that means the newest model.
+- The guides tell about the API keys, the privacy and the costs of the audit.
 - `shl audit` tells why it tries again when a service does not answer.
 - `shl usage` counts and limits the tokens of the audits.
 - `shl audit --accept`: the model suggests corrections for the flagged translations, and the
