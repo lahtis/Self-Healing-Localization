@@ -15,6 +15,8 @@ from shl import cli, usage_cli
 from shl.engine.translation import router, usage_tracker
 from shl.engine.translation.cache import TranslationCache
 from shl.engine.translation.exceptions import (
+    InvalidRequestError,
+    ProviderAccessError,
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
@@ -143,6 +145,30 @@ def test_known_limits_of_mymemory(tracker, env):
     assert limits() == (5000, 500)
     env["MYMEMORY_EMAIL"] = "somebody@example.com"
     assert limits() == (50000, 500)
+
+
+def test_known_limits_of_one_text(tracker):
+    """The limits that are the same in every plan of the service.
+
+    Microsoft: learn.microsoft.com, Translator service limits
+    Papago: api.ncloud-docs.com, Papago text translation
+    Yandex: yandex-cloud/cloudapi, translation_service.proto
+    """
+    stats = tracker.get_stats()
+
+    assert {name: service["text"]["limit"] for name, service in stats.items()} == {
+        "microsoft_translator": 50000,
+        "mymemory": 500,
+        "papago": 5000,
+        "yandex": 10000,
+    }
+    # These depend on the plan.
+    assert [name for name in stats if stats[name]["month"]["limit"]] == []
+
+
+def test_known_limits_are_for_real_services():
+    known = json.loads(usage_tracker.KNOWN_LIMITS_FILE.read_text())
+    assert known.keys() <= router._POLICY_PROVIDER_NAMES.keys()
 
 
 def test_email_given_in_the_call_raises_the_limit(tracker):
@@ -386,6 +412,23 @@ def test_every_part_of_a_html_text_is_counted(services, tracker):
 
     assert len(services) == 2
     assert used(tracker) == (sum(len(text) for _, text in services), 2)
+
+
+@pytest.mark.parametrize("error", [InvalidRequestError, ProviderAccessError])
+def test_refused_text_is_not_sent_again(services, tracker, monkeypatch, error):
+    tries = []
+
+    class Refusing:
+        def translate(self, request):
+            tries.append(request.text)
+            raise error("request (2500) exceeds text limit (2000)")
+
+    monkeypatch.setattr(router, "DeepLAdapter", lambda **_: Refusing())
+    monkeypatch.setattr(router, "get_provider_retry", lambda _: 3)
+
+    assert translate("Open").source == "local"
+    assert tries == ["Open"]
+    assert used(tracker) == (0, 0)
 
 
 def test_no_service_is_left(services, tracker):

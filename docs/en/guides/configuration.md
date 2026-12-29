@@ -213,11 +213,30 @@ print(get_usage_stats()["deepl"]["month"])
 # {'characters': 8400, 'requests': 210, 'limit': 500000}
 ```
 
-The limits of MyMemory are set from the beginning: 5,000 characters a day, or 50,000 when
-`MYMEMORY_EMAIL` is in `.env`, and 500 characters in one text. The
-[documentation of MyMemory](https://mymemory.translated.net/doc/spec.php) says 500 bytes,
-but the service counts characters. The other services have no limits until you set them,
-because they depend on your plan.
+### Limits of the services
+
+SHL sets only the limits that are the same for everyone. The rest depend on your plan, so
+set them yourself. Checked from the documentation of the services on 2026-12-29:
+
+| Service | Set by SHL | Depends on your plan |
+| --- | --- | --- |
+| MyMemory | 5,000 characters a day, or 50,000 when `MYMEMORY_EMAIL` is in `.env`. 500 characters in one text | |
+| DeepL | | The quota. `shl usage` shows it |
+| Google | | 500,000 characters a month are free, and Google charges for the rest |
+| Microsoft | 50,000 characters in one text | The free plan F0 has 2,000,000 characters a month, and the service refuses the rest. In the other plans you pay for what you use |
+| Papago | 5,000 characters in one text | Not in the documentation. See the console of NAVER Cloud |
+| Yandex | 10,000 characters in one text | You pay for what you use |
+| LibreTranslate | | The server decides. libretranslate.com takes 2,000 characters in one text and has no monthly quota |
+| LibreTranslate Community | | Each server decides |
+| Local | | Your own server |
+
+- With Google, a limit is worth setting, because Google does not stop when the free
+  characters have been used: `shl usage limit google month 500000`
+- If a service has a limit that SHL does not know, the service refuses the text, and SHL
+  uses the next service at once.
+- The [documentation of MyMemory](https://mymemory.translated.net/doc/spec.php) says 500
+  bytes, but the service counts characters.
+- Only DeepL tells the use of a key. For the others, see the web console of the service.
 
 ### Limits of DeepL
 
@@ -248,7 +267,7 @@ shl usage limit deepl month 1000000
 
 The limits and the counts are in `~/.config/shl/usages.sql`, a SQLite database that all
 programs that use SHL share. If you delete it, SHL creates a new one with the limits of
-MyMemory.
+the services.
 
 ## Language lists
 

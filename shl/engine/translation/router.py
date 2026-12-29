@@ -21,7 +21,9 @@ from shl.utils.env_loader import get_env_value
 
 from .cache import TranslationCache
 from .exceptions import (
+    InvalidRequestError,
     LanguageNotSupportedError,
+    ProviderAccessError,
     RateLimitExceededError,
     ServiceUnavailableError,
     TranslationError,
@@ -1229,6 +1231,12 @@ def translate_text_with_metadata(
                 break
 
             except RateLimitExceededError:
+                break
+
+            except (InvalidRequestError, ProviderAccessError) as error:
+                # The answer would be the same again: the text is too long
+                # for the service, or the key is wrong.
+                logger.warning("Provider '%s' refused: %s", service, error)
                 break
 
             except TranslationError as error:

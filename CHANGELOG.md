@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Usage limits: SHL counts the characters that each service translates. A service can have a
   limit for a day, a month, all time and one text. When a text does not fit, the next service is used.
-  The limits of MyMemory are set from the beginning. The new command `shl usage` shows the
+  The limits that are the same in every plan, such as those of MyMemory, are set from the
+  beginning. The new command `shl usage` shows the
   use and sets the limits, and tells how much of the quota of the DeepL key has been used.
   In Python there are `get_usage_stats()`, `get_account_usage()`, `set_usage_limit()` and
   `reset_usage()`. The limits and counts are in `~/.config/shl/usages.sql`.
@@ -104,6 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- When a service refuses a text that is too long, or the key, the next service is used at
+  once. Before, the same request was sent again after a pause.
 - Two programs that translated at the same time could fail with "All translation services
   failed", because they wrote the language lists through the same temporary file. All JSON
   files are now written the same safe way.
