@@ -407,7 +407,10 @@ def get_provider_priority(
     local_api_key: str | None = None,
     request: TranslationRequest | None = None,
 ) -> list[str]:
-    """Return translation providers in priority order."""
+    """Return the services that can translate the language pair, in order.
+
+    The keys replace those in .env.
+    """
 
     # --- Policy-manager mode ---
     if _USE_POLICY and _policy is not None:
@@ -622,7 +625,7 @@ def get_best_provider(
     local_api_key: str | None = None,
     request: TranslationRequest | None = None,
 ) -> str:
-    """Return the highest-priority provider."""
+    """Return the first service of get_provider_priority()."""
 
     providers = get_provider_priority(
         target_lang=target_lang,
@@ -646,7 +649,7 @@ def get_best_provider(
 # ---------------------------------------------------------------------------
 
 def clear_unavailable_cache() -> None:
-    """Clear internal provider and language-pair availability caches."""
+    """Forget which services and language pairs were found to be unavailable."""
     _libre_registry.clear_blacklist()
     _community_registry.clear_blacklist()
     _mymemory_registry.clear_blacklist()
@@ -663,7 +666,7 @@ def clear_unavailable_cache() -> None:
 # ---------------------------------------------------------------------------
 
 def get_unavailable_cache_stats() -> dict[str, Any]:
-    """Return statistics for provider availability caches."""
+    """Return how many language pairs each service is avoided for."""
 
     local_pairs, local_avoided = _local_registry.count_pairs("local")
 
@@ -790,6 +793,29 @@ def translate_text_with_metadata(
     request: TranslationRequest | None = None,
 ) -> TranslationResult:
 
+    """Translate a text with the first service that succeeds.
+
+    Args:
+        text: The text to translate.
+        target_lang: Language of the translation.
+        source_lang: Language of the text.
+        use_cache: Use the saved translations.
+        deepl_key, google_api_key, google_backup_api_key: Replace the keys
+            in .env.
+        papago_client_id, papago_client_secret: Replace the keys in .env.
+        microsoft_api_key, yandex_api_key, local_api_key: Replace the keys
+            in .env.
+        mymemory_email: Replaces MYMEMORY_EMAIL in .env.
+        max_retries, retry_delay: Replace the values of the policy.
+        total_timeout: Seconds for all the services together.
+        placeholder_pattern: Regular expression for placeholders of your own.
+        request: A TranslationRequest that tells more about the text.
+
+    Raises:
+        LanguageNotSupportedError: No enabled service supports the language
+            pair.
+        ServiceUnavailableError: No service translated the text.
+    """
     if not text:
         return TranslationResult(
             translated_text=text,
@@ -1439,7 +1465,12 @@ def translate_text(
     request: TranslationRequest | None = None,
     raise_on_language_not_supported: bool = False,
 ) -> str | None:
-    """Translate a text, or return None when it cannot be translated."""
+    """Translate a text, or return None when it cannot be translated.
+
+    The parameters are the same as in translate_text_with_metadata(), and
+    raise_on_language_not_supported raises LanguageNotSupportedError instead
+    of returning None.
+    """
 
     try:
         result = translate_text_with_metadata(

@@ -14,13 +14,40 @@ from typing import Any
 
 @dataclass
 class TranslationRequest:
-    """
-    Translation request schema with multi-level metadata execution context.
+    """Tells more about a text. A service ignores what it does not support.
 
-    Three tiers of attributes:
-    1. Core Pipeline: text, source_lang, target_lang (All adapters)
-    2. Context Controls: context_type, domain, formality, glossary, html_format (Advanced adapters)
-    3. Engine Internal: key, screen, component, source_id, metadata (SHL tracking layer)
+    Attributes:
+        text: The text to translate.
+        source_lang: Language of the text.
+        target_lang: Language of the translation.
+        context_type: What the text is, such as "button" or "menu".
+        domain: Where the text is used, such as "desktop_ui" or "web".
+        formality: "formal" or "informal".
+        honorific: Polite style of Papago.
+        glossary: Terms and their translations.
+        glossary_id: Glossary saved in DeepL.
+        style: Free description of the style. No service uses it yet.
+        style_id: Style rules saved in DeepL.
+        html_format: The text is HTML. SHL also notices this by itself.
+        placeholder_pattern: Regular expression for placeholders of your own.
+        key, screen, component: Key and place of the text. DeepL, Microsoft
+            and Local get these as the context of the text.
+        source_id, metadata: Your own information. It is not sent to the
+            services.
+
+    Example:
+        request = TranslationRequest(
+            text="How are you?",
+            source_lang="en",
+            target_lang="de",
+            formality="formal",
+        )
+        result = translate_text_with_metadata(
+            request.text,
+            target_lang=request.target_lang,
+            source_lang=request.source_lang,
+            request=request,
+        )
     """
 
     # Tier 1: Core Pipeline (All providers)
@@ -66,7 +93,15 @@ class TranslationRequest:
 
 @dataclass
 class TranslationResult:
-    """Standardized output container enclosing evaluated strings and transaction analytics."""
+    """The translation and where it came from.
+
+    Attributes:
+        translated_text: The translation.
+        source: The service, such as "deepl".
+        confidence: How certain the service is, if it tells.
+        raw_response: The answer of the service, if it is kept.
+        request_metadata: The request.
+    """
     translated_text: str
     source: str                             # e.g., "mymemory", "libretranslate", "deepl", "google"
     confidence: float | None = None

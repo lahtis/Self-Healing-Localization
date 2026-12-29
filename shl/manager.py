@@ -5,7 +5,16 @@ import os
 
 
 class PreloaderEntry:
-    """One preloader with its state."""
+    """One preloader and its state.
+
+    Args:
+        name: Name of the preloader.
+        runner: Function that runs it.
+
+    Attributes:
+        status: "pending", "running", "ok" or "error".
+        error: The exception, if it failed.
+    """
 
     def __init__(self, name, runner):
         self.name = name
@@ -15,13 +24,20 @@ class PreloaderEntry:
 
 
 class PreloaderManager:
-    """Discovers and runs preloaders from files and entry points.
+    """Finds and runs the tasks that a program does when it starts.
 
-    Parameters
-    ----------
-    entry_point_group : str | None
-        Entry point group name, e.g. ``"shl.preloaders"``.
-        If ``None``, entry points are not loaded.
+    A preloader is a Python file with the function preload(manager), or an
+    entry point of a package.
+
+    Args:
+        entry_point_group: Name of the entry points, such as
+            "shl.preloaders". Without it entry points are not used.
+
+    Attributes:
+        preloaders: The preloaders that have been found.
+        loaded: Names of those that succeeded.
+        errors: Names and exceptions of those that failed.
+        registry: Values that the preloaders have registered.
     """
 
     def __init__(self, entry_point_group=None):
@@ -33,6 +49,7 @@ class PreloaderManager:
 
     # ---------- Discovery ----------
     def discover_from_directory(self, directory):
+        """Add the Python files of a directory. Names that start with _ are skipped."""
         if not os.path.isdir(directory):
             return
         for filename in sorted(os.listdir(directory)):
@@ -45,6 +62,7 @@ class PreloaderManager:
             )
 
     def discover_from_entry_points(self):
+        """Add the entry points of the group."""
         if not self.entry_point_group:
             return
         eps = importlib.metadata.entry_points(group=self.entry_point_group)
@@ -84,6 +102,7 @@ class PreloaderManager:
         return iter(self.preloaders)
 
     def run_one(self, index):
+        """Run one preloader and return its PreloaderEntry. Exceptions are saved."""
         entry = self.preloaders[index]
         entry.status = "running"
         try:
@@ -97,17 +116,21 @@ class PreloaderManager:
         return entry
 
     def run_all(self):
+        """Run all the preloaders in order."""
         for i in range(len(self)):
             self.run_one(i)
 
     # ---------- Registry ----------
     def register(self, key, value):
+        """Save a value that the program can use later."""
         self.registry[key] = value
 
     def get(self, key, default=None):
+        """Return a registered value."""
         return self.registry.get(key, default)
 
     def summary(self):
+        """Return the names of the loaded ones, the errors and the registered keys."""
         return {
             "loaded": list(self.loaded),
             "errors": [(n, str(e)) for n, e in self.errors],

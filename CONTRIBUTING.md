@@ -54,6 +54,13 @@ ruff check .
 mypy shl
 ```
 
+The [API reference](docs/en/reference/api.md) is made from the docstrings. If you change a
+public function or its docstring, write it again:
+
+```bash
+python tools/api_reference.py
+```
+
 Real services are called only with `--live` or `--live-write`. See
 [Testing](docs/en/development/testing.md).
 

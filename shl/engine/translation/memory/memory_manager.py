@@ -48,7 +48,12 @@ class StoredTranslation:
 
 
 class MemoryManager:
-    """Manage SHL translation memory backends."""
+    """The optional translation memory in MyMemory.dev.
+
+    Args:
+        config_manager: Settings that are used instead of
+            shl-policy-config.json.
+    """
 
     def __init__(
         self,

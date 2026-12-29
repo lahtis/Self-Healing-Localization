@@ -43,7 +43,16 @@ logger = logging.getLogger(__name__)
 
 
 class TemplateLocalizer:
-    """Self-healing localizer for prompt templates."""
+    """Reads and writes the prompt templates of one language.
+
+    The engine creates the localizers, so you seldom need to.
+
+    Args:
+        lang_code: Language of the templates. By default the saved setting,
+            and then the language of the system.
+        base_lang: Language that is used when a template is missing.
+        folder: Folder of the prompt templates.
+    """
 
     def __init__(
         self,
@@ -301,7 +310,7 @@ class TemplateLocalizer:
             return self._save() if self._dirty else True
 
     def save(self) -> bool:
-        """Always save the templates in memory."""
+        """Save the changes now. Otherwise they are saved when the program ends."""
         return self._save()
 
     def _atexit_save(self) -> None:
@@ -314,6 +323,7 @@ class TemplateLocalizer:
             self._shutting_down = False
 
     def close(self) -> bool:
+        """Save the changes and stop using the file. Return False if saving failed."""
         if not self._alive:
             return True
 
@@ -400,6 +410,7 @@ class TemplateLocalizer:
         key: str,
         default_value: str = "",
     ) -> str:
+        """Return a template. A missing key is saved with the default."""
         key = self._validate_key(key)
 
         if not key:
@@ -432,6 +443,7 @@ class TemplateLocalizer:
         key: str,
         default_value: str = "",
     ) -> str:
+        """The same as ensure_key()."""
         return self.ensure_key(
             key,
             default_value,
@@ -443,6 +455,10 @@ class TemplateLocalizer:
         lang_code: str | None = None,
         fallback: bool = True,
     ) -> str | None:
+        """Return a template without adding it, or None.
+
+        With fallback the template of the base language is used when it is missing.
+        """
         key = self._validate_key(key)
 
         if not key:
@@ -500,6 +516,7 @@ class TemplateLocalizer:
         key: str,
         value: str | None,
     ) -> str:
+        """Change a template, save it and return it."""
         key = self._validate_key(key)
 
         if not key:
@@ -519,6 +536,7 @@ class TemplateLocalizer:
         self,
         lang_code: str,
     ) -> bool:
+        """Save the changes and read the templates of another language."""
         language = normalize_full_tag(lang_code)
 
         if language == self.lang_code:
@@ -546,6 +564,10 @@ class TemplateLocalizer:
         key: str,
         **kwargs: Any,
     ) -> str:
+        """Return a template with the values filled in.
+
+        If a value is missing, the template is returned as it is.
+        """
         key = self._validate_key(key)
 
         if not key:
@@ -571,13 +593,16 @@ class TemplateLocalizer:
     # ------------------------------------------------------------------
 
     def has_key(self, key: str) -> bool:
+        """Return True when the active language has the key."""
         key = self._validate_key(key)
         return bool(key and key in self.templates)
 
     def keys(self):
+        """Return the keys of the active language."""
         return list(self.templates.keys())
 
     def values(self):
+        """Return the templates of the active language."""
         with self._lock:
             return [
                 value if value is not None else ""
@@ -585,6 +610,7 @@ class TemplateLocalizer:
             ]
 
     def items(self):
+        """Return the keys and templates of the active language as pairs."""
         with self._lock:
             return [
                 (

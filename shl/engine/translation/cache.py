@@ -40,15 +40,13 @@ def _save_at_exit(reference: "weakref.ref[TranslationCache]") -> None:
 
 
 class TranslationCache:
-    """
-    Translation cache with optional disk persistence.
+    """Saved translations, also on the disk.
 
     Args:
-        ttl: Time-to-live in seconds (default 3600 = 1h).
-        max_size: Maximum number of entries before eviction (default 10000).
-        persist: Save cache to disk for warm starts (default True).
-        persist_path: Path for persistence file.
-            Default: ~/.cache/shl/shl_cache.json
+        ttl: Seconds that a translation is kept.
+        max_size: Number of translations. The oldest ones are removed first.
+        persist: Save the translations to the disk.
+        persist_path: The file. By default ~/.cache/shl/shl_cache.json.
     """
 
     def __init__(
@@ -211,10 +209,7 @@ class TranslationCache:
         style_id: str | None = None,
         glossary: str = "",
     ) -> str | None:
-        """
-        Retrieve localized strings from memory if signature is fresh.
-        Returns None if cache is missing or contents have expired past TTL boundary.
-        """
+        """Return a saved translation, or None if there is none or it is too old."""
         key = self._generate_key(
             text, source_lang, target_lang,
             formality, context_type, style_id, glossary,
@@ -248,7 +243,7 @@ class TranslationCache:
         style_id: str | None = None,
         glossary: str = "",
     ) -> None:
-        """Commit a successful translation into the cache."""
+        """Save a translation."""
         if translated is None:
             logger.debug(
                 "CACHE SKIP: translation failed for text=%r source=%s target=%s",
@@ -294,7 +289,7 @@ class TranslationCache:
             del self.cache[oldest_key]
 
     def clear(self) -> None:
-        """Flush all structural references inside the local context map."""
+        """Remove all the translations."""
         with self._lock:
             self.cache.clear()
             self._dirty = True
@@ -309,12 +304,12 @@ class TranslationCache:
         logger.info("Translation cache fully cleared")
 
     def size(self) -> int:
-        """Return the current cumulative index assignment count."""
+        """Return the number of the translations."""
         with self._lock:
             return len(self.cache)
 
     def is_dirty(self) -> bool:
-        """Return True if cache has changes not yet saved to disk."""
+        """Return True when there are changes that are not on the disk."""
         return self._dirty
 
     # ------------------------------------------------------------------

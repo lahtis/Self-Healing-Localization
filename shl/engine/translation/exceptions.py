@@ -9,7 +9,7 @@ Description: Explicit error taxonomy for isolating, capturing, and managing
 
 
 class TranslationError(Exception):
-    """Base exception for all translation lifecycle errors within the SHL ecosystem."""
+    """The translation failed. All the other exceptions are its subclasses."""
 
 
 class UnchangedTranslationError(TranslationError):
@@ -21,20 +21,20 @@ class NoTranslationError(TranslationError):
 
 
 class ServiceUnavailableError(TranslationError):
-    """Raised when an external translation microservice or mirror is down, timed out, or unreachable."""
+    """The services did not answer or did not translate the text."""
 
 
 class RateLimitExceededError(TranslationError):
-    """Raised when an endpoint quota is depleted, IP limits trigger, or rate throttles activate."""
+    """The quota of a service, or its limit in SHL, is used up."""
 
 
 class LanguageNotSupportedError(TranslationError):
-    """Raised when the mapped language pair or structural locale variant is rejected by the provider."""
+    """No enabled service supports the language pair."""
 
 
 class ProviderAccessError(TranslationError):
-    """Raised when credentials fail, API keys are rejected, or endpoint access tokens expire."""
+    """The key is missing or wrong."""
 
 
 class InvalidRequestError(TranslationError):
-    """Raised when internal input parameter shapes, bad payloads, or corrupted strings trigger rejection."""
+    """The request is not valid."""

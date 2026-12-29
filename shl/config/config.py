@@ -381,7 +381,7 @@ def stop_config_watcher() -> None:
 
 
 def get_ttl(provider: str, default=None):
-    """Return the TTL configured for a provider."""
+    """Return how many seconds the translations of a service are kept."""
     with _config_lock:
         ttl_section = _config_cache.get("ttl", {})
 
@@ -395,7 +395,15 @@ def get_config_value(
     key: str,
     default=None,
 ):
-    """Get a configuration value using a dotted key path."""
+    """Return a setting of shl-config.json, or the default.
+
+    Args:
+        key: Names of the setting and its sections with dots between them.
+        default: The value when there is no setting.
+
+    Example:
+        get_config_value("providers.local.url")
+    """
     with _config_lock:
         keys = key.split(".")
         value = _config_cache

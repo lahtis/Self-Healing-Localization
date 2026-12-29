@@ -38,12 +38,14 @@ logger = logging.getLogger(__name__)
 
 
 class ConfigManager:
-    """SHL policy configuration manager.
+    """Reads shl-policy-config.json and notices when it changes.
 
-    Dependency-free and thread-safe. Loads the policy JSON from
-    ~/.config/shl by default, watches it
-    for changes, and exposes typed getters for providers, timeouts,
-    retries, and memory backends.
+    It can be used from several threads.
+
+    Args:
+        path: Another policy file. By default the one in ~/.config/shl.
+        check_interval: Seconds between the checks for changes.
+        env_path: File of the keys. By default ~/.config/shl/.env.
     """
 
     def __init__(
@@ -139,9 +141,15 @@ class ConfigManager:
         key: str,
         default: str | None = None,
     ) -> str | None:
+        """Return an environment variable."""
         return os.environ.get(key, default)
 
     def reload(self, force: bool = False) -> bool:
+        """Read the file again if it has changed. Return True if it was read.
+
+        With force it is read in any case. If the file cannot be read, the
+        previous settings stay in use.
+        """
         try:
             if not self.path.exists():
                 self._create_default_config()
@@ -341,6 +349,7 @@ class ConfigManager:
         logger.debug("Created default config at %s", self.path)
 
     def get(self) -> dict[str, Any]:
+        """Return a copy of all the settings."""
         with self._lock:
             return deepcopy(self._config)
 
@@ -349,10 +358,12 @@ class ConfigManager:
         key: str,
         default: Any = None,
     ) -> Any:
+        """Return one setting from the top level of the file."""
         with self._lock:
             return deepcopy(self._config.get(key, default))
 
     def get_provider(self, name: str) -> dict[str, Any]:
+        """Return the settings of a service, or an empty dictionary."""
         with self._lock:
             providers = self._config.get("providers", {})
             provider = providers.get(name)
@@ -368,6 +379,7 @@ class ConfigManager:
         key: str,
         default: Any = None,
     ) -> Any:
+        """Return one setting of a service."""
         with self._lock:
             providers = self._config.get("providers", {})
             provider = providers.get(name)
@@ -378,6 +390,7 @@ class ConfigManager:
             return deepcopy(provider.get(key, default))
 
     def is_enabled(self, provider_name: str) -> bool:
+        """Return True when a service is on."""
         return bool(
             self.get_provider_setting(
                 provider_name,
@@ -387,6 +400,7 @@ class ConfigManager:
         )
 
     def is_available(self, provider_name: str) -> bool:
+        """Return True when a service is on and has the keys that it requires."""
         if not self.is_enabled(provider_name):
             return False
 
@@ -598,14 +612,10 @@ class ConfigManager:
         self.close()
 
     def get_available_detection_providers(self) -> list[str]:
-        """Return providers enabled for language detection, ordered by
-        detection priority.
+        """Return the services that can detect a language, in order.
 
-        A provider is included only when all of the following hold:
-          - `detection_enabled` is True
-          - The provider capability map marks language_detection True
-          - All `requires_env` environment variables are set
-          - `detection_priority` is not None
+        They have detection_enabled, a detection_priority and the keys that they
+        require.
         """
         with self._lock:
             providers_config = self._config.get("providers", {})

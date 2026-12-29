@@ -39,26 +39,17 @@ KIND_READY = "ready"
 
 @dataclass(frozen=True)
 class PreloadEvent:
-    """One progress event emitted by LocalizationEngine.preload().
+    """One step of LocalizationEngine.preload(), for showing the progress.
 
-    kind:
-        One of KIND_GLFM, KIND_LANGUAGE, KIND_TRANSLATE, KIND_READY.
-
-    done, total:
-        Phase progress. Counts completed steps, not keys. A caller
-        that wants a coarse progress bar uses done/total.
-
-    message:
-        Human-readable description. Intended for display as-is.
-
-    translated, missing:
-        Key progress for the active language. translated + missing
-        equals the total number of keys considered. A caller that
-        wants a fine-grained progress bar uses translated/(translated+missing).
-
-    current_key:
-        The key currently being translated, or "" when not in the
-        translate phase.
+    Attributes:
+        kind: The phase: "scan", "glfm", "language", "translate" or "ready".
+        done, total: Completed and all steps of the phase. They do not count
+            texts.
+        message: Text for the user.
+        translated, missing: Number of texts that are ready and that are
+            missing in the active language.
+        current_key: The key that is being translated, or "" in the other
+            phases.
     """
 
     kind: str

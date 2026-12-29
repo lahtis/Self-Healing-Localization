@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The API reference is made from the docstrings with `python tools/api_reference.py`. A test
+  fails when it is old, or when a public function, method or parameter has no description.
+  The missing docstrings were written. The old page said that `key`, `screen` and
+  `component` of a `TranslationRequest` are not sent to the services, but DeepL, Microsoft
+  and Local get them.
 - `shl clean` finds the language files that older versions have left, such as `fi.json`. With
   `--delete` it deletes those whose texts are all in the new file.
 - `docs/en/development/service_languages.md` tells why the languages of Papago and MyMemory

@@ -75,7 +75,28 @@ def _get_shared_policy():
 
 
 class LocalizationEngine:
-    """High-level localization engine for UI text and prompt templates."""
+    """Returns the texts of the user interface in the language of the user.
+
+    A missing text is translated and saved, when machine translation is on.
+
+    Args:
+        lang_code: Language of the user. By default the saved setting, and
+            then the language of the system.
+        base_lang: Language of the texts in the code. By default the saved
+            setting.
+        ui_folder: Folder of the language files.
+        template_folder: Folder of the prompt templates.
+        config: Settings as a dictionary: language, base_lang,
+            m_translation_enabled and fallback_to_base. They replace the
+            saved settings.
+        glfm_path: Another GLFM database file. By default the one that comes
+            with SHL.
+
+    Attributes:
+        ui_localizer: The Localizer that handles the language files.
+        template_localizer: The TemplateLocalizer that handles the prompt
+            templates.
+    """
 
     def __init__(
         self,
@@ -296,7 +317,7 @@ class LocalizationEngine:
     # ------------------------------------------------------------------
 
     def ensure_language(self, lang_code: str) -> None:
-        """Ensure UI and template localization files exist."""
+        """Create the files of a language if they do not exist."""
 
         normalized = normalize_full_tag(lang_code)
 
@@ -313,7 +334,7 @@ class LocalizationEngine:
         )
 
     def set_language(self, lang_code: str) -> None:
-        """Switch the active localization language."""
+        """Change the active language."""
 
         normalized = normalize_full_tag(lang_code)
 
@@ -640,7 +661,7 @@ class LocalizationEngine:
         key: str,
         default: str = "",
     ) -> str:
-        """Ensure a prompt template key exists."""
+        """Return a prompt template, and create it if it is missing."""
 
         validated_key = self._validate_key(key)
 
@@ -658,7 +679,7 @@ class LocalizationEngine:
         default: str = "",
         **kwargs: Any,
     ) -> str:
-        """Return a localized prompt template and format it."""
+        """Return a prompt template with the values filled in."""
 
         validated_key = self._validate_key(key)
 
@@ -759,18 +780,14 @@ class LocalizationEngine:
         include_translation: bool = True,
         source_path: Path | None = None,
     ):
-        """Preload the engine and yield progress events.
+        """Translate the texts beforehand. A generator of PreloadEvent objects.
 
-        Yields PreloadEvent instances in this order:
+        The phases are "scan" (the keys are read from the code), "glfm" (the
+        database is read), "language" (the language file is read), "translate"
+        (the missing texts are translated) and "ready".
 
-            scan        source code scanned for keys
-            glfm        GLFM database loaded
-            language    locale file loaded
-            translate   missing keys translated (optional)
-            ready       all work complete
-
-        The generator never raises on individual translation failures.
-        Those are logged and reported as missing keys.
+        A text that cannot be translated does not stop it. The text is written
+        to the log and counted as missing.
         """
 
         # ------------------------------------------------------------------
@@ -982,7 +999,7 @@ class LocalizationEngine:
     # ------------------------------------------------------------------
 
     def get_stats(self) -> dict[str, Any]:
-        """Return localization engine statistics."""
+        """Return the languages, the number of texts and the settings in use."""
 
         return {
             "lang_code": self.lang_code,

@@ -226,25 +226,23 @@ def detect_language(
     source_lang: str | None = None,
     total_timeout: float = 30.0,
 ) -> list[LanguageDetectionResult]:
-    """
-    Detect the language of the supplied text.
+    """Detect the language of a text with the first service that succeeds.
 
-    Providers are attempted in policy or cache priority order.
-    Timeout, retry count, and retry delay come from the provider
-    policy. Retries happen only on retryable errors; empty results
-    move on to the next provider immediately.
+    The order of the services, the timeouts and the retries come from the
+    policy.
 
     Args:
-        text: Text to detect.
-        source_lang: Optional source language hint. Some providers
-            (e.g. DeepL) require it to construct a valid request.
-        total_timeout: Wall-clock budget across all providers and
-            retries.
+        text: The text.
+        source_lang: Language that the text probably is. DeepL needs it.
+        total_timeout: Seconds for all the services together.
 
     Raises:
-        ValueError: if text is not a non-empty string.
-        RuntimeError: if no detection providers are enabled, or if
-            every provider fails before any returns a result.
+        ValueError: The text is empty or is not a string.
+        RuntimeError: No service is on, or all of them failed.
+
+    Example:
+        for result in detect_language("Hyvää huomenta"):
+            print(result)
     """
 
     if not isinstance(text, str) or not text.strip():

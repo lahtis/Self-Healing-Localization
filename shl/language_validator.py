@@ -31,7 +31,15 @@ MAX_NEAREST = 20
 
 
 class LanguageValidator:
-    """Validates language codes against GLFM database (optional)."""
+    """Reads the languages of the GLFM database.
+
+    A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
+
+    Args:
+        glfm_path: Another GLFM database file. By default the one that comes
+            with SHL.
+        base_language: Language that is the last one in the fallback chain.
+    """
 
     def __init__(
         self,
@@ -343,17 +351,10 @@ class LanguageValidator:
         return None
 
     def is_valid(self, lang_code: str, strict: bool = False) -> bool:
-        """
-        Check if language code exists in GLFM.
+        """Return True when GLFM has the language.
 
-        Args:
-            lang_code: Language code to validate
-            strict: If True, return False when GLFM is not loaded.
-                    If False (default), pass-through (assume valid).
-
-        Returns:
-            True if found in GLFM or (not strict and GLFM not loaded)
-            False if lang_code is empty, None, or (strict and GLFM not loaded)
+        If the database could not be read, every language is accepted, or none
+        with strict.
         """
         if not lang_code or not isinstance(lang_code, str):
             return False

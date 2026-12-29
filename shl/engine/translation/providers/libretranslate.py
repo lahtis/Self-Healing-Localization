@@ -126,14 +126,15 @@ def get_supported_languages(
     api_key: str | None = None,
     timeout: float = LIBRETRANSLATE_LANGUAGES_TIMEOUT,
 ) -> list[dict[str, Any]]:
-    """Fetch supported languages from the LibreTranslate /languages
-    endpoint.
+    """Ask a LibreTranslate server for its languages.
+
+    Args:
+        base_url: Address of the server. By default the one in the settings.
+        api_key: Replaces LIBRETRANSLATE_API_KEY in .env.
+        timeout: Seconds to wait for the answer.
 
     Returns:
-        A list of dictionaries returned by LibreTranslate.
-
-    Raises:
-        Adapter-specific exceptions on any failure.
+        A list of dictionaries, as the server gives them.
     """
 
     resolved_base_url = (base_url or get_base_url()).rstrip("/")

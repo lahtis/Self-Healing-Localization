@@ -41,7 +41,16 @@ logger = logging.getLogger(__name__)
 
 
 class Localizer:
-    """Self-Healing Localizer for UI text."""
+    """Reads and writes the texts of one language. It does not translate.
+
+    The engine creates the localizers, so you seldom need to.
+
+    Args:
+        lang_code: Language of the texts. By default the saved setting, and
+            then the language of the system.
+        base_lang: Language that is used when a text is missing.
+        folder: Folder of the language files.
+    """
 
     def __init__(
         self,
@@ -287,7 +296,7 @@ class Localizer:
             return self._save() if self._dirty else True
 
     def save(self) -> bool:
-        """Always save the texts in memory."""
+        """Save the changes now. Otherwise they are saved when the program ends."""
         return self._save()
 
     def _atexit_save(self) -> None:
@@ -300,6 +309,7 @@ class Localizer:
             self._shutting_down = False
 
     def close(self) -> bool:
+        """Save the changes and stop using the file. Return False if saving failed."""
         if not self._alive:
             return True
         if not self._save_if_dirty():
@@ -406,6 +416,7 @@ class Localizer:
     # ------------------------------------------------------------------
 
     def L(self, key: str, default: str = "") -> str:
+        """Return the text of a key. A missing key is saved with the default."""
         validated_key = self._validate_key(key)
         if not validated_key:
             return default or ""
@@ -427,9 +438,14 @@ class Localizer:
         return value or ""
 
     def get(self, key: str, default: str = "") -> str:
+        """The same as L()."""
         return self.L(key, default)
 
     def get_text(self, key: str, lang_code: str | None = None, fallback: bool = True) -> str | None:
+        """Return a text without adding it, or None.
+
+        With fallback the text of the base language is used when it is missing.
+        """
         validated_key = self._validate_key(key)
         if not validated_key:
             return None
@@ -505,6 +521,7 @@ class Localizer:
             return any(self._loaded_langs.get(language, {}).values())
 
     def set_text(self, key: str, value: str | None) -> bool:
+        """Change a text and save it. Return False if saving failed."""
         validated_key = self._validate_key(key)
         if not validated_key:
             return False
@@ -520,6 +537,7 @@ class Localizer:
         return saved
 
     def set_language(self, lang_code: str) -> bool:
+        """Save the changes and read the texts of another language."""
         new_lang = self._parser.get_text_id(lang_code)
         if new_lang == self.lang_code:
             return True
@@ -545,17 +563,21 @@ class Localizer:
     # ------------------------------------------------------------------
 
     def has_key(self, key: str) -> bool:
+        """Return True when the active language has the key."""
         validated_key = self._validate_key(key)
         return bool(validated_key and validated_key in self.texts)
 
     def keys(self):
+        """Return the keys of the active language."""
         return list(self.texts.keys())
 
     def values(self):
+        """Return the texts of the active language."""
         with self._lock:
             return [value if value is not None else "" for value in self.texts.values()]
 
     def items(self):
+        """Return the keys and texts of the active language as pairs."""
         with self._lock:
             return [(key, value if value is not None else "") for key, value in self.texts.items()]
 

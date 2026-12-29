@@ -13,6 +13,7 @@ recursive-include shl *.txt
 
 # Tests (included in sdist, not installed)
 recursive-include tests *.py
+include tools/api_reference.py
 
 # Documentation sources
 recursive-include docs *.md
