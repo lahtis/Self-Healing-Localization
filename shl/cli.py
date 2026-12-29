@@ -10,6 +10,7 @@ def main(argv=None):
         print("Usage: shl <command>")
         print("Commands:")
         print("  extract   Extract translation keys (same as shl-extract extract)")
+        print("  usage     Show and limit the use of the services")
         print("  version   Print version")
         return 0
     if argv[0] in ("-v", "--version", "version"):
@@ -19,6 +20,10 @@ def main(argv=None):
         from shl.extract.cli import main as extract_main
 
         return extract_main(argv)
+    if argv[0] == "usage":
+        from shl.usage_cli import main as usage_main
+
+        return usage_main(argv[1:])
     print(f"error: unknown command {argv[0]!r}", file=sys.stderr)
     return 2
 

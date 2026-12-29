@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Usage limits: SHL counts the characters that each service translates in a month. The new
-  `usage` section of `shl-config.json` sets a monthly limit for a service. When it is full,
-  the next service is used. `get_usage_stats()` shows the use, and `reset_usage()` starts it
-  from zero.
+- Usage limits: SHL counts the characters that each service translates. A service can have a
+  limit for a day, a month and one text. When a text does not fit, the next service is used.
+  The limits of MyMemory are set from the beginning. The new command `shl usage` shows the
+  use and sets the limits, and so do `get_usage_stats()`, `set_usage_limit()` and
+  `reset_usage()`. The limits and counts are in `~/.config/shl/usages.sql`.
 - `config.conf` is checked in the same way as `shl-config.json`. The application's own
   settings in the same section are not reported. A wrong value no longer hides the right
   one in `shl-config.json`.

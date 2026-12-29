@@ -180,38 +180,56 @@ default. Set `enabled` of `private_mymemory` to `true` and put
 
 ## Usage limits
 
-SHL counts how many characters each service translates. The `usage` section of
-`shl-config.json` sets a monthly limit for a service, for example to stay within a free
-plan:
+SHL counts how many characters each service translates, and stops at the limits of the
+service. `shl usage` shows both:
 
-```json
-"usage": {
-    "deepl": 500000
-}
+```text
+Service   Today        This month      One text
+deepl     1200         8400 / 500000
+mymemory  310 / 5000   2150            max 500
 ```
 
-The names are the same as in the `ttl` section. A service that is not in the section has
-no limit, and `0` means that the service is not used.
+A limit is for one day, one month or one text. Set your own limits, for example to stay
+within a free plan, or remove a limit with `none`:
 
-- When a text does not fit in the limit, SHL uses the next service. If no service is
-  left, the text stays untranslated and is tried again later.
-- The count starts from zero when the calendar month changes. The billing month of the
-  service may start on another day.
+```bash
+shl usage limit deepl month 500000
+```
+
+```bash
+shl usage limit mymemory day none
+```
+
+The same in Python:
+
+```python
+from shl import get_usage_stats, reset_usage, set_usage_limit
+
+set_usage_limit("deepl", "month", 500000)
+print(get_usage_stats()["deepl"]["month"])
+# {'characters': 8400, 'requests': 210, 'limit': 500000}
+```
+
+The limits of MyMemory are set from the beginning: 5,000 characters a day, or 50,000 when
+`MYMEMORY_EMAIL` is in `.env`, and 500 characters in one text. The
+[documentation of MyMemory](https://mymemory.translated.net/doc/spec.php) says 500 bytes,
+but the service counts characters. The other services have no limits until you set them,
+because they depend on your plan.
+
+- When a text does not fit in a limit, SHL uses the next service. If no service is left,
+  the text stays untranslated and is tried again later. With the limit `0` the service is
+  not used.
+- The day and the month change at midnight on your computer. The service may count them
+  differently.
 - A text that the service did not translate is not counted. Texts from the cache and the
   translation memory are not counted either, because they are not sent to a service.
 - Only the translations of SHL are counted. If you use the same key elsewhere, or for
   detecting languages, the real use is larger.
-- All programs that use SHL share the count. It is in `~/.cache/shl/usage_stats.json`.
+- `shl usage reset` starts the count from zero. The limits stay.
 
-`get_usage_stats()` shows the use of the month and `reset_usage()` starts it from zero:
-
-```python
-from shl import get_usage_stats
-
-print(get_usage_stats()["providers"])
-# {'deepl': {'used_chars': 1200, 'requests_count': 31,
-#            'max_chars': 500000, 'remaining_chars': 498800}}
-```
+The limits and the counts are in `~/.config/shl/usages.sql`, a SQLite database that all
+programs that use SHL share. If you delete it, SHL creates a new one with the limits of
+MyMemory.
 
 ## Language lists
 

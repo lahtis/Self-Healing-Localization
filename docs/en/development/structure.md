@@ -16,7 +16,7 @@ shl/
 │       ├── placeholder.py       Keeps placeholders such as {name}
 │       ├── cache.py             Saved translations
 │       ├── provider_cache.py    Languages that the services support
-│       ├── usage_tracker.py     Counts the characters and stops at the monthly limits
+│       ├── usage_tracker.py     Counts the characters and stops at the limits
 │       ├── memory/              Translation memory in MyMemory.dev
 │       └── providers/           One module for each service
 ├── config/
@@ -39,7 +39,8 @@ shl/
 ├── language_validator.py        Language information from GLFM
 ├── logging_config.py            Logging
 ├── manager.py                   Preloaders of applications
-└── cli.py                       shl
+├── cli.py                       shl
+└── usage_cli.py                 shl usage
 tests/                           pytest
 docs/                            Documentation
 ```

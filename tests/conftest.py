@@ -53,7 +53,7 @@ def _own_usage_file(tmp_path_factory, monkeypatch):
     from shl.engine.translation import usage_tracker
 
     folder = tmp_path_factory.mktemp("usage")
-    monkeypatch.setattr(usage_tracker, "USAGE_FILE", folder / "usage.json")
+    monkeypatch.setattr(usage_tracker, "USAGE_FILE", folder / "usages.sql")
 
 
 @pytest.fixture

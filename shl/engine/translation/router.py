@@ -7,7 +7,7 @@ License: MIT
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from functools import partial
 from typing import Any
@@ -662,24 +662,46 @@ def get_unavailable_cache_stats() -> dict[str, Any]:
 # USAGE
 # ---------------------------------------------------------------------------
 
-def get_usage_stats() -> dict[str, Any]:
-    """Return how many characters each service has translated this month."""
+def _check_service(service: str) -> None:
+    if service not in _POLICY_PROVIDER_NAMES:
+        names = ", ".join(sorted(_POLICY_PROVIDER_NAMES))
+        raise ValueError(f"Unknown service '{service}'. The services are: {names}")
+
+
+def get_usage_stats() -> dict[str, dict[str, Any]]:
+    """Return the characters, requests and limits of each service."""
     return _usage.get_stats()
 
 
+def set_usage_limit(service: str, period: str, amount: int | None) -> None:
+    """Set how many characters a service may translate.
+
+    Args:
+        service: Name of the service, such as "deepl".
+        period: "day", "month", or "text" for the longest single text.
+        amount: Number of characters, or None to remove the limit.
+    """
+    _check_service(service)
+    _usage.set_limit(service, period, amount)
+
+
 def reset_usage(service: str | None = None) -> None:
-    """Set the count of one service, or of all services, to zero."""
+    """Start the count of one service, or of all, from zero."""
+    if service is not None:
+        _check_service(service)
+
     _usage.reset(service)
 
 
 def _counted(
     service: str,
     adapter: TranslationProvider,
+    given: Collection[str] = (),
 ) -> Callable[[TranslationRequest], str]:
     """Return the translate method of a service, with its use counted."""
 
     def translate(request: TranslationRequest) -> str:
-        with _usage.count(service, request.text):
+        with _usage.count(service, request.text, given):
             return adapter.translate(request)
 
     return translate
@@ -897,7 +919,11 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        _counted(service, adapter),
+                        _counted(
+                            service,
+                            adapter,
+                            {"MYMEMORY_EMAIL"} if mymemory_email else (),
+                        ),
                         get_provider_html_policy(service),
                     )
 

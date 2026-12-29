@@ -47,6 +47,7 @@ from .router import (
     get_unavailable_cache_stats,
     get_usage_stats,
     reset_usage,
+    set_usage_limit,
     translate_text,
     translate_text_with_metadata,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "get_unavailable_cache_stats",
     "get_usage_stats",
     "reset_usage",
+    "set_usage_limit",
 
     # Cache Management
     "TranslationCache",

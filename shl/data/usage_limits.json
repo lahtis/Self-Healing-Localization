@@ -1,0 +1,7 @@
+{
+    "mymemory": [
+        {"period": "day", "amount": 5000},
+        {"period": "day", "amount": 50000, "requires_env": "MYMEMORY_EMAIL"},
+        {"period": "text", "amount": 500}
+    ]
+}

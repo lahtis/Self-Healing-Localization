@@ -3,40 +3,68 @@ File: usage_tracker.py — Characters that each service has translated.
 Author: Tuomas Lähteenmäki
 License: MIT
 Description:
-    Counts the characters and requests of each service, and starts from
-    zero when the month changes. A service can have a monthly limit in the
-    "usage" section of shl-config.json.
+    Counts the characters and requests of each service, and stops at its
+    limits. A limit is for one day, one month or one text.
 
-    All programs that use SHL share the count, which is in
-    ~/.cache/shl/usage_stats.json.
+    The limits and the counts are in the SQLite database
+    ~/.config/shl/usages.sql, which all programs that use SHL share. A new
+    database gets the known limits of the services from
+    shl/data/usage_limits.json. After that the user decides them.
 """
 
 import contextlib
 import json
 import logging
+import sqlite3
 import threading
-from collections.abc import Iterator
-from datetime import datetime
+from collections.abc import Collection, Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
-from shl.config import get_config_value
-from shl.json_file import write_json
-from shl.utils.language_file import file_state, locked_folder
+from shl.utils.env_loader import get_env_value
 
 from .exceptions import RateLimitExceededError, UnchangedTranslationError
 
 logger = logging.getLogger(__name__)
 
-USAGE_FILE = Path.home() / ".cache" / "shl" / "usage_stats.json"
+USAGE_FILE = Path.home() / ".config" / "shl" / "usages.sql"
+KNOWN_LIMITS_FILE = Path(__file__).resolve().parents[2] / "data" / "usage_limits.json"
+
+PERIODS = ("day", "month", "text")
+
+# How long to wait for another program that is using the database.
+LOCK_TIMEOUT_SECONDS = 10.0
+
+# Increase when the tables change, and convert the old ones in _prepare().
+SCHEMA_VERSION = 1
+
+# A limit with requires_env is used instead of the others of the same period
+# when that variable is set in .env.
+SCHEMA = (
+    """
+    CREATE TABLE limits (
+        service TEXT NOT NULL,
+        period TEXT NOT NULL CHECK (period IN ('day', 'month', 'text')),
+        requires_env TEXT NOT NULL DEFAULT '',
+        amount INTEGER NOT NULL CHECK (amount >= 0),
+        PRIMARY KEY (service, period, requires_env)
+    )
+    """,
+    """
+    CREATE TABLE usage (
+        service TEXT NOT NULL,
+        day TEXT NOT NULL,
+        characters INTEGER NOT NULL DEFAULT 0,
+        requests INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (service, day)
+    )
+    """,
+)
 
 
-def _current_month() -> str:
-    return datetime.now().strftime("%Y-%m")
-
-
-def _is_count(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+def _today() -> str:
+    return date.today().isoformat()
 
 
 class UsageTracker:
@@ -46,107 +74,164 @@ class UsageTracker:
         self._path = path
         self._lock = threading.RLock()
 
-        # Content of the file. If the file cannot be written, the count
-        # goes on here until the program ends.
-        self._month = ""
-        self._used: dict[str, dict[str, int]] = {}
-        self._file_state: tuple[int, int, int] | None = None
+        # Used if the file cannot be used. It lasts until the program ends.
+        self._memory: sqlite3.Connection | None = None
 
-        # (month, service) pairs whose full limit has been logged.
-        self._reported: set[tuple[str, str]] = set()
+        # (day, service, period) of the full limits that have been logged.
+        self._reported: set[tuple[str, str, str]] = set()
 
     @property
     def path(self) -> Path:
         return self._path or USAGE_FILE
 
     # ------------------------------------------------------------------
-    # File
+    # Database
     # ------------------------------------------------------------------
 
     @contextlib.contextmanager
-    def _locked(self) -> Iterator[None]:
-        """Keep other threads and programs from changing the counts."""
-        with contextlib.suppress(OSError):
+    def _database(self) -> Iterator[sqlite3.Connection]:
+        """Give the database, locked from other threads and programs."""
+        with self._lock:
+            connection = self._connect()
+
+            try:
+                yield connection
+                connection.execute("COMMIT")
+            except BaseException:
+                if connection.in_transaction:
+                    connection.execute("ROLLBACK")
+                raise
+            finally:
+                if connection is not self._memory:
+                    connection.close()
+
+    def _connect(self) -> sqlite3.Connection:
+        """Start a transaction in the file, or in memory if that fails."""
+        connection = None
+
+        try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-
-        with self._lock, locked_folder(self.path.parent):
-            yield
-
-    def _read(self) -> None:
-        """Read the counts that other programs have saved."""
-        state = file_state(self.path)
-
-        if state != self._file_state:
-            self._file_state = state
-            self._month, self._used = self._read_file()
-
-        month = _current_month()
-
-        if self._month != month:
-            self._month, self._used = month, {}
-
-    def _read_file(self) -> tuple[str, dict[str, dict[str, int]]]:
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            month, providers = data["month"], data["providers"]
-            used = {
-                service: {
-                    name: counts[name]
-                    for name in ("used_chars", "requests_count")
-                }
-                for service, counts in providers.items()
-            }
-        except FileNotFoundError:
-            return "", {}
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-            logger.warning(
-                "The usage file %s is broken, counting starts from zero: %r",
-                self.path,
-                error,
+            connection = sqlite3.connect(
+                self.path, timeout=LOCK_TIMEOUT_SECONDS, isolation_level=None
             )
-            return "", {}
+            self._prepare(connection)
+            return connection
+        except (sqlite3.Error, OSError) as error:
+            if connection is not None:
+                connection.close()
 
-        return month, {
-            service: counts
-            for service, counts in used.items()
-            if all(map(_is_count, counts.values()))
+            if self._memory is None:
+                logger.warning(
+                    "%s cannot be used, so the use of the services is counted "
+                    "only until the program ends: %s",
+                    self.path,
+                    error,
+                )
+                self._memory = sqlite3.connect(
+                    ":memory:", isolation_level=None, check_same_thread=False
+                )
+
+        self._prepare(self._memory)
+        return self._memory
+
+    @staticmethod
+    def _prepare(connection: sqlite3.Connection) -> None:
+        """Start a transaction, and create the tables of a new database."""
+        connection.execute("BEGIN IMMEDIATE")
+        version = connection.execute("PRAGMA user_version").fetchone()[0]
+
+        if version != 0:
+            return
+
+        for table in SCHEMA:
+            connection.execute(table)
+
+        known = json.loads(KNOWN_LIMITS_FILE.read_text(encoding="utf-8"))
+
+        connection.executemany(
+            "INSERT INTO limits (service, period, requires_env, amount) "
+            "VALUES (?, ?, ?, ?)",
+            [
+                (service, row["period"], row.get("requires_env", ""), row["amount"])
+                for service, rows in known.items()
+                for row in rows
+            ],
+        )
+        connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+    @staticmethod
+    def _limits(
+        connection: sqlite3.Connection,
+        service: str,
+        given: Collection[str] = (),
+    ) -> dict[str, int]:
+        """Return the limits of a service that are in force, by period."""
+        limits = {}
+
+        # The rows without a variable come first, and the others replace them.
+        for period, variable, amount in connection.execute(
+            "SELECT period, requires_env, amount FROM limits "
+            "WHERE service = ? ORDER BY requires_env",
+            (service,),
+        ):
+            if not variable or variable in given or get_env_value(variable):
+                limits[period] = amount
+
+        return limits
+
+    @staticmethod
+    def _used(
+        connection: sqlite3.Connection,
+        service: str,
+        today: str,
+    ) -> dict[str, tuple[int, int]]:
+        """Return the characters and requests of this day and month."""
+        first_day = {"day": today, "month": f"{today[:7]}-01"}
+
+        return {
+            period: connection.execute(
+                "SELECT COALESCE(SUM(characters), 0), COALESCE(SUM(requests), 0) "
+                "FROM usage WHERE service = ? AND day BETWEEN ? AND ?",
+                (service, first, today),
+            ).fetchone()
+            for period, first in first_day.items()
         }
-
-    def _write(self) -> None:
-        try:
-            write_json(
-                self.path,
-                {"month": self._month, "providers": self._used},
-                end="\n",
-            )
-        except OSError as error:
-            logger.warning("Usage could not be saved: %s", error)
-
-        self._file_state = file_state(self.path)
 
     # ------------------------------------------------------------------
     # Counting
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def limit(service: str) -> float | None:
-        """Return the monthly limit of a service, or None without one."""
-        # Read every time, because the file may change while SHL is running.
-        value: float | None = get_config_value(f"usage.{service}")
-        return value
-
     @contextlib.contextmanager
-    def count(self, service: str, text: str) -> Iterator[None]:
+    def count(
+        self,
+        service: str,
+        text: str,
+        given: Collection[str] = (),
+    ) -> Iterator[None]:
         """Count a text that is translated inside the with statement.
 
         The characters are reserved first, so that several threads or
-        programs cannot exceed the limit together. They are given back if
+        programs cannot exceed a limit together. They are given back if
         the service does not translate the text.
 
+        Args:
+            service: Name of the service.
+            text: The text that is sent.
+            given: Names of the variables whose value was given in the
+                call instead of .env.
+
         Raises:
-            RateLimitExceededError: The text does not fit in the limit.
+            RateLimitExceededError: The text does not fit in a limit.
         """
-        month = self._reserve(service, len(text))
+        day = _today()
+
+        try:
+            self._reserve(service, len(text), day, given)
+        except sqlite3.Error as error:
+            # Translating is more important than counting.
+            logger.warning("Usage could not be saved: %s", error)
+            yield
+            return
 
         try:
             yield
@@ -154,102 +239,136 @@ class UsageTracker:
             # The service answered, with the original text.
             raise
         except BaseException:
-            self._give_back(service, len(text), month)
+            self._give_back(service, len(text), day)
             raise
 
-    def _reserve(self, service: str, characters: int) -> str:
-        with self._locked():
-            self._read()
-            counts = self._used.get(
-                service, {"used_chars": 0, "requests_count": 0}
-            )
-            used = counts["used_chars"] + characters
-            limit = self.limit(service)
+    def _reserve(
+        self,
+        service: str,
+        characters: int,
+        day: str,
+        given: Collection[str],
+    ) -> None:
+        with self._database() as connection:
+            limits = self._limits(connection, service, given)
 
-            if limit is not None and used > limit:
-                self._report(service, limit)
+            if characters > limits.get("text", characters):
                 raise RateLimitExceededError(
-                    f"The monthly limit of '{service}' in shl-config.json "
-                    f"does not allow {characters} more characters: "
-                    f"{counts['used_chars']} of {limit} are used."
+                    f"The text has {characters} characters, and '{service}' "
+                    f"takes at most {limits['text']}."
                 )
 
-            self._used[service] = {
-                "used_chars": used,
-                "requests_count": counts["requests_count"] + 1,
-            }
-            self._write()
-            return self._month
+            for period, (used, _) in self._used(connection, service, day).items():
+                limit = limits.get(period)
 
-    def _give_back(self, service: str, characters: int, month: str) -> None:
-        with self._locked():
-            self._read()
-            counts = self._used.get(service)
+                if limit is not None and used + characters > limit:
+                    self._report(service, period, limit, day)
+                    raise RateLimitExceededError(
+                        f"{characters} more characters do not fit in the limit "
+                        f"of '{service}': {used} of {limit} are used this {period}."
+                    )
 
-            # The counts may have been reset in the meantime.
-            if counts is None or self._month != month:
-                return
+            connection.execute(
+                "INSERT INTO usage (service, day, characters, requests) "
+                "VALUES (?, ?, ?, 1) ON CONFLICT (service, day) DO UPDATE SET "
+                "characters = characters + excluded.characters, "
+                "requests = requests + 1",
+                (service, day, characters),
+            )
 
-            counts["used_chars"] = max(0, counts["used_chars"] - characters)
-            counts["requests_count"] = max(0, counts["requests_count"] - 1)
-            self._write()
+    def _give_back(self, service: str, characters: int, day: str) -> None:
+        try:
+            with self._database() as connection:
+                connection.execute(
+                    "UPDATE usage SET characters = MAX(0, characters - ?), "
+                    "requests = MAX(0, requests - 1) "
+                    "WHERE service = ? AND day = ?",
+                    (characters, service, day),
+                )
+        except sqlite3.Error as error:
+            logger.warning("Usage could not be saved: %s", error)
 
-    def _report(self, service: str, limit: float) -> None:
-        """Log once a month that the limit of a service is full."""
-        if (self._month, service) not in self._reported:
-            self._reported.add((self._month, service))
+    def _report(self, service: str, period: str, limit: int, day: str) -> None:
+        """Log once a day that a limit is full."""
+        if (day, service, period) not in self._reported:
+            self._reported.add((day, service, period))
             logger.warning(
-                "The monthly limit of '%s' (%s characters) is full; "
+                "The limit of '%s' (%d characters in a %s) is full; "
                 "the next service is used",
                 service,
                 limit,
+                period,
             )
 
     # ------------------------------------------------------------------
-    # Statistics
+    # Limits and statistics
     # ------------------------------------------------------------------
 
-    def get_stats(self) -> dict[str, Any]:
-        """Return the use of this month.
+    def set_limit(self, service: str, period: str, amount: int | None) -> None:
+        """Set the limit of a service, or remove it with None.
 
-        A service is included if it has been used or has a limit. Without
-        a limit, max_chars and remaining_chars are None.
+        It replaces all limits of the period, also those that depend on a
+        variable in .env.
         """
-        with self._lock:
-            self._read()
-            month = self._month
-            used = {name: dict(counts) for name, counts in self._used.items()}
+        if period not in PERIODS:
+            raise ValueError(f"The period must be one of: {', '.join(PERIODS)}")
 
-        limits = get_config_value("usage")
-        names = used.keys() | (limits if isinstance(limits, dict) else {})
-        providers = {}
+        if amount is not None and (
+            not isinstance(amount, int) or isinstance(amount, bool) or amount < 0
+        ):
+            raise ValueError("The limit must be a whole number that is 0 or greater")
 
-        for name in sorted(names):
-            counts = used.get(name, {"used_chars": 0, "requests_count": 0})
-            limit = self.limit(name)
+        with self._database() as connection:
+            connection.execute(
+                "DELETE FROM limits WHERE service = ? AND period = ?",
+                (service, period),
+            )
 
-            if name not in used and limit is None:
-                continue
+            if amount is not None:
+                connection.execute(
+                    "INSERT INTO limits (service, period, amount) VALUES (?, ?, ?)",
+                    (service, period, amount),
+                )
 
-            providers[name] = {
-                **counts,
-                "max_chars": limit,
-                "remaining_chars": (
-                    None if limit is None
-                    else max(0, limit - counts["used_chars"])
-                ),
-            }
+    def get_stats(self) -> dict[str, dict[str, Any]]:
+        """Return the use and the limits of each service.
 
-        return {"month": month, "providers": providers}
+        A service is included if it has been used this month or has a
+        limit. A limit that does not exist is None.
+        """
+        today = _today()
+        stats = {}
+
+        with self._database() as connection:
+            services = connection.execute(
+                "SELECT service FROM limits UNION "
+                "SELECT service FROM usage WHERE day BETWEEN ? AND ? ORDER BY 1",
+                (f"{today[:7]}-01", today),
+            ).fetchall()
+
+            for (service,) in services:
+                limits = self._limits(connection, service)
+                used = self._used(connection, service, today)
+                stats[service] = {
+                    "text": {"limit": limits.get("text")},
+                    **{
+                        period: {
+                            "characters": characters,
+                            "requests": requests,
+                            "limit": limits.get(period),
+                        }
+                        for period, (characters, requests) in used.items()
+                    },
+                }
+
+        return stats
 
     def reset(self, service: str | None = None) -> None:
-        """Start one service, or all of them, from zero."""
-        with self._locked():
-            self._read()
-
+        """Forget the use of one service, or of all. The limits stay."""
+        with self._database() as connection:
             if service is None:
-                self._used = {}
+                connection.execute("DELETE FROM usage")
             else:
-                self._used.pop(service, None)
-
-            self._write()
+                connection.execute(
+                    "DELETE FROM usage WHERE service = ?", (service,)
+                )

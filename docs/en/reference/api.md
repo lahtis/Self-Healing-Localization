@@ -88,7 +88,8 @@ from shl.engine.translation import (
 | `get_provider_priority(target_lang, source_lang="en")` | The services that can translate the language pair, in order |
 | `get_best_provider(target_lang, source_lang="en")` | The first of them |
 | `clear_unavailable_cache()` | Forgets which services were found to be unavailable |
-| `get_usage_stats()` | How many characters each service has translated this month. See [Usage limits](../guides/configuration.md#usage-limits) |
+| `get_usage_stats()` | The use and the limits of each service. See [Usage limits](../guides/configuration.md#usage-limits) |
+| `set_usage_limit(service, period, amount)` | Sets how many characters a service may translate in a `day`, a `month` or one `text`. `None` removes the limit |
 | `reset_usage(service=None)` | Starts the count of one service, or of all, from zero |
 
 Both translation functions also take these:
@@ -152,7 +153,7 @@ All of them are subclasses of `TranslationError` and are in `shl.engine.translat
 | --- | --- |
 | `LanguageNotSupportedError` | No enabled service supports the language pair |
 | `ServiceUnavailableError` | The services did not answer |
-| `RateLimitExceededError` | The quota of a service, or its limit in `shl-config.json`, is used up |
+| `RateLimitExceededError` | The quota of a service, or its [limit in SHL](../guides/configuration.md#usage-limits), is used up |
 | `ProviderAccessError` | The key is missing or wrong |
 | `InvalidRequestError` | The request is not valid |
 

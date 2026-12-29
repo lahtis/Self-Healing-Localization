@@ -1,7 +1,7 @@
-"""Counts what each service translates, and stops at the monthly limits."""
+"""Counts what each service translates, and stops at its limits."""
 
-import json
 import os
+import sqlite3
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from shl.config.config_check import check_config
+from shl import cli
 from shl.engine.translation import router, usage_tracker
 from shl.engine.translation.cache import TranslationCache
 from shl.engine.translation.exceptions import (
@@ -24,37 +24,43 @@ from shl.utils import language_file
 ROOT = Path(language_file.__file__).parents[2]
 
 
+@pytest.fixture(autouse=True)
+def env(monkeypatch):
+    """The variables of .env."""
+    values = {}
+    monkeypatch.setattr(usage_tracker, "get_env_value", values.get)
+    return values
+
+
 @pytest.fixture
-def limits(monkeypatch):
-    """The "usage" section of shl-config.json."""
-    section = {}
+def today(monkeypatch):
+    """Changes the date."""
 
-    def get(key, default=None):
-        name = key.partition(".")[2]
-        return section.get(name, default) if name else section
+    def change(day):
+        monkeypatch.setattr(usage_tracker, "_today", lambda: day)
 
-    monkeypatch.setattr(usage_tracker, "get_config_value", get)
-    return section
+    change("2026-12-30")
+    return change
 
 
 @pytest.fixture
 def path(tmp_path):
-    return tmp_path / "folder" / "usage.json"
+    return tmp_path / "folder" / "usages.sql"
 
 
 @pytest.fixture
-def tracker(path, limits):
+def tracker(path):
     return UsageTracker(path)
 
 
-def use(tracker, service, text):
-    with tracker.count(service, text):
+def use(tracker, service, text, given=()):
+    with tracker.count(service, text, given):
         pass
 
 
-def used(tracker, service="deepl"):
-    counts = tracker.get_stats()["providers"].get(service, {})
-    return counts.get("used_chars", 0), counts.get("requests_count", 0)
+def used(tracker, service="deepl", period="day"):
+    counts = tracker.get_stats().get(service, {}).get(period, {})
+    return counts.get("characters", 0), counts.get("requests", 0)
 
 
 def test_characters_and_requests_are_counted(tracker, path):
@@ -66,8 +72,9 @@ def test_characters_and_requests_are_counted(tracker, path):
     assert used(UsageTracker(path), "local") == (1, 1)
 
 
-def test_text_that_does_not_fit_is_not_sent(tracker, limits):
-    limits["deepl"] = 5
+@pytest.mark.parametrize("period", ["day", "month"])
+def test_text_that_does_not_fit_is_not_sent(tracker, period):
+    tracker.set_limit("deepl", period, 5)
     use(tracker, "deepl", "1234")
 
     with pytest.raises(RateLimitExceededError), tracker.count("deepl", "12"):
@@ -77,26 +84,89 @@ def test_text_that_does_not_fit_is_not_sent(tracker, limits):
     use(tracker, "local", "a service without a limit")
 
     assert used(tracker) == (5, 2)
-    assert tracker.get_stats()["providers"]["deepl"]["remaining_chars"] == 0
 
 
-def test_limit_may_change_while_the_program_runs(tracker, limits):
-    limits["deepl"] = 0
+def test_day_and_month_change(tracker, today):
+    tracker.set_limit("deepl", "day", 4)
+    tracker.set_limit("deepl", "month", 6)
+    use(tracker, "deepl", "1234")
+
+    with pytest.raises(RateLimitExceededError, match="this day"):
+        use(tracker, "deepl", "1")
+
+    today("2026-12-31")
+    use(tracker, "deepl", "12")
+    with pytest.raises(RateLimitExceededError, match="this month"):
+        use(tracker, "deepl", "1")
+    assert used(tracker) == (2, 1)
+    assert used(tracker, period="month") == (6, 2)
+
+    today("2027-01-01")
+    use(tracker, "deepl", "1234")
+    assert used(tracker, period="month") == (4, 1)
+
+
+def test_text_that_is_too_long_is_not_sent(tracker, caplog):
+    tracker.set_limit("deepl", "text", 3)
+
+    with pytest.raises(RateLimitExceededError, match="at most 3"):
+        use(tracker, "deepl", "1234")
+
+    use(tracker, "deepl", "ääk")
+    assert used(tracker) == (3, 1)
+    assert caplog.text == ""
+
+
+def test_known_limits_of_mymemory(tracker, env):
+    """https://mymemory.translated.net/doc/usagelimits.php"""
+
+    def limits():
+        stats = tracker.get_stats()["mymemory"]
+        return stats["day"]["limit"], stats["text"]["limit"]
+
+    assert limits() == (5000, 500)
+    env["MYMEMORY_EMAIL"] = "somebody@example.com"
+    assert limits() == (50000, 500)
+
+
+def test_email_given_in_the_call_raises_the_limit(tracker):
+    for _ in range(10):
+        use(tracker, "mymemory", "x" * 500)
+
     with pytest.raises(RateLimitExceededError):
-        use(tracker, "deepl", "a")
+        use(tracker, "mymemory", "x")
 
-    limits["deepl"] = 1
-    use(tracker, "deepl", "a")
+    use(tracker, "mymemory", "x", {"MYMEMORY_EMAIL"})
 
 
-def test_full_limit_is_logged_once(tracker, limits, caplog):
-    limits["deepl"] = 0
+@pytest.mark.parametrize("amount", [7, 0, None])
+def test_own_limit_replaces_the_known_limits(tracker, path, env, amount):
+    env["MYMEMORY_EMAIL"] = "somebody@example.com"
+    tracker.set_limit("mymemory", "day", amount)
 
-    for _ in range(3):
+    # The known limits are not added again.
+    stats = UsageTracker(path).get_stats()["mymemory"]
+    assert stats["day"]["limit"] == amount
+    assert stats["text"]["limit"] == 500
+
+
+@pytest.mark.parametrize(
+    "period, amount", [("week", 1), ("day", -1), ("day", 1.5), ("day", True)]
+)
+def test_wrong_limit_is_refused(tracker, period, amount):
+    with pytest.raises(ValueError):
+        tracker.set_limit("deepl", period, amount)
+
+
+def test_full_limit_is_logged_once_a_day(tracker, today, caplog):
+    tracker.set_limit("deepl", "day", 0)
+
+    for day in ("2026-12-30", "2026-12-30", "2026-12-31"):
+        today(day)
         with pytest.raises(RateLimitExceededError):
             use(tracker, "deepl", "a")
 
-    assert caplog.text.count("is full") == 1
+    assert caplog.text.count("is full") == 2
 
 
 @pytest.mark.parametrize(
@@ -110,80 +180,67 @@ def test_only_answers_are_counted(tracker, error, counted):
     assert used(tracker) == counted
 
 
-def test_count_starts_from_zero_when_the_month_changes(
-    tracker, path, limits, monkeypatch
-):
-    limits["deepl"] = 4
-    monkeypatch.setattr(usage_tracker, "_current_month", lambda: "2026-12")
-    use(tracker, "deepl", "1234")
-
-    with pytest.raises(TranslationError), tracker.count("local", "last year"):
-        monkeypatch.setattr(usage_tracker, "_current_month", lambda: "2027-01")
-        use(tracker, "local", "new")
+def test_failure_after_midnight_is_given_back_to_the_right_day(tracker, today):
+    with pytest.raises(TranslationError), tracker.count("deepl", "1234"):
+        today("2026-12-31")
+        use(tracker, "deepl", "12")
         raise TranslationError
 
-    assert used(tracker) == used(UsageTracker(path)) == (0, 0)
-    assert used(tracker, "local") == (3, 1)
-    use(tracker, "deepl", "1234")
-    assert json.loads(path.read_text())["month"] == "2027-01"
+    assert used(tracker) == (2, 1)
+    assert used(tracker, period="month") == (2, 1)
 
 
-def test_stats_show_services_that_have_a_limit(tracker, limits):
-    limits.update(deepl=10, google=None)
-    use(tracker, "local", "abc")
-
-    assert tracker.get_stats()["providers"] == {
-        "deepl": {
-            "used_chars": 0,
-            "requests_count": 0,
-            "max_chars": 10,
-            "remaining_chars": 10,
-        },
-        "local": {
-            "used_chars": 3,
-            "requests_count": 1,
-            "max_chars": None,
-            "remaining_chars": None,
-        },
-    }
-
-
-def test_reset(tracker):
+def test_reset_keeps_the_limits(tracker):
+    tracker.set_limit("deepl", "month", 9)
     for service in ("deepl", "google", "local"):
         use(tracker, service, "a")
 
     tracker.reset("deepl")
     assert (used(tracker), used(tracker, "local")) == ((0, 0), (1, 1))
     tracker.reset()
-    assert tracker.get_stats()["providers"] == {}
+    assert used(tracker, "local") == (0, 0)
+    assert tracker.get_stats()["deepl"]["month"]["limit"] == 9
 
 
-@pytest.mark.parametrize(
-    "content",
-    ["{", "[]", '{"month": 1}', '{"month": "x", "providers": {"deepl": 5}}'],
-)
-def test_broken_file_does_not_stop_translation(tracker, path, content, caplog):
+def test_broken_file_does_not_stop_translation(tracker, path, caplog):
     path.parent.mkdir()
-    path.write_text(content)
+    path.write_text("this is not a database, but a file of the user" * 50)
+    before = path.read_bytes()
 
     use(tracker, "deepl", "abc")
+    use(tracker, "deepl", "abc")
 
-    assert used(UsageTracker(path)) == (3, 1)
-    assert "is broken" in caplog.text
+    assert used(tracker) == (6, 2)
+    assert path.read_bytes() == before
+    assert caplog.text.count("cannot be used") == 1
 
 
-def test_limit_works_when_the_file_cannot_be_written(tmp_path, limits):
+def test_limit_works_when_the_file_cannot_be_written(tmp_path):
     (tmp_path / "file").write_text("")
-    tracker = UsageTracker(tmp_path / "file" / "usage.json")
-    limits["deepl"] = 3
+    tracker = UsageTracker(tmp_path / "file" / "usages.sql")
+    tracker.set_limit("deepl", "day", 3)
     use(tracker, "deepl", "abc")
 
     with pytest.raises(RateLimitExceededError):
         use(tracker, "deepl", "a")
 
 
-def test_threads_do_not_exceed_the_limit_together(tracker, limits):
-    limits["deepl"] = 100
+def test_program_that_holds_the_file_does_not_stop_others(
+    tracker, path, monkeypatch
+):
+    monkeypatch.setattr(usage_tracker, "LOCK_TIMEOUT_SECONDS", 0.05)
+    tracker.reset()
+    other = sqlite3.connect(path, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+
+    use(tracker, "deepl", "abc")
+
+    other.execute("ROLLBACK")
+    other.close()
+
+
+def test_threads_do_not_exceed_the_limit_together(tracker):
+    tracker.set_limit("deepl", "day", 100)
 
     def work(number):
         sent = 0
@@ -214,7 +271,6 @@ for _ in range(40):
 """
 
 
-@pytest.mark.skipif(language_file.fcntl is None, reason="needs fcntl")
 def test_programs_share_the_count(path, tracker):
     programs = [
         subprocess.Popen(
@@ -237,6 +293,7 @@ def test_programs_share_the_count(path, tracker):
         assert program.returncode == 0
 
     assert used(tracker, "local") == (360, 120)
+    assert [file.name for file in path.parent.iterdir()] == [path.name]
 
 
 # ----------------------------------------------------------------------
@@ -292,8 +349,8 @@ def translate(text):
     return router.translate_text_with_metadata(text, "fin", "eng")
 
 
-def test_next_service_is_used_when_the_limit_is_full(services, limits, tracker):
-    limits["deepl"] = 9
+def test_next_service_is_used_when_the_limit_is_full(services, tracker):
+    tracker.set_limit("deepl", "month", 9)
 
     assert translate("Open file").source == "deepl"
     assert translate("Save").source == "local"
@@ -315,8 +372,9 @@ def test_every_part_of_a_html_text_is_counted(services, tracker):
     assert used(tracker) == (sum(len(text) for _, text in services), 2)
 
 
-def test_no_service_is_left(services, limits):
-    limits.update(deepl=0, local=0)
+def test_no_service_is_left(services, tracker):
+    for service in ("deepl", "local"):
+        tracker.set_limit(service, "day", 0)
 
     with pytest.raises(ServiceUnavailableError):
         translate("Open")
@@ -324,19 +382,49 @@ def test_no_service_is_left(services, limits):
     assert services == []
 
 
-def test_names_and_values_of_limits_are_checked():
-    checked, problems = check_config(
-        {"usage": {"deepl": "many", "gogle": 5, "local": 0}},
-        default_config(),
-    )
+def test_long_text_goes_to_a_service_that_takes_it(services, tracker):
+    tracker.set_limit("deepl", "text", 5)
 
-    assert "deepl" not in checked["usage"]
-    assert checked["usage"]["local"] == 0
-    assert any("usage.google?" in problem for problem in problems)
-    assert len(problems) == 2
+    assert translate("Open file").source == "local"
+    assert translate("Save").source == "deepl"
 
 
-def default_config():
-    return json.loads(
-        (ROOT / "shl" / "data" / "default_config.json").read_text()
-    )
+# ----------------------------------------------------------------------
+# Command
+# ----------------------------------------------------------------------
+
+
+def shl(capsys, *arguments):
+    code = cli.main(["usage", *arguments])
+    output = capsys.readouterr()
+    return code, output.out + output.err
+
+
+def test_command_shows_and_sets_the_limits(services, tracker, capsys):
+    assert shl(capsys, "limit", "deepl", "month", "500")[0] == 0
+    translate("Open")
+
+    code, output = shl(capsys)
+    lines = [line.split() for line in output.splitlines()]
+    assert code == 0
+    assert ["deepl", "4", "4", "/", "500"] in lines
+    assert ["mymemory", "0", "/", "5000", "0", "max", "500"] in lines
+
+    shl(capsys, "limit", "deepl", "month", "none")
+    assert tracker.get_stats()["deepl"]["month"]["limit"] is None
+    shl(capsys, "reset")
+    assert "deepl" not in tracker.get_stats()
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [("limit", "depl", "day", "5"), ("limit", "deepl", "day", "-5"), ("reset", "x")],
+)
+def test_command_refuses_wrong_values(services, capsys, arguments):
+    try:
+        code, output = shl(capsys, *arguments)
+    except SystemExit as error:  # argparse
+        code, output = error.code, "error"
+
+    assert code == 2
+    assert "error" in output

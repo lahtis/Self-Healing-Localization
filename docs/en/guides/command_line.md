@@ -3,6 +3,7 @@
 | Command | What it does |
 | --- | --- |
 | `shl version` | Shows the version |
+| `shl usage` | Shows how much each service has translated, and sets [limits](configuration.md#usage-limits) |
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
