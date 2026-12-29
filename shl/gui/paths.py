@@ -2,7 +2,7 @@
 
 Application-specific files live under ~/.config/<app_name>/.
 SHL-wide paths are handled by their own modules:
-    - config.py     -> ~/.config/shl/config.json
+    - config.py     -> ~/.config/shl/shl-config.json
     - policy_manager.py -> ~/.config/shl/shl-policy-config.json
     - env_loader.py -> ~/.config/shl/.env
     - cache.py      -> ~/.cache/shl/shl_cache.json

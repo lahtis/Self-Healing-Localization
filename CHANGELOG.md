@@ -84,6 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- `shl/utils/config.py`, which nothing used. It read `config.json` instead of
+  `shl-config.json`.
 - The `glfm_lite` option of `LocalizationEngine`, which did nothing, and the choice between
   the Lite and Full databases in `LanguageValidator` (`use_lite`, `is_lite`). SHL uses
   GLFM Lite. `glfm_path` still loads another GLFM file. Code that gives `glfm_lite` or
