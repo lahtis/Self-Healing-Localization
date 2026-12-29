@@ -95,6 +95,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Several threads can translate at the same time. The refused language pairs, the search in
+  GLFM, the saved translations and the language list of Local are protected with locks.
+- When two threads used MyMemory.dev for the first time, the other one could save a
+  translation without its space, or a second space could be created.
 - Microsoft Translator is handled like the other services: SHL avoids a language pair that
   it refuses for the time in `ttl.microsoft_translator`. A network failure no longer
   leaves the whole service out, and an unexpected failure no longer stops the translation.

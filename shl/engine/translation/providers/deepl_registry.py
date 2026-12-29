@@ -19,10 +19,9 @@ Description:
 
 import json
 import logging
-import time
 from pathlib import Path
 
-from shl.config import get_ttl
+from .pair_registry import PairRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[4]
 LANGUAGE_CACHE_FILE = Path.home() / ".cache" / "shl" / "languages_cache.json"
 
 
-class DeepLRegistry:
+class DeepLRegistry(PairRegistry):
     """Handles DeepL language support validation and runtime pair
     blacklisting.
 
@@ -46,29 +45,17 @@ class DeepLRegistry:
     for language pairs that DeepL has previously rejected.
     """
 
-    def __init__(self):
-        # Runtime cache:
-        # (source_language, target_language) -> expiry timestamp
-        self._unsupported_pairs_cache: dict[
-            tuple[str, str], float
-        ] = {}
+    service = "deepl"
 
-        # Load blacklist TTL from central SHL configuration.
-        configured_ttl = get_ttl("deepl", 86400)
-
-        try:
-            self.cache_ttl = float(configured_ttl)
-        except (TypeError, ValueError):
-            self.cache_ttl = 86400.0
+    def __init__(self) -> None:
+        super().__init__()
 
         # Load provider languages from the shared cache.
         self.supported_languages = self._load_supported_languages()
 
         logger.debug(
-            "DeepL registry loaded %d supported languages "
-            "(pair blacklist TTL: %.1f seconds)",
+            "DeepL registry loaded %d supported languages",
             len(self.supported_languages),
-            self.cache_ttl,
         )
 
     def _load_supported_languages(self) -> frozenset[str]:
@@ -171,24 +158,10 @@ class DeepLRegistry:
             )
             return False
 
-        src = source_lang.strip().lower()
-        tgt = target_lang.strip().lower()
-        pair = (src, tgt)
-        now = time.time()
+        if not super().is_pair_supported(source_lang, target_lang):
+            return False
 
-        # Check runtime blacklist.
-        if pair in self._unsupported_pairs_cache:
-            expiry = self._unsupported_pairs_cache[pair]
-
-            if now < expiry:
-                logger.debug(
-                    "DeepL pair %s is currently blacklisted.",
-                    pair,
-                )
-                return False
-
-            # TTL expired; allow the pair to be tested again.
-            del self._unsupported_pairs_cache[pair]
+        src, tgt = self._pair(source_lang, target_lang)
 
         # Check provider language cache.
         return (
@@ -221,22 +194,4 @@ class DeepLRegistry:
             )
             return
 
-        pair = (
-            source_lang.strip().lower(),
-            target_lang.strip().lower(),
-        )
-
-        self._unsupported_pairs_cache[pair] = (
-            time.time() + self.cache_ttl
-        )
-
-        logger.warning(
-            "Blacklisted DeepL language pair %s for %.1f seconds "
-            "due to API error.",
-            pair,
-            self.cache_ttl,
-        )
-
-    def clear_blacklist(self) -> None:
-        """Clear all runtime unsupported language pairs."""
-        self._unsupported_pairs_cache.clear()
+        super().mark_pair_unsupported(source_lang, target_lang)

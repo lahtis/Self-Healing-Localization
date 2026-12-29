@@ -623,7 +623,7 @@ def clear_unavailable_cache() -> None:
 def get_unavailable_cache_stats() -> dict[str, Any]:
     """Return statistics for provider availability caches."""
 
-    local_status = _local_registry._status.get("local", {})
+    local_pairs, local_avoided = _local_registry.count_pairs("local")
 
     return {
         "blacklisted_mymemory_pairs": len(
@@ -647,12 +647,8 @@ def get_unavailable_cache_stats() -> dict[str, Any]:
         "blacklisted_yandex_pairs": len(
             _yandex_registry._unsupported_pairs_cache
         ),
-        "local_tracked_pairs": len(local_status),
-        "local_blacklisted_pairs": sum(
-            1
-            for status in local_status.values()
-            if not status.supported
-        ),
+        "local_tracked_pairs": local_pairs,
+        "local_blacklisted_pairs": local_avoided,
         "blacklisted_microsoft_pairs": len(
             _ms_registry._unsupported_pairs_cache
         ),

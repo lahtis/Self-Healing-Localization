@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import shutil
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,8 @@ logger = logging.getLogger(__name__)
 
 CACHE_FILE = Path.home() / ".cache" / "shl" / "local_languages_cache.json"
 FETCH_TIMEOUT_SECONDS = 5
+
+_save_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------------------
@@ -116,30 +119,32 @@ def save_cache(languages: list[str]) -> None:
         "last_updated": datetime.now(timezone.utc).isoformat(),
     }
 
-    CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    # Every request may save the list, and they use the same temporary file.
+    with _save_lock:
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
-    tmp_path = CACHE_FILE.with_suffix(".json.tmp")
+        tmp_path = CACHE_FILE.with_suffix(".json.tmp")
 
-    try:
-        with tmp_path.open("w", encoding="utf-8") as file:
-            json.dump(cache, file, indent=4, ensure_ascii=False)
-            file.flush()
-            os.fsync(file.fileno())
+        try:
+            with tmp_path.open("w", encoding="utf-8") as file:
+                json.dump(cache, file, indent=4, ensure_ascii=False)
+                file.flush()
+                os.fsync(file.fileno())
 
-        os.replace(tmp_path, CACHE_FILE)
+            os.replace(tmp_path, CACHE_FILE)
 
-    except OSError as error:
-        logger.error(
-            "Failed to write local languages cache %s: %s",
-            CACHE_FILE,
-            error,
-        )
-        if tmp_path.exists():
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
-        raise
+        except OSError as error:
+            logger.error(
+                "Failed to write local languages cache %s: %s",
+                CACHE_FILE,
+                error,
+            )
+            if tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
+            raise
 
 
 def is_stale(

@@ -8,6 +8,7 @@ Description:
 """
 
 import logging
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -64,6 +65,8 @@ class MemoryManager:
 
         self._private_mymemory_disabled = False
 
+        self._lock = threading.Lock()
+
     def _get_private_mymemory(
         self,
     ) -> PrivateMyMemoryBackend | None:
@@ -78,38 +81,45 @@ class MemoryManager:
         if not settings.get("enabled", False):
             return None
 
-        if self._private_mymemory is None:
-            timeout = int(settings.get("timeout", 30))
+        # The space is created only once, and no thread gets the backend
+        # before its space is known.
+        with self._lock:
+            if self._private_mymemory is None:
+                self._private_mymemory = self._create_private_mymemory(settings)
 
-            api_key_env = settings.get(
-                "requires_env",
-                "MYMEMORY_DEV_API_KEY",
+            return self._private_mymemory
+
+    def _create_private_mymemory(
+        self,
+        settings: dict[str, Any],
+    ) -> PrivateMyMemoryBackend:
+        """Create the backend and find or create its space."""
+        configured_uuid = settings.get("space_uuid")
+
+        backend = PrivateMyMemoryBackend(
+            api_key_env=settings.get("requires_env", "MYMEMORY_DEV_API_KEY"),
+            space_uuid=configured_uuid,
+            timeout=int(settings.get("timeout", 30)),
+        )
+
+        try:
+            resolved_uuid = backend.ensure_space(
+                name=settings.get("space_name", "SHL Private Memory"),
+            )
+        except MyMemoryError:
+            if configured_uuid:
+                # The space is known, so the next request can use it.
+                self._private_mymemory = backend
+            raise
+
+        if resolved_uuid != configured_uuid:
+            self.config_manager.set_memory_setting(
+                "private_mymemory",
+                "space_uuid",
+                resolved_uuid,
             )
 
-            configured_uuid = settings.get("space_uuid")
-            space_name = settings.get(
-                "space_name",
-                "SHL Private Memory",
-            )
-
-            self._private_mymemory = PrivateMyMemoryBackend(
-                api_key_env=api_key_env,
-                space_uuid=configured_uuid,
-                timeout=timeout,
-            )
-
-            resolved_uuid = self._private_mymemory.ensure_space(
-                name=space_name,
-            )
-
-            if resolved_uuid != configured_uuid:
-                self.config_manager.set_memory_setting(
-                    "private_mymemory",
-                    "space_uuid",
-                    resolved_uuid,
-                )
-
-        return self._private_mymemory
+        return backend
 
     def search_translation(
         self,

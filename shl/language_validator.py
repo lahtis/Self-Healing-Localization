@@ -12,6 +12,7 @@ Description:
 """
 
 import logging
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +56,9 @@ class LanguageValidator:
         # Results of _find_language() in the database they came from
         self._found: dict[str, dict[str, Any] | None] = {}
         self._found_in: dict[str, Any] | None = None
+
+        # Threads must not search while reload() replaces the data.
+        self._lock = threading.RLock()
 
         # Load GLFM
         self._load_glfm()
@@ -101,11 +105,13 @@ class LanguageValidator:
             logger.warning("GLFM was not reloaded, the old data is kept: %s", path)
             return False
 
-        self.languages = new.languages
-        self._iso1_index = new._iso1_index
-        self._found = {}
-        self._found_in = None
-        self._loaded = True
+        with self._lock:
+            self.languages = new.languages
+            self._iso1_index = new._iso1_index
+            self._found = {}
+            self._found_in = None
+            self._loaded = True
+
         return True
 
     def _build_iso1_index(self) -> None:
@@ -181,14 +187,15 @@ class LanguageValidator:
         if not isinstance(lang_code, str):
             return None
 
-        if self._found_in is not self.languages:
-            self._found_in = self.languages
-            self._found = {}
+        with self._lock:
+            if self._found_in is not self.languages:
+                self._found_in = self.languages
+                self._found = {}
 
-        if lang_code not in self._found:
-            self._found[lang_code] = self._search_language(lang_code)
+            if lang_code not in self._found:
+                self._found[lang_code] = self._search_language(lang_code)
 
-        return self._found[lang_code]
+            return self._found[lang_code]
 
     def _search_language(self, lang_code: str) -> dict[str, Any] | None:
         """

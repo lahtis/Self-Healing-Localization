@@ -126,17 +126,20 @@ class TranslationCache:
             return False
 
         try:
+            # The file is written under the lock as well. Two threads that
+            # write it at the same time would break it.
             with self._lock:
                 data = {}
                 for key, (text, timestamp) in self.cache.items():
                     data[key] = [text, timestamp]
 
-            self.persist_path.parent.mkdir(parents=True, exist_ok=True)
-            with self.persist_path.open("w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
+                self.persist_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.persist_path.open("w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2, ensure_ascii=False)
 
-            self._dirty = False
-            self._last_save = time.time()
+                self._dirty = False
+                self._last_save = time.time()
+
             logger.info(f"Saved {len(data)} entries to {self.persist_path}")
             return True
 
@@ -248,11 +251,11 @@ class TranslationCache:
             self.cache.clear()
             self._dirty = True
 
-        if self.persist and self.persist_path.exists():
-            try:
-                self.persist_path.unlink()
-            except OSError:
-                pass
+            if self.persist and self.persist_path.exists():
+                try:
+                    self.persist_path.unlink()
+                except OSError:
+                    pass
 
         logger.info("Translation cache fully cleared")
 

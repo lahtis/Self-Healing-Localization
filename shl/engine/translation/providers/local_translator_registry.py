@@ -13,6 +13,7 @@ Description:
     caller has observed to work or fail.
 """
 
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import ClassVar
@@ -39,6 +40,9 @@ class LocalRegistry:
     _shared_status: ClassVar[
         dict[str, dict[tuple[str, str], PairStatus]]
     ] = {}
+
+    # All instances share the status, so they share the lock as well.
+    _lock: ClassVar[threading.RLock] = threading.RLock()
 
     def __init__(
         self,
@@ -93,21 +97,23 @@ class LocalRegistry:
         retry window elapses.
         """
         pair = self._pair_key(source_lang, target_lang)
-        status = self._status.get(engine, {}).get(pair)
 
-        if status is None:
-            return True
+        with self._lock:
+            status = self._status.get(engine, {}).get(pair)
 
-        if not status.supported and (
-            time.time() - status.last_checked
-            > self._retry_after()
-        ):
-            status.supported = True
-            status.failure_count = 0
-            status.last_checked = time.time()
-            return True
+            if status is None:
+                return True
 
-        return status.supported
+            if not status.supported and (
+                time.time() - status.last_checked
+                > self._retry_after()
+            ):
+                status.supported = True
+                status.failure_count = 0
+                status.last_checked = time.time()
+                return True
+
+            return status.supported
 
     def mark_failure(
         self,
@@ -117,14 +123,16 @@ class LocalRegistry:
     ) -> None:
         """Record a failure; blacklist after the threshold."""
         pair = self._pair_key(source_lang, target_lang)
-        engine_map = self._status.setdefault(engine, {})
-        status = engine_map.setdefault(pair, PairStatus())
 
-        status.failure_count += 1
-        status.last_checked = time.time()
+        with self._lock:
+            engine_map = self._status.setdefault(engine, {})
+            status = engine_map.setdefault(pair, PairStatus())
 
-        if status.failure_count >= self._blacklist_threshold:
-            status.supported = False
+            status.failure_count += 1
+            status.last_checked = time.time()
+
+            if status.failure_count >= self._blacklist_threshold:
+                status.supported = False
 
     def mark_success(
         self,
@@ -134,18 +142,27 @@ class LocalRegistry:
     ) -> None:
         """Reset failure state and mark the pair as supported."""
         pair = self._pair_key(source_lang, target_lang)
-        engine_map = self._status.setdefault(engine, {})
 
-        engine_map[pair] = PairStatus(
-            supported=True,
-            last_checked=time.time(),
-            failure_count=0,
-        )
+        with self._lock:
+            engine_map = self._status.setdefault(engine, {})
+
+            engine_map[pair] = PairStatus(
+                supported=True,
+                last_checked=time.time(),
+                failure_count=0,
+            )
+
+    def count_pairs(self, engine: str) -> tuple[int, int]:
+        """Return how many pairs are known and how many of them are avoided."""
+        with self._lock:
+            pairs = self._status.get(engine, {}).values()
+            return len(pairs), sum(not status.supported for status in pairs)
 
     def clear(self, engine: str | None = None) -> None:
         """Clear runtime registry state for one engine or all engines."""
-        if engine is None:
-            self._status.clear()
-            return
+        with self._lock:
+            if engine is None:
+                self._status.clear()
+                return
 
-        self._status.pop(engine, None)
+            self._status.pop(engine, None)
