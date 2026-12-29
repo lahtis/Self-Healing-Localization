@@ -51,6 +51,7 @@ from .providers.papago import PapagoAdapter
 from .providers.papago_registry import PapagoRegistry
 from .providers.yandex import YandexAdapter
 from .providers.yandex_registry import YandexRegistry
+from .usage_tracker import UsageTracker
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +88,8 @@ _translation_cache = TranslationCache(
 )
 
 _memory_manager = MemoryManager()
+
+_usage = UsageTracker()
 
 _mymemory_registry = MyMemoryRegistry()
 _libre_registry = LibreTranslateRegistry()
@@ -656,6 +659,33 @@ def get_unavailable_cache_stats() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# USAGE
+# ---------------------------------------------------------------------------
+
+def get_usage_stats() -> dict[str, Any]:
+    """Return how many characters each service has translated this month."""
+    return _usage.get_stats()
+
+
+def reset_usage(service: str | None = None) -> None:
+    """Set the count of one service, or of all services, to zero."""
+    _usage.reset(service)
+
+
+def _counted(
+    service: str,
+    adapter: TranslationProvider,
+) -> Callable[[TranslationRequest], str]:
+    """Return the translate method of a service, with its use counted."""
+
+    def translate(request: TranslationRequest) -> str:
+        with _usage.count(service, request.text):
+            return adapter.translate(request)
+
+    return translate
+
+
+# ---------------------------------------------------------------------------
 # TRANSLATION EXECUTION
 # ---------------------------------------------------------------------------
 
@@ -838,7 +868,7 @@ def translate_text_with_metadata(
                     )
                     translated = _translate_with_processor(
                         _with_native_codes(request, service),
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -867,7 +897,7 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -896,7 +926,7 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -912,7 +942,7 @@ def translate_text_with_metadata(
                     )
                     translated = _translate_with_processor(
                         _with_native_codes(request, service),
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -949,7 +979,7 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -964,7 +994,7 @@ def translate_text_with_metadata(
                     )
                     translated = _translate_with_processor(
                         _with_native_codes(request, service),
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -990,7 +1020,7 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -1018,7 +1048,7 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 
@@ -1050,7 +1080,7 @@ def translate_text_with_metadata(
 
                     translated = _translate_with_processor(
                         provider_request,
-                        adapter.translate,
+                        _counted(service, adapter),
                         get_provider_html_policy(service),
                     )
 

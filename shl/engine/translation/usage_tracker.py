@@ -1,146 +1,255 @@
 """
-file: usage_tracker.py — Translation character usage and quota manager.
+File: usage_tracker.py — Characters that each service has translated.
 Author: Tuomas Lähteenmäki
 License: MIT
-Description: Tracks character usage per provider, enforces maximum quotas,
-             and provides statistics for local localization budgets.
+Description:
+    Counts the characters and requests of each service, and starts from
+    zero when the month changes. A service can have a monthly limit in the
+    "usage" section of shl-config.json.
+
+    All programs that use SHL share the count, which is in
+    ~/.cache/shl/usage_stats.json.
 """
 
+import contextlib
 import json
 import logging
+import threading
+from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from shl.config import get_config_value
+from shl.json_file import write_json
+from shl.utils.language_file import file_state, locked_folder
+
+from .exceptions import RateLimitExceededError, UnchangedTranslationError
+
 logger = logging.getLogger(__name__)
 
-SHL_DIR = Path(__file__).resolve().parents[2]
-USAGE_CACHE_FILE = SHL_DIR / "usage_stats.json"
+USAGE_FILE = Path.home() / ".cache" / "shl" / "usage_stats.json"
+
+
+def _current_month() -> str:
+    return datetime.now().strftime("%Y-%m")
+
+
+def _is_count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 class UsageTracker:
-    """
-    Manages translation character limits, live decrementing quotas,
-    and provider-specific usage statistics.
-    """
+    """Counts what the services translate, and stops at the limits."""
 
-    def __init__(self, config: dict[str, Any] | None = None):
-        # Defaults: tracking enabled, default budget per provider (e.g. 100,000 characters)
-        self.config = config or {}
-        self.enabled = self.config.get("enabled", True)
-        self.default_max_chars = self.config.get("max_chars", 100000)
-        
-        # Provider-specific maximums can be defined separately
-        self.provider_max_chars = self.config.get("provider_max_chars", {})
+    def __init__(self, path: Path | None = None) -> None:
+        self._path = path
+        self._lock = threading.RLock()
 
-        # Load existing statistics from disk
-        self.stats = self._load_stats()
+        # Content of the file. If the file cannot be written, the count
+        # goes on here until the program ends.
+        self._month = ""
+        self._used: dict[str, dict[str, int]] = {}
+        self._file_state: tuple[int, int, int] | None = None
 
-    def _load_stats(self) -> dict[str, Any]:
-        """Load saved usage statistics from the file."""
-        if USAGE_CACHE_FILE.exists():
-            try:
-                with USAGE_CACHE_FILE.open("r", encoding="utf-8") as f:
-                    stats = json.load(f)
+        # (month, service) pairs whose full limit has been logged.
+        self._reported: set[tuple[str, str]] = set()
 
-                if isinstance(stats, dict):
-                    return stats
+    @property
+    def path(self) -> Path:
+        return self._path or USAGE_FILE
 
-                logger.warning("Usage stats cache is invalid, resetting stats.")
-            except (json.JSONDecodeError, OSError):
-                logger.warning("Could not read usage stats cache, resetting stats.")
-        
-        return {"providers": {}}
+    # ------------------------------------------------------------------
+    # File
+    # ------------------------------------------------------------------
 
-    def _save_stats(self) -> None:
-        """Save statistics to disk."""
-        if not self.enabled:
-            return
+    @contextlib.contextmanager
+    def _locked(self) -> Iterator[None]:
+        """Keep other threads and programs from changing the counts."""
+        with contextlib.suppress(OSError):
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+
+        with self._lock, locked_folder(self.path.parent):
+            yield
+
+    def _read(self) -> None:
+        """Read the counts that other programs have saved."""
+        state = file_state(self.path)
+
+        if state != self._file_state:
+            self._file_state = state
+            self._month, self._used = self._read_file()
+
+        month = _current_month()
+
+        if self._month != month:
+            self._month, self._used = month, {}
+
+    def _read_file(self) -> tuple[str, dict[str, dict[str, int]]]:
         try:
-            USAGE_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            with USAGE_CACHE_FILE.open("w", encoding="utf-8") as f:
-                json.dump(self.stats, f, indent=4, ensure_ascii=False)
-        except OSError as e:
-            logger.error(f"Failed to save usage stats: {e}")
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            month, providers = data["month"], data["providers"]
+            used = {
+                service: {
+                    name: counts[name]
+                    for name in ("used_chars", "requests_count")
+                }
+                for service, counts in providers.items()
+            }
+        except FileNotFoundError:
+            return "", {}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            logger.warning(
+                "The usage file %s is broken, counting starts from zero: %r",
+                self.path,
+                error,
+            )
+            return "", {}
 
-    def track_and_consume(self, provider_name: str, text: str) -> int:
+        return month, {
+            service: counts
+            for service, counts in used.items()
+            if all(map(_is_count, counts.values()))
+        }
+
+    def _write(self) -> None:
+        try:
+            write_json(
+                self.path,
+                {"month": self._month, "providers": self._used},
+                end="\n",
+            )
+        except OSError as error:
+            logger.warning("Usage could not be saved: %s", error)
+
+        self._file_state = file_state(self.path)
+
+    # ------------------------------------------------------------------
+    # Counting
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def limit(service: str) -> float | None:
+        """Return the monthly limit of a service, or None without one."""
+        # Read every time, because the file may change while SHL is running.
+        value: float | None = get_config_value(f"usage.{service}")
+        return value
+
+    @contextlib.contextmanager
+    def count(self, service: str, text: str) -> Iterator[None]:
+        """Count a text that is translated inside the with statement.
+
+        The characters are reserved first, so that several threads or
+        programs cannot exceed the limit together. They are given back if
+        the service does not translate the text.
+
+        Raises:
+            RateLimitExceededError: The text does not fit in the limit.
         """
-        Count the characters in the text, check the budget, deduct them from
-        what remains and update the statistics. Return the characters used.
-        """
-        if not self.enabled:
-            return len(text)
+        month = self._reserve(service, len(text))
 
-        char_count = len(text)
-        if char_count == 0:
-            return 0
+        try:
+            yield
+        except UnchangedTranslationError:
+            # The service answered, with the original text.
+            raise
+        except BaseException:
+            self._give_back(service, len(text), month)
+            raise
 
-        providers_stats = self.stats.setdefault("providers", {})
-        prov_stat = providers_stats.setdefault(provider_name, {
-            "used_chars": 0,
-            "requests_count": 0
-        })
+    def _reserve(self, service: str, characters: int) -> str:
+        with self._locked():
+            self._read()
+            counts = self._used.get(
+                service, {"used_chars": 0, "requests_count": 0}
+            )
+            used = counts["used_chars"] + characters
+            limit = self.limit(service)
 
-        # Determine the maximum for this provider
-        max_chars = self.provider_max_chars.get(provider_name, self.default_max_chars)
-        current_used = prov_stat["used_chars"]
-        remaining = max_chars - current_used
+            if limit is not None and used > limit:
+                self._report(service, limit)
+                raise RateLimitExceededError(
+                    f"The monthly limit of '{service}' in shl-config.json "
+                    f"does not allow {characters} more characters: "
+                    f"{counts['used_chars']} of {limit} are used."
+                )
 
-        # Check whether the budget is sufficient
-        if char_count > remaining:
-            raise ValueError(
-                f"Translation quota exceeded for provider '{provider_name}'. "
-                f"Attempted to use {char_count} chars, but only {max_chars - current_used} remaining "
-                f"(Max quota: {max_chars}, Total used: {current_used})."
+            self._used[service] = {
+                "used_chars": used,
+                "requests_count": counts["requests_count"] + 1,
+            }
+            self._write()
+            return self._month
+
+    def _give_back(self, service: str, characters: int, month: str) -> None:
+        with self._locked():
+            self._read()
+            counts = self._used.get(service)
+
+            # The counts may have been reset in the meantime.
+            if counts is None or self._month != month:
+                return
+
+            counts["used_chars"] = max(0, counts["used_chars"] - characters)
+            counts["requests_count"] = max(0, counts["requests_count"] - 1)
+            self._write()
+
+    def _report(self, service: str, limit: float) -> None:
+        """Log once a month that the limit of a service is full."""
+        if (self._month, service) not in self._reported:
+            self._reported.add((self._month, service))
+            logger.warning(
+                "The monthly limit of '%s' (%s characters) is full; "
+                "the next service is used",
+                service,
+                limit,
             )
 
-        # Update statistics
-        prov_stat["used_chars"] += char_count
-        prov_stat["requests_count"] += 1
+    # ------------------------------------------------------------------
+    # Statistics
+    # ------------------------------------------------------------------
 
-        self._save_stats()
-        logger.debug(f"Tracked {char_count} chars for provider '{provider_name}'. Remaining quota: {max_chars - prov_stat['used_chars']}")
+    def get_stats(self) -> dict[str, Any]:
+        """Return the use of this month.
 
-        return char_count
+        A service is included if it has been used or has a limit. Without
+        a limit, max_chars and remaining_chars are None.
+        """
+        with self._lock:
+            self._read()
+            month = self._month
+            used = {name: dict(counts) for name, counts in self._used.items()}
 
-    def get_provider_stats(self, provider_name: str) -> dict[str, Any]:
-        """Return statistics for one provider (used, maximum, remaining)."""
-        providers_stats = self.stats.get("providers", {})
-        prov_stat = providers_stats.get(provider_name, {"used_chars": 0, "requests_count": 0})
-        
-        max_chars = self.provider_max_chars.get(provider_name, self.default_max_chars)
-        used = prov_stat["used_chars"]
-        remaining = max(0, max_chars - used)
+        limits = get_config_value("usage")
+        names = used.keys() | (limits if isinstance(limits, dict) else {})
+        providers = {}
 
-        return {
-            "provider": provider_name,
-            "enabled": self.enabled,
-            "max_chars": max_chars,
-            "used_chars": used,
-            "remaining_chars": remaining,
-            "requests_count": prov_stat["requests_count"],
-            "quota_exhausted": remaining == 0
-        }
+        for name in sorted(names):
+            counts = used.get(name, {"used_chars": 0, "requests_count": 0})
+            limit = self.limit(name)
 
-    def get_all_stats(self) -> dict[str, Any]:
-        """Return statistics for all providers at once."""
-        providers_stats = self.stats.get("providers", {})
-        all_res = {}
-        
-        # Collect data for all known or configured providers
-        all_providers = set(list(providers_stats.keys()) + list(self.provider_max_chars.keys()))
-        for prov in all_providers:
-            all_res[prov] = self.get_provider_stats(prov)
+            if name not in used and limit is None:
+                continue
 
-        return {
-            "enabled": self.enabled,
-            "providers": all_res
-        }
+            providers[name] = {
+                **counts,
+                "max_chars": limit,
+                "remaining_chars": (
+                    None if limit is None
+                    else max(0, limit - counts["used_chars"])
+                ),
+            }
 
-    def reset_quota(self, provider_name: str | None = None) -> None:
-        """Reset the counter for one provider or for all of them."""
-        if provider_name:
-            if provider_name in self.stats.get("providers", {}):
-                self.stats["providers"][provider_name] = {"used_chars": 0, "requests_count": 0}
-        else:
-            self.stats["providers"] = {}
-        self._save_stats()
+        return {"month": month, "providers": providers}
+
+    def reset(self, service: str | None = None) -> None:
+        """Start one service, or all of them, from zero."""
+        with self._locked():
+            self._read()
+
+            if service is None:
+                self._used = {}
+            else:
+                self._used.pop(service, None)
+
+            self._write()

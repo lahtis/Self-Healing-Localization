@@ -16,6 +16,7 @@ shl/
 │       ├── placeholder.py       Keeps placeholders such as {name}
 │       ├── cache.py             Saved translations
 │       ├── provider_cache.py    Languages that the services support
+│       ├── usage_tracker.py     Counts the characters and stops at the monthly limits
 │       ├── memory/              Translation memory in MyMemory.dev
 │       └── providers/           One module for each service
 ├── config/

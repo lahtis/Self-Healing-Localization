@@ -45,6 +45,8 @@ from .router import (
     get_best_provider,
     get_provider_priority,
     get_unavailable_cache_stats,
+    get_usage_stats,
+    reset_usage,
     translate_text,
     translate_text_with_metadata,
 )
@@ -60,6 +62,8 @@ __all__ = [
     "get_supported_languages",
     "clear_unavailable_cache",
     "get_unavailable_cache_stats",
+    "get_usage_stats",
+    "reset_usage",
 
     # Cache Management
     "TranslationCache",

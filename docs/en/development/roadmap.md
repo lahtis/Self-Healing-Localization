@@ -22,7 +22,6 @@ These are settled. Do not plan against them.
 
 | What | Why |
 | --- | --- |
-| Finish `usage_tracker.py` | It counts the characters that each service translates and stops at a limit, but the router does not use it yet, and it would save its file in the folder of the library |
 | Release a new version on PyPI | PyPI has 0.4.0. It saves untranslated texts when no service is enabled, and the example of the README does not work with it |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 | Read the languages of Papago and MyMemory from the services | Their list is a fixed file that comes with SHL |

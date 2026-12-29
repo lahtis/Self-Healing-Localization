@@ -178,6 +178,41 @@ default. Set `enabled` of `private_mymemory` to `true` and put
 `MYMEMORY_DEV_API_KEY` in `.env`. SHL creates the space on first use. See
 [Usage](usage.md#translation-memory).
 
+## Usage limits
+
+SHL counts how many characters each service translates. The `usage` section of
+`shl-config.json` sets a monthly limit for a service, for example to stay within a free
+plan:
+
+```json
+"usage": {
+    "deepl": 500000
+}
+```
+
+The names are the same as in the `ttl` section. A service that is not in the section has
+no limit, and `0` means that the service is not used.
+
+- When a text does not fit in the limit, SHL uses the next service. If no service is
+  left, the text stays untranslated and is tried again later.
+- The count starts from zero when the calendar month changes. The billing month of the
+  service may start on another day.
+- A text that the service did not translate is not counted. Texts from the cache and the
+  translation memory are not counted either, because they are not sent to a service.
+- Only the translations of SHL are counted. If you use the same key elsewhere, or for
+  detecting languages, the real use is larger.
+- All programs that use SHL share the count. It is in `~/.cache/shl/usage_stats.json`.
+
+`get_usage_stats()` shows the use of the month and `reset_usage()` starts it from zero:
+
+```python
+from shl import get_usage_stats
+
+print(get_usage_stats()["providers"])
+# {'deepl': {'used_chars': 1200, 'requests_count': 31,
+#            'max_chars': 500000, 'remaining_chars': 498800}}
+```
+
 ## Language lists
 
 SHL asks each service which languages it supports and saves the lists in `~/.cache/shl/`.

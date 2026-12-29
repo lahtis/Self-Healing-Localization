@@ -36,6 +36,8 @@ from shl.engine.translation import (
     get_best_provider,
     get_supported_languages,
     get_unavailable_cache_stats,
+    get_usage_stats,
+    reset_usage,
     # Main functions
     translate_text,
 )
@@ -91,6 +93,8 @@ __all__ = [
     # Translation - helpers
     "clear_unavailable_cache",
     "get_unavailable_cache_stats",
+    "get_usage_stats",
+    "reset_usage",
     # Translation - providers
     "MyMemoryAdapter",
     "LibreTranslateAdapter",

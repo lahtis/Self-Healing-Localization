@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Usage limits: SHL counts the characters that each service translates in a month. The new
+  `usage` section of `shl-config.json` sets a monthly limit for a service. When it is full,
+  the next service is used. `get_usage_stats()` shows the use, and `reset_usage()` starts it
+  from zero.
 - `config.conf` is checked in the same way as `shl-config.json`. The application's own
   settings in the same section are not reported. A wrong value no longer hides the right
   one in `shl-config.json`.

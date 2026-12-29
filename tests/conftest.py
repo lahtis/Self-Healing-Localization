@@ -47,6 +47,15 @@ def _isolated_working_directory(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
 
+@pytest.fixture(autouse=True)
+def _own_usage_file(tmp_path_factory, monkeypatch):
+    """Do not count the translations of the tests as real use."""
+    from shl.engine.translation import usage_tracker
+
+    folder = tmp_path_factory.mktemp("usage")
+    monkeypatch.setattr(usage_tracker, "USAGE_FILE", folder / "usage.json")
+
+
 @pytest.fixture
 def temp_locales_dir():
     """Create a temporary locales directory for tests."""
