@@ -29,7 +29,6 @@ These are settled. Do not plan against them.
 | Area | Gap | Proposal |
 | --- | --- | --- |
 | Settings | `shl-config.json` is not checked. A misspelled name or a wrong type is not reported | Check the names and types when the file is read, and log a warning |
-| Settings | The `glfm_lite` option of `LocalizationEngine` does nothing | Remove it, or pass it to `LanguageValidator` |
 | Router | The state shared by all threads, such as the lists of unavailable services, has no locks | Add locks, or keep the state in an object |
 | Cache | The cache is one JSON file. Two processes that use it at the same time can overwrite each other's entries | An optional SQLite cache |
 | Scanner | `shl-extract` does not understand plural forms or contexts | Read the plural of `ngettext` and add a way to give a context |

@@ -84,7 +84,6 @@ class LocalizationEngine:
         template_folder: str = "prompts",
         config: dict[str, Any] | None = None,
         glfm_path: str | None = None,
-        glfm_lite: bool | None = None,
     ) -> None:
         load_shl_env()
 
@@ -186,7 +185,6 @@ class LocalizationEngine:
             "fallback_to_base": True,
             "strict_mode": False,
             "default_language": None,
-            "glfm_lite": True,
         }
 
         settings = load_settings()

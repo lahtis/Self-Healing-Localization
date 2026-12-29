@@ -75,6 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The `glfm_lite` option of `LocalizationEngine`, which did nothing, and the choice between
+  the Lite and Full databases in `LanguageValidator` (`use_lite`, `is_lite`). SHL uses
+  GLFM Lite. `glfm_path` still loads another GLFM file. Code that gives `glfm_lite` or
+  `use_lite` must leave it out.
 - The documents of the versions 0.2.0–0.2.11, the separate lists of plans, the notes that
   other documents replace, and the images and archives that nothing used.
 - The old Tkinter Policy Editor in `shl_policy_editor/` and its usage guide. The

@@ -9,10 +9,9 @@ Description:
 
     Uses only Python standard library.
 
-    Supported modes:
-    - GLFM Lite: languages_top20.json.gz
-    - Full GLFM: unified_languages.json.gz
-    - Test/custom databases: ordinary .json files
+    Supported databases:
+    - GLFM Lite: languages_top20.json.gz, which comes with SHL
+    - Custom databases: .json or .json.gz files
 """
 
 import gzip
@@ -25,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 # glfm_load_database.py is located in shl/utils.
-# The databases themselves are located in shl/data.
+# The database itself is located in shl/data.
 DATA_DIR = (
     Path(__file__).resolve().parent.parent
     / "data"
@@ -33,10 +32,6 @@ DATA_DIR = (
 
 LITE_DB_PATH = (
     DATA_DIR / "languages_top20.json.gz"
-)
-
-FULL_DB_PATH = (
-    DATA_DIR / "unified_languages.json.gz"
 )
 
 
@@ -108,7 +103,7 @@ def load_language_data(
     Args:
         db_path:
             Path to an ordinary JSON file or gzip JSON file.
-            If omitted, Lite is tried first and Full second.
+            If omitted, the database that comes with SHL is used.
 
     Returns:
         Dictionary containing language data.
@@ -124,19 +119,7 @@ def load_language_data(
             If the JSON root is not a dictionary.
     """
     if db_path is None:
-        if LITE_DB_PATH.exists():
-            db_path = LITE_DB_PATH
-
-        elif FULL_DB_PATH.exists():
-            db_path = FULL_DB_PATH
-
-        else:
-            raise FileNotFoundError(
-                "GLFM language database not found.\n"
-                f"Tried: {LITE_DB_PATH}\n"
-                f"Tried: {FULL_DB_PATH}\n"
-                "Please ensure at least one database file exists."
-            )
+        db_path = LITE_DB_PATH
 
     db_path = Path(db_path)
 
@@ -327,16 +310,6 @@ def find_language(
     return None
 
 
-def is_lite_available() -> bool:
-    """Return True if the Lite database exists."""
-    return LITE_DB_PATH.exists()
-
-
-def is_full_available() -> bool:
-    """Return True if the Full database exists."""
-    return FULL_DB_PATH.exists()
-
-
 if __name__ == "__main__":
     import sys
 
@@ -346,14 +319,6 @@ if __name__ == "__main__":
 
     print("=== GLFM Load Test ===")
     print()
-
-    print(
-        f"Lite available: {is_lite_available()}"
-    )
-
-    print(
-        f"Full available: {is_full_available()}"
-    )
 
     try:
         data = load_language_data()

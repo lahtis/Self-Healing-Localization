@@ -124,8 +124,7 @@ turn off both the substitute and the base language.
 
 ## Language information
 
-`LanguageValidator` reads the GLFM database, which knows more than 7,900 languages. The
-database comes with SHL.
+`LanguageValidator` reads the GLFM database that comes with SHL.
 
 ```python
 from shl import LanguageValidator

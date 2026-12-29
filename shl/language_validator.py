@@ -7,13 +7,8 @@ Description:
     Optional language validation using GLFM (Global Language Family Mapper).
     Provides language code validation, BCP-47 tags, and fallback chains.
 
-    Two modes:
-    1. GLFM Lite (default): Uses languages_top20.json.gz (~428 KB)
-       - Fallback: 20 nearest related languages
-    2. Full GLFM: Uses unified_languages.json.gz (~51.6 MB)
-       - Fallback: All 7,900+ related languages
-
-    The full GLFM database can be enabled via configuration.
+    The language data is GLFM Lite, which comes with SHL and has the 20
+    nearest languages of each language.
 """
 
 import logging
@@ -30,6 +25,9 @@ from shl.utils.lang_utils import (
 
 logger = logging.getLogger(__name__)
 
+# Nearest languages in a fallback chain. A custom database can have more.
+MAX_NEAREST = 20
+
 
 class LanguageValidator:
     """Validates language codes against GLFM database (optional)."""
@@ -38,7 +36,6 @@ class LanguageValidator:
         self,
         glfm_path: str | None = None,
         base_language: str = DEFAULT_LANGUAGE,
-        use_lite: bool = True,
     ):
         """
         Initialize language validator.
@@ -46,16 +43,11 @@ class LanguageValidator:
         Args:
             glfm_path: Custom path to GLFM database (if None, uses default)
             base_language: Default fallback language
-            use_lite: Use GLFM Lite (~428 KB) instead of full GLFM (~51.6 MB)
         """
         self.base_language = base_language
         self._loaded = False
         self.languages: dict[str, Any] = {}
-        self._use_lite = use_lite
         self._glfm_path = glfm_path
-
-        # Lite: 20 nearest, Full: all (None = all)
-        self._max_nearest = 20 if use_lite else None
 
         # O(1) lookup index ISO 639-1 -> language ID
         self._iso1_index: dict[str, str] = {}
@@ -72,41 +64,21 @@ class LanguageValidator:
         try:
             from shl.utils.glfm_load_database import load_language_data
 
-            # Determine which database to load
-            if self._glfm_path:
-                # Custom path (could be full or lite)
-                db_path = Path(self._glfm_path)
-            elif self._use_lite:
-                # Default: GLFM Lite
-                db_path = Path(__file__).resolve().parent / "data" / "languages_top20.json.gz"
-            else:
-                # Full GLFM (if available)
-                db_path = Path(__file__).resolve().parent / "data" / "unified_languages.json.gz"
-
-            self.languages = load_language_data(db_path)
+            # None loads the database that comes with SHL.
+            self.languages = load_language_data(
+                Path(self._glfm_path) if self._glfm_path else None
+            )
             self._loaded = True
 
             # Build O(1) lookup index
             self._build_iso1_index()
 
-            mode = 'Lite' if self._use_lite else 'Full'
-            nearest = self._max_nearest if self._max_nearest is not None else 'all'
-            logger.debug(
-                f"GLFM loaded: {len(self.languages)} languages "
-                f"(mode: {mode}, nearest: {nearest})"
-            )
+            logger.debug(f"GLFM loaded: {len(self.languages)} languages")
 
         except FileNotFoundError as e:
-            if not self._use_lite:
-                logger.warning(f"Full GLFM not found, falling back to Lite mode: {e}")
-                # Try Lite as fallback
-                self._use_lite = True
-                self._max_nearest = 20
-                self._load_glfm()
-            else:
-                logger.debug(f"GLFM Lite not found, validation disabled: {e}")
-                self.languages = {}
-                self._loaded = False
+            logger.debug(f"GLFM not found, validation disabled: {e}")
+            self.languages = {}
+            self._loaded = False
         except Exception as e:
             logger.warning(f"Failed to load GLFM: {e}")
             self.languages = {}
@@ -171,14 +143,9 @@ class LanguageValidator:
         return self._loaded and len(self.languages) > 0
 
     @property
-    def is_lite(self) -> bool:
-        """Check if using GLFM Lite mode."""
-        return self._use_lite
-
-    @property
-    def max_nearest(self) -> int | None:
+    def max_nearest(self) -> int:
         """Maximum number of nearest languages in fallback chain."""
-        return self._max_nearest
+        return MAX_NEAREST
 
     def _find_language(self, lang_code: str) -> dict[str, Any] | None:
         """
@@ -537,7 +504,7 @@ class LanguageValidator:
         script = (tag_script or info.get('default_script') or '').title()
         languages: list[str] = []
 
-        for nearest in (info.get('nearest_languages') or [])[:self._max_nearest]:
+        for nearest in (info.get('nearest_languages') or [])[:MAX_NEAREST]:
             lang = nearest.get('lang')
 
             if base_id and lang == base_id:
@@ -568,7 +535,7 @@ class LanguageValidator:
         1. Full normalized tag (e.g., 'zh-TW')
         2. Base language (e.g., 'zh')
         3. GLFM fallback (if defined)
-        4. Nearest languages (max_nearest: 20 for Lite, all for Full)
+        4. Nearest languages (at most max_nearest)
         5. ISO 639-5 family (if available)
         6. User's base_language (from SHL)
         7. English (absolute last resort)
@@ -577,7 +544,7 @@ class LanguageValidator:
             lang_code: Language to find fallback for
             base_language: SHL's base language (developer-defined)
             max_nearest: Number of nearest languages to include
-                        (None = use default: 20 for Lite, all for Full)
+                        (None = MAX_NEAREST)
 
         Returns:
             List of language codes from most specific to most general
@@ -610,12 +577,9 @@ class LanguageValidator:
                 seen.add(fallback)
 
         # 4. Nearest languages
-        # Lite: max 20, Full: all (None = all)
-        limit = max_nearest if max_nearest is not None else self._max_nearest
+        limit = max_nearest if max_nearest is not None else MAX_NEAREST
         if info and 'nearest_languages' in info:
-            nearest_langs = info['nearest_languages']
-            if limit is not None:
-                nearest_langs = nearest_langs[:limit]
+            nearest_langs = info['nearest_languages'][:limit]
 
             for nearest in nearest_langs:
                 lang = nearest.get('lang')
