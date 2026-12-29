@@ -281,7 +281,9 @@ The lists are checked when the program starts:
   hour later at the earliest.
 
 To fetch all lists again, delete `languages_cache.json`, `language_detection_cache.json`
-and `local_languages_cache.json`. The lists of Papago and MyMemory come with SHL.
+and `local_languages_cache.json`. The lists of Papago and MyMemory come
+with SHL, because these services [do not tell their
+languages](../development/service_languages.md).
 
 ## Cache
 

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `docs/en/development/service_languages.md` tells why the languages of Papago and MyMemory
+  come from a file, and how well the file matches the services.
 - `shl-extract` and `preload()` read the contexts of `pgettext` and `npgettext`. The key of
   `pgettext("menu", "Open")` is `menu|Open`, and only `Open` is translated.
 - Usage limits: SHL counts the characters that each service translates. A service can have a

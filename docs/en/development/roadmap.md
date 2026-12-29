@@ -24,7 +24,7 @@ These are settled. Do not plan against them.
 | --- | --- |
 | Release a new version on PyPI | PyPI has 0.4.0. It saves untranslated texts when no service is enabled, and the example of the README does not work with it |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
-| Read the languages of Papago and MyMemory from the services | Their list is a fixed file that comes with SHL |
+| Correct the MyMemory languages in `shl/data/papago_mymemory.json` | MyMemory refuses 17 of the codes, and 38 languages of its website are missing. The list cannot be read from the service. See [Languages of Papago and MyMemory](service_languages.md) |
 
 ## Gaps in the code
 
