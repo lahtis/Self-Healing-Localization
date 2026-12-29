@@ -68,10 +68,10 @@ def _own_glossary_file(tmp_path_factory, monkeypatch):
 @pytest.fixture(autouse=True)
 def _own_audit_file(tmp_path_factory, monkeypatch):
     """Do not mix the translations of the tests with those of the user."""
-    from shl.audit import origins
+    from shl.audit import database
 
     folder = tmp_path_factory.mktemp("audit")
-    monkeypatch.setattr(origins, "AUDIT_FILE", folder / "audits.sql")
+    monkeypatch.setattr(database, "AUDIT_FILE", folder / "audits.sql")
 
 
 @pytest.fixture

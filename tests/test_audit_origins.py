@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-from shl.audit import get_translation_service, origins
+from shl.audit import database, get_translation_service, origins
 from shl.audit.origins import TranslationOrigins
 from shl.engine.translation import add_translation, router
 from shl.engine.translation.cache import TranslationCache
@@ -101,7 +101,7 @@ def test_failure_glossary_and_memory_have_no_service(translate):
 
     assert service("Branch", "Haara") is None
     assert service("Close", "Sulje") is None
-    assert not origins.AUDIT_FILE.exists()
+    assert not database.AUDIT_FILE.exists()
 
 
 def test_last_service_stays():
@@ -114,7 +114,7 @@ def test_last_service_stays():
 
 def test_file_has_no_texts(translate):
     translate("Secret plan", "Salainen suunnitelma")
-    content = origins.AUDIT_FILE.read_bytes()
+    content = database.AUDIT_FILE.read_bytes()
 
     assert b"google" in content
     assert b"Secret" not in content
@@ -123,11 +123,11 @@ def test_file_has_no_texts(translate):
 
 def test_reading_does_not_create_the_file():
     assert TranslationOrigins().get("Open", "Avaa", "fin", "eng") is None
-    assert not origins.AUDIT_FILE.exists()
+    assert not database.AUDIT_FILE.exists()
 
 
 def test_broken_file_does_not_prevent_translating(translate, caplog):
-    origins.AUDIT_FILE.write_text("This is not a database. " * 50)
+    database.AUDIT_FILE.write_text("This is not a database. " * 50)
 
     assert translate("Open", "Avaa").translated_text == "Avaa"
     assert translate("Close", "Sulje").translated_text == "Sulje"
@@ -147,6 +147,6 @@ def test_many_threads_and_programs_can_save():
     for thread in threads:
         thread.join()
 
-    connection = sqlite3.connect(origins.AUDIT_FILE)
+    connection = sqlite3.connect(database.AUDIT_FILE)
     assert connection.execute("SELECT count(*) FROM origins").fetchone() == (40,)
     connection.close()

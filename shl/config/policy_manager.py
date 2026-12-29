@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 __all__ = ["ConfigManager"]
 
 DEFAULT_POLICY_PATH = Path.home() / ".config" / "shl" / "shl-policy-config.json"
+DEFAULT_AUDIT_PATH = Path(__file__).resolve().parents[1] / "data" / "default_audit.json"
 DEFAULT_ENV_PATH = Path.home() / ".config" / "shl" / ".env"
 
 logger = logging.getLogger(__name__)
@@ -342,6 +343,7 @@ class ConfigManager:
                     "retry_delay": 2.0,
                 },
             },
+            "audit": json.loads(DEFAULT_AUDIT_PATH.read_text(encoding="utf-8")),
         }
 
         write_json(self.path, default_config)

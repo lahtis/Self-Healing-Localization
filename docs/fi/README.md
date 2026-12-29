@@ -47,7 +47,7 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 | `~/.config/shl/shl-policy-config.json` | Käännöspalvelut ja niiden järjestys |
 | `~/.config/shl/libretranslate_endpoints.json` | LibreTranslate Communityn palvelimet |
 | `~/.config/shl/glossary.sql` | Oma sanasto |
-| `~/.config/shl/audits.sql` | Tieto siitä, mikä palvelu teki käännöksen. Ei sisällä tekstejä |
+| `~/.config/shl/audits.sql` | Tieto siitä, mikä palvelu teki käännöksen, ja auditoinnin pisteet |
 | `~/.config/shl/.env` | API-avaimet |
 
 Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän
@@ -84,6 +84,18 @@ engine.ui_text("sort", "Order", context="The order in which a list is sorted.")
 
 Konteksti on vapaaehtoinen, eikä sitä näytetä käyttäjälle. DeepL, Microsoft ja Local saavat
 sen. Lisätietoja on [oppaassa](../en/guides/usage.md#context-of-a-text).
+
+## Käännösten auditointi
+
+Kielimalli pisteyttää valmiit käännökset ja kertoo, mitkä näyttävät vääriltä:
+
+```bash
+shl audit locales/ --base-lang en --language fi --source src/
+```
+
+Auditointi käyttää omalla koneella toimivaa Ollamaa, eikä se muuta käännöksiä. Ota se ensin
+käyttöön [asetuksissa](../en/guides/configuration.md#audit). Komennon ohje on
+[komentorivin oppaassa](../en/guides/command_line.md#shl-audit).
 
 ## Oma sanasto
 

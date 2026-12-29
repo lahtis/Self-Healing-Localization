@@ -34,6 +34,9 @@
         "libretranslate": {
             "url": "https://libretranslate.com"
         },
+        "ollama": {
+            "url": "http://localhost:11434"
+        },
         "yandex": {
             "folder_id": null
         }

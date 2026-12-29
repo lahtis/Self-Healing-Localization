@@ -32,9 +32,10 @@ These are settled. Do not plan against them.
 
 ## Audit
 
-Status: planned on 2026-12-29. Step 1 is done: SHL saves which service made each
-translation, see [the guide](../guides/usage.md#which-service-made-a-translation). The help of the
-[SHL Policy Editor](../guides/policy_editor.md) already tells about it.
+Status on 2026-12-29: steps 1 and 2 are done. SHL saves
+[which service made each translation](../guides/usage.md#which-service-made-a-translation),
+and [`shl audit`](../guides/command_line.md#shl-audit) gives scores with a model in Ollama.
+The help of the [SHL Policy Editor](../guides/policy_editor.md) already tells about the audit.
 
 A large language model, such as ChatGPT, Gemini, Claude or a model in Ollama, reads the
 finished translations and gives them scores. It finds wrong meanings that the present
@@ -49,58 +50,12 @@ in a sorting menu passes them.
 - Suggests a correction, if the user has asked for it
 - Saves the results by service and language pair, so that the services can be compared
 
-### How it is used
-
-```bash
-shl audit locales/ --base-lang en --language fi --source src/
-```
-
-- It is a command of its own. `ui_text()` and `preload()` never wait for a language model
-- It is off until the user enables an audit service. Nothing is sent before that
-- The model gets the text, the translation, the two languages with their names from GLFM,
-  and the `context` that `shl-extract` finds in the code. The texts leave the computer,
-  except with Ollama, and the guide must say so
-- A text is not audited again while the text, the translation, the context and the model
-  are the same
-
-### Settings
-
-Audit services have a section of their own in `shl-policy-config.json`, because their
-settings differ from those of the translation services:
-
-```json
-"audit": {
-  "Ollama": {
-    "enabled": false,
-    "priority": 1,
-    "model": "",
-    "min_score": 70,
-    "sample_rate": 1.0,
-    "suggest": false,
-    "timeout": 60,
-    "retry": 2,
-    "retry_delay": 2.0,
-    "requires_env": []
-  }
-}
-```
-
-- `model` has no default. The names of the models change, so they are never in the code. An
-  enabled service without a model is reported as an error
-- `sample_rate` is the share of the texts to audit, from 0 to 1. The same texts are chosen
-  every time, so that two audits can be compared
-- The numbers above are examples until step 3 has measured them
-- Keys are in `~/.config/shl/.env`, as for the other services. The addresses of the official
-  services are in the code. The address of Ollama is a setting, because the user runs it
-- SHL and Policy Editor 0.6.1 already accept a file that has this section
-
 ### What is missing from SHL
 
 | Need | Now | Plan |
 | --- | --- | --- |
-| A place for the results | `~/.config/shl/audits.sql` has only the services of the translations | A table of its own in the same database. A translation whose service is not known is reported as "unknown" |
-| Services that answer with scores | The adapters only translate | Audit adapters of their own, with the same safe HTTP functions and only the standard library |
-| Limits of use | `shl usage` counts the characters of the translation services | Count the audit services in the same way, so that the user can limit the costs |
+| Limits of use | The audit is not counted in `shl usage`, because Ollama is free | Count the services that cost money, so that the user can limit the costs. This must be ready before step 4 |
+| Suggestions | None | A setting `suggest`, and a correction in the answer of the model |
 
 ### Rules
 
@@ -123,16 +78,15 @@ settings differ from those of the translation services:
 Each step is useful alone and can be released alone.
 
 1. Done: the service of every translation is saved
-2. **`shl audit` with one service.** Ollama first: it is free, needs no key, and the texts
-   stay on the computer. It shows the scores and the flagged texts
+2. Done: `shl audit` with Ollama
 3. **Measure the audit itself** before its scores are trusted. The
    [context measurement](testing.md#what-a-context-does) gives a test set of right and wrong
    translations. Count how many wrong ones are found and how many right ones are flagged in
    vain, choose `min_score` by the result, and write it in [Testing](testing.md)
 4. **ChatGPT, Gemini and Claude**, each tested with a real key
 5. **Suggestions**, and the command that accepts them
-6. **The Audit view of the Policy Editor.** It is a separate project, and needs the final
-   form of the `audit` section from step 2
+6. **The Audit view of the Policy Editor.** It is a separate project. The settings are in the
+   [configuration guide](../guides/configuration.md#audit)
 
 ### Not decided
 

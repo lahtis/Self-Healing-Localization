@@ -27,7 +27,14 @@ shl/
 │   ├── policy_manager.py        shl-policy-config.json
 │   └── provider_capabilities.py What each service can do
 ├── audit/                       Audit of the translations
-│   └── origins.py               Which service made a translation
+│   ├── origins.py               Which service made a translation
+│   ├── texts.py                 Collects the translations and their contexts
+│   ├── scoring.py               The question to the language model, and its answer
+│   ├── ollama.py                Asks a model in Ollama
+│   ├── auditor.py               Audits the translations one by one
+│   ├── settings.py              "audit" of shl-policy-config.json
+│   ├── results.py               The saved scores
+│   └── database.py              The database of the services and the scores
 ├── extract/                     shl-extract: finds the texts in the source code
 ├── gui/                         shl-gui: GTK 4 window
 │   └── startup.py               Loads the texts before a GTK program opens its window
@@ -45,6 +52,7 @@ shl/
 ├── logging_config.py            Logging
 ├── manager.py                   Preloaders of applications
 ├── cli.py                       shl
+├── audit_cli.py                 shl audit
 ├── clean_cli.py                 shl clean
 ├── glossary_cli.py              shl glossary
 └── usage_cli.py                 shl usage

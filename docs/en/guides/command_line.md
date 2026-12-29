@@ -3,12 +3,55 @@
 | Command | What it does |
 | --- | --- |
 | `shl version` | Shows the version |
+| `shl audit` | A language model gives scores to the translations. See [shl audit](#shl-audit) |
 | `shl usage` | Shows how much each service has translated, and sets [limits](configuration.md#usage-limits) |
 | `shl glossary` | Words that are not translated, and your own translations. See [Glossary](usage.md#glossary) |
 | `shl clean` | Finds language files that older versions have left, and [deletes](#shl-clean) them if you want |
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
+
+## shl audit
+
+A language model reads the finished translations and tells which ones look wrong:
+
+```bash
+shl audit locales/ --base-lang en --language fi --source src/
+```
+
+```text
+Score below 70:
+
+   10  Volume -> Tilavuus  (fin, deepl)
+       fluency 100, fidelity 10. The translation means the size of a container.
+```
+
+The audit is off until you turn it on. See [Audit](configuration.md#audit).
+
+| Option | Meaning |
+| --- | --- |
+| `--language` | Audits only this language. By default all languages in the folder |
+| `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in the settings |
+| `--source` | Folder of the source code. Use it: the [contexts](usage.md#context-of-a-text) of the texts are found there, and without them the model cannot know which meaning is right |
+| `--json` | Prints all scores as JSON |
+
+- A translation gets two scores from 0 to 100: fidelity tells if the meaning is right, and
+  fluency if the language is good. The lower one decides.
+- **Nothing is changed.** Read the flagged translations and correct the wrong ones in the
+  language file yourself.
+- The scores are the opinion of a model, and it can be wrong in both directions. A larger
+  model is usually better and slower.
+- The table at the end compares the services that made the translations. "unknown" means that
+  SHL [does not know the service](usage.md#which-service-made-a-translation).
+- The scores are saved. A translation is sent again only when the text, the translation, the
+  context or the model has changed. You can stop with Ctrl+C and continue later.
+- Your own translations in the glossary are not audited.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | No translation was flagged |
+| 1 | At least one translation was flagged |
+| 2 | The audit could not be done, or it stopped before the end |
 
 ## shl-extract
 

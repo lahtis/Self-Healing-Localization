@@ -9,6 +9,7 @@ def main(argv=None):
     if not argv or argv[0] in ("-h", "--help"):
         print("Usage: shl <command>")
         print("Commands:")
+        print("  audit     Give scores to the translations with a language model")
         print("  clean     Find and delete old language files")
         print("  extract   Extract translation keys (same as shl-extract extract)")
         print("  glossary  Words that are not translated, and own translations")
@@ -22,6 +23,10 @@ def main(argv=None):
         from shl.extract.cli import main as extract_main
 
         return extract_main(argv)
+    if argv[0] == "audit":
+        from shl.audit_cli import main as audit_main
+
+        return audit_main(argv[1:])
     if argv[0] == "clean":
         from shl.clean_cli import main as clean_main
 

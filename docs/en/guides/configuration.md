@@ -273,6 +273,38 @@ The limits and the counts are in `~/.config/shl/usages.sql`, a SQLite database t
 programs that use SHL share. If you delete it, SHL creates a new one with the limits of
 the services.
 
+## Audit
+
+`shl audit` uses a language model in [Ollama](https://ollama.com) on this computer, so the
+texts do not leave it. Turn it on in the `audit` section of
+`~/.config/shl/shl-policy-config.json`, beside `providers` and `memory`:
+
+```json
+"audit": {
+    "Ollama": {
+        "enabled": true,
+        "model": "gemma3:12b"
+    }
+}
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | Is the service in use |
+| `model` | none | Name of the model, as `ollama list` shows it. There is no default |
+| `min_score` | 70 | A translation with a lower score is flagged. From 0 to 100 |
+| `sample_rate` | 1.0 | Share of the texts to audit. `0.2` audits a fifth, always the same texts |
+| `timeout` | 60 | How many seconds to wait for one answer. The first one is slow, because Ollama loads the model |
+| `retry`, `retry_delay` | 2, 2.0 | How many times to try again when Ollama does not answer, and the seconds between |
+| `priority` | 1 | The smallest number is used if several services are on |
+
+The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
+`http://localhost:11434`. Only an address on this computer or in the internal network is
+accepted.
+
+The scores are in `~/.config/shl/audits.sql`. It has only a hash of each text, but the reason
+that the model gives can quote words of it.
+
 ## Language lists
 
 SHL asks each service which languages it supports and saves the lists in `~/.cache/shl/`.

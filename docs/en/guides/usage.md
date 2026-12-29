@@ -291,7 +291,8 @@ get_translation_service("Open", "Avaa", target_lang="fi", source_lang="en")  # "
 - If several services have given the same translation, the last one is told.
 - The information is in `~/.config/shl/audits.sql`, a SQLite database that all programs
   share. It has only a hash of each text, not the text. If you delete the file, the services
-  of the earlier translations are no longer known, but nothing else changes.
+  of the earlier translations and the scores of [`shl audit`](command_line.md#shl-audit)
+  are lost, but nothing else changes.
 
 ## Prompt templates
 

@@ -1,0 +1,13 @@
+{
+    "Ollama": {
+        "enabled": false,
+        "priority": 1,
+        "model": "",
+        "min_score": 70,
+        "sample_rate": 1.0,
+        "timeout": 60,
+        "retry": 2,
+        "retry_delay": 2.0,
+        "requires_env": []
+    }
+}

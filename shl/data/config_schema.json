@@ -29,12 +29,14 @@
         "providers.local.request.format_field": "text",
         "providers.local.request.format_value": "text",
         "providers.libretranslate.url": "address",
+        "providers.ollama.url": "address",
         "providers.yandex.folder_id": "text"
     },
     "required": [
         "cache.cache_persist",
         "cache.ttl",
         "cache.max_size",
+        "providers.ollama.url",
         "ttl.local",
         "ttl.mymemory",
         "ttl.libretranslate",
