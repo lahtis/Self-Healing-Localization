@@ -54,7 +54,7 @@ A text does not mean that the translation is good: only one word was tried, and 
 answers were the English word itself.
 
 **Refused:** `ab`, `ae`, `av`, `cr`, `cu`, `ho`, `hz`, `ik`, `jv`, `kj`, `kv`, `lu`, `na`, `ng`,
-`nv`, `rm`, `za`.
+`nv`, `rm`, `za`. Javanese is refused as `jv` but accepted as `jv-ID`.
 
 **Accepted without a translation:** `aa`, `an`, `bh`, `bi`, `ce`, `ie`, `ii`, `io`, `iu`, `kl`, `kr`, `kw`, `la`, `nd`,
 `ne`, `oj`, `os`, `pi`, `se`, `ty`, `ve`, `vo`, `wa`.
@@ -64,8 +64,8 @@ service and avoids the pair for the time that `ttl.mymemory` tells.
 
 **Missing from the file.** The language menu of the
 [website](https://mymemory.translated.net/) has 151 languages, and 38 of them are
-not in the file, because the file has only two-letter codes. SHL never sends texts in
-these languages to MyMemory.
+not in the file. Most of them have only a three-letter code, and the file has two-letter
+codes. SHL never sends texts in these languages to MyMemory.
 
 - The API gave a text for 24: `bah-BS`, `bem-ZM`, `ceb-PH`, `ckb-IQ`, `cop-EG`, `crs-SC`, `fn-FNG`, `haw-US`,
 `kab-DZ`, `kea-CV`, `ku-TR`, `mfe-MU`, `niu-NU`, `pap-CW`, `pis-SB`, `pot-US`, `pov-GW`,
