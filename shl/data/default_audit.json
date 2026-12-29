@@ -11,5 +11,50 @@
         "retry": 2,
         "retry_delay": 2.0,
         "requires_env": []
+    },
+    "ChatGPT": {
+        "enabled": false,
+        "priority": 2,
+        "model": "",
+        "min_score": 80,
+        "group_size": 20,
+        "sample_rate": 1.0,
+        "suggest": false,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": [
+            "OPENAI_API_KEY"
+        ]
+    },
+    "Gemini": {
+        "enabled": false,
+        "priority": 3,
+        "model": "",
+        "min_score": 80,
+        "group_size": 20,
+        "sample_rate": 1.0,
+        "suggest": false,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": [
+            "GEMINI_API_KEY"
+        ]
+    },
+    "Claude": {
+        "enabled": false,
+        "priority": 4,
+        "model": "",
+        "min_score": 80,
+        "group_size": 20,
+        "sample_rate": 1.0,
+        "suggest": false,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": [
+            "ANTHROPIC_API_KEY"
+        ]
     }
 }

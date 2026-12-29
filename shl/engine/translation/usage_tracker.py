@@ -273,13 +273,55 @@ class UsageTracker:
                         f"of '{service}': {used} of {limit} are used ({period})."
                     )
 
-            connection.execute(
-                "INSERT INTO usage (service, day, characters, requests) "
-                "VALUES (?, ?, ?, 1) ON CONFLICT (service, day) DO UPDATE SET "
-                "characters = characters + excluded.characters, "
-                "requests = requests + 1",
-                (service, day, characters),
-            )
+            self._add(connection, service, characters, day)
+
+    def check(self, service: str) -> None:
+        """Raise RateLimitExceededError if a limit of the service is full.
+
+        For a service that tells only afterwards how much was used. The last
+        request can therefore go over the limit.
+        """
+        day = _today()
+
+        try:
+            with self._database() as connection:
+                limits = self._limits(connection, service)
+                all_used = self._used(connection, service, day)
+        except sqlite3.Error as error:
+            logger.warning("Usage could not be read: %s", error)
+            return
+
+        for period, (used, _) in all_used.items():
+            limit = limits.get(period)
+
+            if limit is not None and used >= limit:
+                raise RateLimitExceededError(
+                    f"The limit of '{service}' is full: {used} of {limit} "
+                    f"are used ({period})."
+                )
+
+    def add(self, service: str, amount: int) -> None:
+        """Count one request that has been made. See check()."""
+        try:
+            with self._database() as connection:
+                self._add(connection, service, amount, _today())
+        except sqlite3.Error as error:
+            logger.warning("Usage could not be saved: %s", error)
+
+    @staticmethod
+    def _add(
+        connection: sqlite3.Connection,
+        service: str,
+        amount: int,
+        day: str,
+    ) -> None:
+        connection.execute(
+            "INSERT INTO usage (service, day, characters, requests) "
+            "VALUES (?, ?, ?, 1) ON CONFLICT (service, day) DO UPDATE SET "
+            "characters = characters + excluded.characters, "
+            "requests = requests + 1",
+            (service, day, amount),
+        )
 
     def _give_back(self, service: str, characters: int, day: str) -> None:
         try:

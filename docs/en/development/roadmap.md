@@ -35,7 +35,7 @@ These are settled. Do not plan against them.
 
 ## Audit
 
-Status on 2026-12-29: steps 1, 2, 3 and 5 are done. SHL saves
+Status on 2026-12-29: steps 1, 2, 3 and 5 are done, and step 4 is made but not tested with real keys. SHL saves
 [which service made each translation](../guides/usage.md#which-service-made-a-translation),
 and [`shl audit`](../guides/command_line.md#shl-audit) gives scores with a model in Ollama.
 The help of the [SHL Policy Editor](../guides/policy_editor.md) already tells about the audit.
@@ -52,12 +52,6 @@ in a sorting menu passes them.
 - Flags the texts whose score is below `min_score`, with a short reason
 - Suggests a correction, if the user has asked for it
 - Saves the results by service and language pair, so that the services can be compared
-
-### What is missing from SHL
-
-| Need | Now | Plan |
-| --- | --- | --- |
-| Limits of use | The audit is not counted in `shl usage`, because Ollama is free | Count the services that cost money, so that the user can limit the costs. This must be ready before step 4 |
 
 ### Rules
 
@@ -83,7 +77,8 @@ Each step is useful alone and can be released alone.
 2. Done: `shl audit` with Ollama
 3. Done: the audit was [measured](testing.md#how-well-the-audit-finds-errors), and the texts
    are now sent in groups
-4. **ChatGPT, Gemini and Claude**, each tested with a real key
+4. **ChatGPT, Gemini and Claude.** Made from the documentation of the services on 2026-12-29.
+   Each must still be tested and measured with a real key
 5. Done: suggestions, and `shl audit --accept`
 6. **The Audit view of the Policy Editor.** It is a separate project. The settings are in the
    [configuration guide](../guides/configuration.md#audit)

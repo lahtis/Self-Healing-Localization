@@ -4,12 +4,18 @@ Author: Tuomas Lähteenmäki
 License: MIT
 """
 
+import json
 from typing import Any
 
 from shl.config import get_config_value
-from shl.utils.safe_http_common import SafeHTTPError
-from shl.utils.safe_local_http import is_allowed_local_url, safe_local_http_post
+from shl.utils.safe_http_common import SafeHTTPError, read_limited_response
+from shl.utils.safe_local_http import (
+    is_allowed_local_url,
+    safe_local_http_post,
+    safe_local_urlopen,
+)
 
+from .models import AuditModel
 from .scoring import AuditError, AuditServiceError
 from .settings import AuditSettings, AuditSettingsError
 
@@ -34,7 +40,19 @@ class OllamaAuditor:
                 "address on this computer or in the internal network"
             )
 
-        self.url = f"{address.rstrip('/')}/api/chat"
+        self.url = f"{address.rstrip('/')}/api"
+
+    def list_models(self) -> list[AuditModel]:
+        """Return the models that have been downloaded to Ollama."""
+        try:
+            with safe_local_urlopen(f"{self.url}/tags", self.settings.timeout) as reply:
+                found = json.loads(read_limited_response(reply))["models"]
+            # Ollama tells when a model was downloaded, not how old it is.
+            return [AuditModel(model["name"]) for model in found]
+        except SafeHTTPError as error:
+            raise AuditServiceError(f"Ollama: {error}") from error
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise AuditServiceError("Ollama did not give its models") from error
 
     def ask(
         self,
@@ -63,7 +81,9 @@ class OllamaAuditor:
         }
 
         try:
-            answer = safe_local_http_post(self.url, question, self.settings.timeout)
+            answer = safe_local_http_post(
+                f"{self.url}/chat", question, self.settings.timeout
+            )
         except SafeHTTPError as error:
             message = f"Ollama: {error.response_body or error}"
 

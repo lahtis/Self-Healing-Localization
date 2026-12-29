@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl audit` can also use ChatGPT, Gemini or Claude. Each one is turned on separately in the
+  `audit` section of `shl-policy-config.json`, which has the structure of the providers. They
+  have been tested only with simulated answers.
+- `shl audit --models` shows the models of a service, and `model` can be a pattern, such as
+  `claude-sonnet-*`, that means the newest model.
+- `shl usage` counts and limits the tokens of the audits.
 - `shl audit --accept`: the model suggests corrections for the flagged translations, and the
   user accepts, edits or skips them one by one. An accepted one replaces the wrong translation
   also in the cache and in the translation memory.

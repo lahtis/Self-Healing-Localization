@@ -275,34 +275,97 @@ the services.
 
 ## Audit
 
-`shl audit` uses a language model in [Ollama](https://ollama.com) on this computer, so the
-texts do not leave it. It is off by default, and it never runs by itself, only when you give
-the command. To turn it off again, change `enabled` to `false`. Turn it on in the `audit` section of
-`~/.config/shl/shl-policy-config.json`, beside `providers` and `memory`:
+`shl audit` uses a language model. SHL has four services for it:
+
+| Service | API key in `.env` | Where the texts go |
+| --- | --- | --- |
+| `Ollama` | none | They stay on this computer |
+| `ChatGPT` | `OPENAI_API_KEY` | To OpenAI. You pay for the tokens |
+| `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
+| `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
+
+Each one is turned on and off separately. All are off by default, and the audit never runs by
+itself, only when you give the command. The settings are in the `audit` section of
+`~/.config/shl/shl-policy-config.json`, beside `providers` and `memory`, and they have the same
+structure as the providers:
 
 ```json
 "audit": {
     "Ollama": {
         "enabled": true,
-        "model": "gemma3:12b"
+        "model": "gemma3:12b",
+        "priority": 1
+    },
+    "Claude": {
+        "enabled": false,
+        "model": "claude-sonnet-*",
+        "priority": 2
     }
 }
 ```
 
+If several services are on, the one with the smallest `priority` is used. One without its API
+key is passed over. `shl audit --service Claude` uses another one that is on. If the service
+stops answering, SHL does not change to another one in the middle of an audit, because the
+scores of two models cannot be compared.
+
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Is the service in use |
-| `model` | none | Name of the model, as `ollama list` shows it. There is no default |
+| `model` | none | Name of the model, or a pattern. See [Choosing the model](#choosing-the-model) |
 | `min_score` | 80 | A translation with a lower score is flagged. From 0 to 100 |
 | `group_size` | 20 | How many texts the model gets at once. It judges a text better when it sees the others |
 | `sample_rate` | 1.0 | Share of the texts to audit. `0.2` audits a fifth, always the same texts |
 | `suggest` | `false` | Is a correction asked for the flagged translations. `shl audit --accept` always asks for them |
-| `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow, because Ollama loads the model |
-| `retry`, `retry_delay` | 2, 2.0 | How many times to try again when Ollama does not answer, and the seconds between |
+| `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow in Ollama, because it loads the model |
+| `retry`, `retry_delay` | 2, 2.0 (Ollama)<br>3, 10.0 (others) | How many times to try again when the service does not answer, and the seconds between |
+| `requires_env` | see above | Name of the API key in `.env` |
 | `priority` | 1 | The smallest number is used if several services are on |
+
+### Choosing the model
+
+SHL has no list of models, because they change often. Ask the service what it has. This works
+also before the service is on:
+
+```bash
+shl audit --models Claude
+```
+
+Then set `model` in one of two ways:
+
+| `model` | What is used |
+| --- | --- |
+| An exact name | Always the same model. If the service removes it, the audit tells you and stops |
+| A pattern with `*`, such as `claude-sonnet-*` | The newest model that matches. SHL asks the service at the start of every audit |
+
+- A pattern works with ChatGPT and Claude, which tell when a model was published. Gemini and
+  Ollama do not tell it. Google has names of its own that always mean the newest model, such as
+  `gemini-flash-latest`.
+- Use a pattern that matches only one family of models. A new model of another family can cost
+  many times more. `shl audit --models` marks the model in use with `*`.
+- When a pattern finds a new model, all texts are audited again, because the scores of two
+  models cannot be compared. With an exact name you decide when that happens. A name such as
+  `gemini-flash-latest` stays the same, so the earlier scores stay too.
+
+### Costs
+
+`shl usage` shows the tokens of ChatGPT, Gemini and Claude, as the service has counted them. The
+question, the answer and the thinking of the model are all included. SHL sets no limit. Set your
+own for `day`, `month` or `total`:
+
+```bash
+shl usage limit claude month 500000
+```
+
+The audit stops when the limit is full. The tokens of a question are known only afterwards, so
+the last one can go over the limit. SHL does not know the prices. For a hard limit in money, use
+the settings of your account in the service.
+
+### Accuracy
 
 The model matters most. In a [measurement](../development/testing.md#how-well-the-audit-finds-errors)
 a model of 30 billion parameters found 60 of 61 errors, and one of 12 billion 48 of 61.
+ChatGPT, Gemini and Claude have not been measured.
 
 The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
 `http://localhost:11434`. Only an address on this computer or in the internal network is

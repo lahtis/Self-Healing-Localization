@@ -1,9 +1,11 @@
 """Command shl usage: shows and sets the limits of the services."""
 
 import argparse
+import json
 import sqlite3
 import sys
 
+from shl.audit.settings import DEFAULTS_FILE
 from shl.engine.translation.router import (
     get_account_usage,
     get_usage_stats,
@@ -20,14 +22,14 @@ def _amount(value: str) -> int | None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="shl usage",
-        description="Show how many characters each service has translated.",
+        description="Show how much each service has been used.",
     )
     commands = parser.add_subparsers(dest="command")
 
     limit = commands.add_parser("limit", help="Set or remove a limit")
     limit.add_argument("service", help="Name of the service, such as deepl")
     limit.add_argument("period", choices=PERIODS)
-    limit.add_argument("amount", type=_amount, help="Characters, or none")
+    limit.add_argument("amount", type=_amount, help="Characters or tokens, or none")
 
     reset = commands.add_parser("reset", help="Start the count from zero")
     reset.add_argument("service", nargs="?", help="Default: all services")
@@ -38,8 +40,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def _show() -> None:
     rows = [["Service", "Today", "This month", "Total", "One text"]]
 
+    audits = {name.lower() for name in json.loads(DEFAULTS_FILE.read_text("utf-8"))}
+
     for service, stats in get_usage_stats().items():
-        row = [service]
+        row = [f"{service} (tokens)" if service in audits else service]
 
         for period in ("day", "month", "total"):
             limit = stats[period]["limit"]
@@ -56,7 +60,7 @@ def _show() -> None:
         cells = (cell.ljust(width) for cell, width in zip(line, widths, strict=True))
         print("  ".join(cells).rstrip())
 
-    print(f"\nCharacters. The limits are in {USAGE_FILE}")
+    print(f"\nCharacters, or tokens in an audit. The limits are in {USAGE_FILE}")
 
     # Includes the use of the same key outside SHL.
     for service, account in get_account_usage().items():

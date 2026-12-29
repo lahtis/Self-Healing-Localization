@@ -33,6 +33,8 @@ shl/
 │   ├── suggestions.py           Asks for corrections and checks them
 │   ├── corrections.py           Saves a correction that the user has accepted
 │   ├── ollama.py                Asks a model in Ollama
+│   ├── cloud.py                 Asks ChatGPT, Gemini or Claude, and counts the tokens
+│   ├── models.py                Finds the newest model that matches a pattern
 │   ├── auditor.py               Audits the translations one by one
 │   ├── settings.py              "audit" of shl-policy-config.json
 │   ├── results.py               The saved scores

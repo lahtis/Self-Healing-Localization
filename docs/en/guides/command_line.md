@@ -34,6 +34,8 @@ The audit is off until you turn it on. See [Audit](configuration.md#audit).
 | `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in the settings |
 | `--source` | Folder of the source code. Use it: the [contexts](usage.md#context-of-a-text) of the texts are found there, and without them the model cannot know which meaning is right |
 | `--json` | Prints all scores as JSON |
+| `--service NAME` | Uses this service, if [several are on](configuration.md#audit) |
+| `--models [SERVICE]` | Only shows the models of the service. The folder is not needed |
 | `--accept` | Asks the model for corrections, and lets you accept them one by one |
 
 - A translation gets two scores from 0 to 100: fidelity tells if the meaning is right, and

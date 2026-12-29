@@ -8,7 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from shl.audit import save_translation_service
-from shl.audit.auditor import SERVICES, AuditResult, audit, suggest
+from shl.audit.auditor import (
+    SERVICES,
+    AuditResult,
+    audit,
+    choose_model,
+    list_models,
+    suggest,
+)
 from shl.audit.corrections import CorrectionError, save_correction
 from shl.audit.scoring import AuditScore, AuditServiceError
 from shl.audit.settings import AuditSettings, AuditSettingsError, read_settings
@@ -24,11 +31,24 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="shl audit",
         description=(
             "Give scores to the translations of a program with a language model. "
-            "Nothing is changed without --accept. The texts are sent to the service that is on in "
-            "the audit section of shl-policy-config.json."
+            "Nothing is changed without --accept. The texts are sent to the service "
+            "that is on in the audit section of shl-policy-config.json."
         ),
     )
-    parser.add_argument("folder", type=Path, help="Folder of the language files")
+    parser.add_argument(
+        "folder", nargs="?", type=Path, help="Folder of the language files"
+    )
+    parser.add_argument(
+        "--service",
+        help="Use this service, if several are on. Default: the smallest priority",
+    )
+    parser.add_argument(
+        "--models",
+        nargs="?",
+        const="",
+        metavar="SERVICE",
+        help="Show the models of a service, and do nothing else",
+    )
     parser.add_argument("--language", help="Default: all languages in the folder")
     parser.add_argument(
         "--base-lang",
@@ -194,6 +214,30 @@ def _print_report(
     print("The scores are the opinion of a language model, and it can be wrong.")
 
 
+def _read_settings(
+    service: str | None, needs_model: bool = True
+) -> AuditSettings:
+    with ConfigManager() as policy:
+        try:
+            return read_settings(
+                policy.get_value("audit"), SERVICES, service, needs_model
+            )
+        except AuditSettingsError as error:
+            raise AuditSettingsError(f"{policy.path}: {error}") from error
+
+
+def _print_models(service: str | None) -> None:
+    settings = _read_settings(service, needs_model=False)
+    models = list_models(settings)
+    used = choose_model(settings).model if settings.model else ""
+
+    for model in models:
+        mark = "*" if model.name == used else " "
+        print(f"{mark} {model.created[:10]:<10}  {model.name}")
+
+    print(f"\n{settings.service}: {len(models)} models. * is in use.")
+
+
 def _choose(
     flagged: list[tuple[AuditResult, AuditScore]],
     suggestions: dict[AuditText, str],
@@ -264,17 +308,25 @@ def _choose(
 
 def main(argv: list[str]) -> int:
     """Return 0, or 1 if translations were flagged, or 2 after an error."""
-    args = _build_parser().parse_args(argv)
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.models is not None:
+        try:
+            _print_models(args.models or args.service)
+            return 0
+        except (AuditServiceError, ValueError, OSError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+
+    if args.folder is None:
+        parser.error("the folder of the language files is missing")
+
     results: list[AuditResult] = []
     suggestions: dict[AuditText, str] = {}
 
     try:
-        with ConfigManager() as policy:
-            try:
-                settings = read_settings(policy.get_value("audit"), SERVICES)
-            except AuditSettingsError as error:
-                raise AuditSettingsError(f"{policy.path}: {error}") from error
-
+        settings = choose_model(_read_settings(args.service))
         texts, without_original = _collect(args)
         texts = [text for text in texts if text.is_in_sample(settings.sample_rate)]
         problem = ""
@@ -301,7 +353,7 @@ def main(argv: list[str]) -> int:
         finally:
             if sys.stderr.isatty():
                 print("\r", end="", file=sys.stderr)
-    except (ValueError, OSError, sqlite3.Error) as error:
+    except (AuditServiceError, ValueError, OSError, sqlite3.Error) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
 

@@ -7,12 +7,14 @@ License: MIT
 import logging
 import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Protocol, TypeVar
 
 from shl.language_parser import LanguageParser
 from shl.language_validator import LanguageValidator
 
+from .cloud import ChatGPTAuditor, ClaudeAuditor, GeminiAuditor
+from .models import AuditModel, find_newest, is_pattern
 from .ollama import OllamaAuditor
 from .origins import get_translation_service
 from .results import AuditResults
@@ -58,9 +60,17 @@ class AuditService(Protocol):
         the service cannot be used.
         """
 
+    def list_models(self) -> list[AuditModel]:
+        """Return the models that can be used."""
+
 
 # The names are the ones in the "audit" section of shl-policy-config.json.
-SERVICES: dict[str, type[OllamaAuditor]] = {"Ollama": OllamaAuditor}
+SERVICES: dict[str, Callable[[AuditSettings], AuditService]] = {
+    "Ollama": OllamaAuditor,
+    "ChatGPT": ChatGPTAuditor,
+    "Gemini": GeminiAuditor,
+    "Claude": ClaudeAuditor,
+}
 
 
 @dataclass(frozen=True)
@@ -81,6 +91,29 @@ class AuditResult:
     service: str | None = None
     is_new: bool = True
     problem: str = ""
+
+
+def list_models(settings: AuditSettings) -> list[AuditModel]:
+    """Ask the service which models it has, the newest first if it tells that."""
+    models = sorted(SERVICES[settings.service](settings).list_models(), key=_get_name)
+    return sorted(models, key=lambda model: model.created, reverse=True)
+
+
+def _get_name(model: AuditModel) -> str:
+    return model.name
+
+
+def choose_model(settings: AuditSettings) -> AuditSettings:
+    """Return the settings with the exact name of the model.
+
+    If the model is a pattern, such as "name-*", the service is asked for its
+    models, and the newest one that matches is used.
+    """
+    if not is_pattern(settings.model):
+        return settings
+
+    newest = find_newest(settings.model, list_models(settings), settings.service)
+    return replace(settings, model=newest)
 
 
 def get_language_name(language: str) -> str:
@@ -172,7 +205,8 @@ def audit(
     """Audit translations and save the scores. The translations do not change.
 
     A translation that has been audited with the same model is not sent again.
-    A failed audit is not saved. The earlier scores come first.
+    A failed audit is not saved. The earlier scores come first. The settings
+    must have the exact name of the model. See choose_model().
 
     Raises:
         AuditServiceError: The service cannot be used. The scores that were

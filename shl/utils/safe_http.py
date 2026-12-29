@@ -34,7 +34,8 @@ import ssl
 # is an alias for TimeoutError in Python 3.10+, our minimum).
 import urllib.error
 import urllib.request
-from typing import NoReturn, cast
+from collections.abc import Mapping
+from typing import Any, NoReturn, cast
 from urllib.parse import urlsplit
 
 from .checked_connection import CheckedHTTPSHandler, IPAddress
@@ -50,6 +51,9 @@ from .safe_http_common import (
 # CHANGED: cap on the length of response_body stored in SafeHTTPError,
 # so a 64 KB error page does not end up in logs verbatim.
 _MAX_ERROR_BODY_CHARS = 2048
+
+# The answer of a language model and a list of models can be longer than others.
+MAX_LONG_RESPONSE_BYTES = 4 * 1024 * 1024
 
 
 def _global_addresses(hostname: str, port: int = 443) -> list[IPAddress]:
@@ -322,3 +326,56 @@ def safe_http_post(
         )
 
     return parsed_response
+
+
+def safe_json_request(
+    url: str,
+    headers: Mapping[str, str],
+    json_data: dict[str, Any] | None = None,
+    timeout: float = 10.0,
+) -> dict[str, Any]:
+    """Send a request with a key, and return the JSON object of the answer.
+
+    It is a POST if json_data is given, and otherwise a GET. The answer can
+    have MAX_LONG_RESPONSE_BYTES. If the server redirects the request, the
+    headers are not sent to the new address, because they have the key.
+    Raises SafeHTTPError on failure.
+    """
+    data = None
+
+    if json_data is not None:
+        data = json.dumps(json_data, ensure_ascii=False).encode("utf-8")
+
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Content-Type": "application/json; charset=utf-8",
+            "User-Agent": SHL_USER_AGENT,
+        },
+    )
+
+    for name, value in headers.items():
+        request.add_unredirected_header(name, value)
+
+    try:
+        with safe_urlopen(request, timeout=timeout) as response:
+            raw = read_limited_response(response, MAX_LONG_RESPONSE_BYTES)
+    except (OSError, http.client.HTTPException) as exc:
+        raise _network_error(exc) from exc
+
+    try:
+        answer = json.loads(raw)
+    except ValueError as exc:
+        raise SafeHTTPError(
+            f"Failed to decode JSON response: {exc}",
+            kind="invalid_response",
+        ) from exc
+
+    if not isinstance(answer, dict):
+        raise SafeHTTPError(
+            "Invalid API response format: expected a JSON object.",
+            kind="invalid_response",
+        )
+
+    return answer

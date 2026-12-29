@@ -94,7 +94,8 @@ shl audit locales/ --base-lang en --language fi --source src/
 ```
 
 Valinnalla `--accept` malli ehdottaa myös korjauksia, ja hyväksyt ne yksi kerrallaan. Ilman sitä
-mikään ei muutu. Auditointi käyttää omalla koneella toimivaa Ollamaa. Ota se ensin
+mikään ei muutu. Auditoijaksi voi valita omalla koneella toimivan Ollaman tai maksullisen
+ChatGPT:n, Geminin tai Clauden, joille tekstit lähetetään. Ota haluamasi ensin
 käyttöön [asetuksissa](../en/guides/configuration.md#audit). Komennon ohje on
 [komentorivin oppaassa](../en/guides/command_line.md#shl-audit).
 
