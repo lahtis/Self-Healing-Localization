@@ -20,6 +20,7 @@ Description:
 import re
 from collections import Counter
 from collections.abc import Callable
+from html import unescape
 from html.parser import HTMLParser
 
 
@@ -138,6 +139,36 @@ class HTMLStructureParser(HTMLParser):
         self.structure.append(
             ("unknown_decl", data)
         )
+
+
+_ENTITY_RE = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+
+
+def _decode(text: str) -> str:
+    return _ENTITY_RE.sub(lambda match: unescape(match.group()), text)
+
+
+def decode_entities(original: str, translated: str) -> str:
+    """
+    Turn the HTML entities of a translation into characters.
+
+    Some answers have entities although the text that was sent is not
+    HTML. The translation stays as it is when the original has tags or
+    entities, or when decoding would add a "<": anyone can add texts to a
+    public translation memory, and the text must not become markup.
+    """
+    if HTMLDetector.contains_html(original) or _decode(original) != original:
+        return translated
+
+    decoded = _decode(translated)
+
+    if decoded == translated or decoded.count("<") > original.count("<"):
+        return translated
+
+    # An entity may be a space or a tab at the end of the text.
+    text = original.strip()
+    start = original.index(text)
+    return original[:start] + decoded.strip() + original[start + len(text):]
 
 
 def same_html_tags(original: str, translated: str) -> bool:
@@ -400,5 +431,6 @@ __all__ = [
     "HTMLStructureParser",
     "HTMLTextProcessor",
     "TranslationIntegrityValidator",
+    "decode_entities",
     "translate_html_text",
 ]

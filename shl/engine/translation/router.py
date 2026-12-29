@@ -29,6 +29,7 @@ from .exceptions import (
     ServiceUnavailableError,
     TranslationError,
 )
+from .html import decode_entities
 from .memory.memory_manager import MemoryManager
 from .metadata import TranslationRequest, TranslationResult
 from .processor import TranslationProcessor
@@ -948,6 +949,8 @@ def translate_text_with_metadata(
                         ),
                         get_provider_html_policy(service),
                     )
+
+                    translated = decode_entities(request.text, translated)
 
                 elif service == "deepl":
                     adapter = DeepLAdapter(

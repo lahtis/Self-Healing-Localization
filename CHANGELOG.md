@@ -109,6 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- HTML entities in the answers of MyMemory, such as `&#39;`, are turned into characters when
+  the original text is not HTML. Texts that have been saved are not changed.
 - An answer of MyMemory that is the translation of another text is no longer saved. The
   match must be at least 0.85 instead of 0.1. When MyMemory has no translation, it is not
   asked again, but the next service is used at once.
