@@ -118,6 +118,9 @@ Gemini used about 38,000 tokens for these three audits and for the suggestions b
 small program it flagged *Oikea* and *Vasen* (the alignment of a text) in vain, so it is not
 always right either. ChatGPT and Claude have not been measured.
 
+The larger `gemini-flash-latest` could not be measured. On the same day it answered that it had
+high demand, or did not answer at all, and three texts took 50 seconds.
+
 - **`min_score` is 80.** With 70 the two models found 58 and 41 errors, and with 80 they found 60 and 48. The
   limit was chosen with the same texts, so the result can be a little too good.
 - **The context decides.** When the words had no context, the larger model found only 10 of

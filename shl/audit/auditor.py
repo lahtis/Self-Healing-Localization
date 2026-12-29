@@ -144,7 +144,8 @@ def _ask(
             if not error.temporary or not tries_left:
                 raise
 
-            logger.info("Trying again: %s", error)
+            # The user may have waited for minutes, so the reason is shown.
+            logger.warning("Trying again: %s", error)
             time.sleep(settings.retry_delay)
         except AuditError as error:
             if len(items) == 1:

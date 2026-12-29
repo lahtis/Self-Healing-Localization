@@ -320,11 +320,12 @@ def test_refusals_and_strange_answers(run, monkeypatch, service, reply, capsys):
 
 
 @pytest.mark.parametrize("status", [429, 500, 529])
-def test_temporary_error_is_tried_again(run, internet, status):
-    internet.problems.append(http_error(status))
+def test_temporary_error_is_tried_again(run, internet, status, caplog):
+    internet.problems.append(http_error(status, "High demand."))
 
     assert run(section("Claude")) == 1
     assert len(internet.requests) == 2
+    assert "Trying again: Claude: High demand." in caplog.text
 
 
 def test_wrong_key_is_not_tried_again_or_shown(run, internet, capsys):
