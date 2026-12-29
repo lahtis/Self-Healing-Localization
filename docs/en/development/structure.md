@@ -18,7 +18,16 @@ shl/
 │       ├── provider_cache.py    Languages that the services support
 │       ├── glossary.py          Words that are not translated, and own translations
 │       ├── usage_tracker.py     Counts the characters and stops at the limits
+│       ├── groups.py            Translates several texts at once in preloading
+│       ├── checks.py            Has a translation kept the placeholders and the tags
 │       ├── memory/              Translation memory in MyMemory.dev
+│       ├── language_models/     Used for translating and for the audit
+│       │   ├── translator.py    The question to the model, and its answer
+│       │   ├── services.py      The services, and asking about a group of texts
+│       │   ├── ollama.py        Asks a model in Ollama
+│       │   ├── cloud.py         Asks ChatGPT, Gemini or Claude, and counts the tokens
+│       │   ├── models.py        Finds the newest model that matches a pattern
+│       │   └── settings.py      The settings that every service needs
 │       └── providers/           One module for each service
 ├── config/
 │   ├── settings.py              config.conf and "general" of shl-config.json
@@ -32,9 +41,6 @@ shl/
 │   ├── scoring.py               The question to the language model, and its answer
 │   ├── suggestions.py           Asks for corrections and checks them
 │   ├── corrections.py           Saves a correction that the user has accepted
-│   ├── ollama.py                Asks a model in Ollama
-│   ├── cloud.py                 Asks ChatGPT, Gemini or Claude, and counts the tokens
-│   ├── models.py                Finds the newest model that matches a pattern
 │   ├── auditor.py               Audits the translations in groups
 │   ├── settings.py              "audit" of shl-policy-config.json
 │   ├── results.py               The saved scores
@@ -73,6 +79,8 @@ docs/                            Documentation
    tries the enabled services in the order of the policy.
 4. The processor protects the placeholders and the HTML, and sends the text. If a word of
    the glossary is lost, it sends the text again with the word protected.
+   A language model gets the text as it is, and the answer is not used if it has lost any
+   of them.
 5. The translation is saved to the file of the language. If every service failed,
    nothing is saved and the user sees the default text.
 

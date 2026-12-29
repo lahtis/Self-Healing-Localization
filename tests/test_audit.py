@@ -11,24 +11,25 @@ from shl.audit import (
     auditor,
     database,
     get_translation_service,
-    ollama,
     save_translation_service,
 )
-from shl.audit.auditor import SERVICES, audit
+from shl.audit.auditor import audit
 from shl.audit.corrections import CorrectionError, save_correction
-from shl.audit.scoring import (
-    AuditError,
-    AuditServiceError,
-    make_schema,
-    read_answer,
-)
-from shl.audit.settings import DEFAULTS_FILE, AuditSettingsError, read_settings
+from shl.audit.scoring import make_schema, read_answer
+from shl.audit.settings import DEFAULTS_FILE, read_settings
 from shl.audit.suggestions import find_problem
 from shl.audit.texts import AuditText, collect_texts
 from shl.cli import main as shl_main
 from shl.config.policy_manager import ConfigManager
 from shl.engine.translation import add_translation, keep_word, router
 from shl.engine.translation.cache import TranslationCache
+from shl.engine.translation.language_models import ollama
+from shl.engine.translation.language_models.services import SERVICES
+from shl.engine.translation.language_models.settings import (
+    ModelError,
+    ModelServiceError,
+    ModelSettingsError,
+)
 from shl.engine.translation.memory.private_mymemory import MyMemoryError
 from shl.utils.safe_http_common import SafeHTTPError
 
@@ -169,7 +170,7 @@ def test_new_policy_file_has_the_audit_turned_off(tmp_path):
     assert audit_section == json.loads(DEFAULTS_FILE.read_text("utf-8"))
     assert set(audit_section) == set(SERVICES)
 
-    with pytest.raises(AuditSettingsError, match="No audit service is on"):
+    with pytest.raises(ModelSettingsError, match="No audit service is on"):
         read_settings(audit_section, SERVICES)
 
 
@@ -190,7 +191,7 @@ def test_new_policy_file_has_the_audit_turned_off(tmp_path):
     ],
 )
 def test_wrong_settings_are_reported(given, message):
-    with pytest.raises(AuditSettingsError, match=message):
+    with pytest.raises(ModelSettingsError, match=message):
         read_settings(given, SERVICES)
 
 
@@ -228,7 +229,7 @@ def test_reason_cannot_change_the_terminal():
     ],
 )
 def test_wrong_answer_has_no_scores(wrong):
-    with pytest.raises(AuditError):
+    with pytest.raises(ModelError):
         read_answer(wrong, 1)
 
 
@@ -245,7 +246,7 @@ def test_wrong_answer_has_no_scores(wrong):
 def test_wrong_scores_of_one_text_do_not_spoil_the_others(wrong):
     first, second = read_answer(answer(wrong, item()), 2)
 
-    assert isinstance(first, AuditError)
+    assert isinstance(first, ModelError)
     assert second.score == 90
 
 
@@ -254,13 +255,13 @@ def test_answers_are_found_by_their_number():
     scores = read_answer(json.dumps({"results": items}), 3)
 
     assert [score.score for score in scores[:2]] == [1, 2]
-    assert isinstance(scores[2], AuditError)
+    assert isinstance(scores[2], ModelError)
 
 
 def test_two_answers_with_the_same_number_are_not_accepted():
     items = [{"number": 1, **item(1, 1)}, {"number": 1, **item(90, 90)}]
 
-    assert isinstance(read_answer(json.dumps({"results": items}), 1)[0], AuditError)
+    assert isinstance(read_answer(json.dumps({"results": items}), 1)[0], ModelError)
 
 
 def test_texts_are_data_and_not_instructions(run, model):
@@ -558,7 +559,7 @@ def test_another_service_can_be_added():
     """The rest of the audit does not know Ollama."""
 
     class Other:
-        def ask(self, instructions, data, schema, count):
+        def ask(self, instructions, data, schema, max_tokens):
             assert "Order" in data
             return answer(item(50, 60))
 
@@ -570,7 +571,7 @@ def test_another_service_can_be_added():
 
 
 def test_service_error_tells_if_it_can_pass():
-    assert not AuditServiceError("x").temporary
+    assert not ModelServiceError("x").temporary
 
 
 # ======================================================================
@@ -823,7 +824,7 @@ def test_service_that_stops_answering_does_not_lose_the_scores(
     def post(*_):
         raise SafeHTTPError("no answer", kind="timeout")
 
-    monkeypatch.setattr("shl.audit.ollama.safe_local_http_post", post)
+    monkeypatch.setattr("shl.engine.translation.language_models.ollama.safe_local_http_post", post)
 
     assert run("--language", "fi", settings=section(suggest=True)) == 2
     captured = capsys.readouterr()

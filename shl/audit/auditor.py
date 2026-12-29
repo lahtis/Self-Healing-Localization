@@ -4,26 +4,28 @@ Author: Tuomas Lähteenmäki
 License: MIT
 """
 
-import logging
-import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Protocol, TypeVar
+from typing import TypeVar
 
+from shl.engine.translation.language_models.services import (
+    MAX_GROUP_CHARACTERS,
+    SERVICES,
+    LanguageModelService,
+    ask_in_groups,
+    find_model,
+    make_list_schema,
+)
+from shl.engine.translation.language_models.settings import ModelError
 from shl.language_parser import LanguageParser
 from shl.language_validator import LanguageValidator
 
-from .cloud import ChatGPTAuditor, ClaudeAuditor, GeminiAuditor
-from .models import AuditModel, find_newest, is_pattern
-from .ollama import OllamaAuditor
 from .origins import get_translation_service
 from .results import AuditResults
 from .scoring import (
     INSTRUCTIONS,
-    AuditError,
     AuditRequest,
     AuditScore,
-    AuditServiceError,
     make_question,
     make_schema,
     read_answer,
@@ -38,39 +40,11 @@ from .suggestions import (
 )
 from .texts import AuditText
 
-logger = logging.getLogger(__name__)
+Answer = TypeVar("Answer")
+Item = TypeVar("Item")
 
-# A question with more is divided. One text may still be longer.
-MAX_GROUP_CHARACTERS = 8000
-
-
-class AuditService(Protocol):
-    """What every audit service has."""
-
-    def ask(
-        self,
-        instructions: str,
-        data: str,
-        schema: dict[str, Any],
-        count: int,
-    ) -> object:
-        """Return the answer of the model to a question about count texts.
-
-        AuditError is raised if the answer is wrong, and AuditServiceError if
-        the service cannot be used.
-        """
-
-    def list_models(self) -> list[AuditModel]:
-        """Return the models that can be used."""
-
-
-# The names are the ones in the "audit" section of shl-policy-config.json.
-SERVICES: dict[str, Callable[[AuditSettings], AuditService]] = {
-    "Ollama": OllamaAuditor,
-    "ChatGPT": ChatGPTAuditor,
-    "Gemini": GeminiAuditor,
-    "Claude": ClaudeAuditor,
-}
+# Enough for one text. A model that does not stop is cut here.
+MAX_ANSWER_TOKENS = 200
 
 
 @dataclass(frozen=True)
@@ -93,27 +67,9 @@ class AuditResult:
     problem: str = ""
 
 
-def list_models(settings: AuditSettings) -> list[AuditModel]:
-    """Ask the service which models it has, the newest first if it tells that."""
-    models = sorted(SERVICES[settings.service](settings).list_models(), key=_get_name)
-    return sorted(models, key=lambda model: model.created, reverse=True)
-
-
-def _get_name(model: AuditModel) -> str:
-    return model.name
-
-
 def choose_model(settings: AuditSettings) -> AuditSettings:
-    """Return the settings with the exact name of the model.
-
-    If the model is a pattern, such as "name-*", the service is asked for its
-    models, and the newest one that matches is used.
-    """
-    if not is_pattern(settings.model):
-        return settings
-
-    newest = find_newest(settings.model, list_models(settings), settings.service)
-    return replace(settings, model=newest)
+    """Return the settings with the exact name of the model."""
+    return replace(settings, model=find_model(settings))
 
 
 def get_language_name(language: str) -> str:
@@ -127,39 +83,16 @@ def get_language_name(language: str) -> str:
     return name
 
 
-Answer = TypeVar("Answer")
-Item = TypeVar("Item")
-
-
 def _ask(
     items: Sequence[Item],
-    ask: Callable[[Sequence[Item]], Sequence[Answer | AuditError]],
+    ask: Callable[[Sequence[Item]], Sequence[Answer | ModelError]],
     settings: AuditSettings,
-) -> list[Answer | AuditError]:
-    """Ask about a group. If the answer is wrong, ask in smaller groups."""
-    for tries_left in range(settings.retry, -1, -1):
-        try:
-            return [*ask(items)]
-        except AuditServiceError as error:
-            if not error.temporary or not tries_left:
-                raise
+) -> list[Answer | ModelError]:
+    return ask_in_groups(items, ask, settings.retry, settings.retry_delay)
 
-            # The user may have waited for minutes, so the reason is shown.
-            logger.warning("Trying again: %s", error)
-            time.sleep(settings.retry_delay)
-        except AuditError as error:
-            if len(items) == 1:
-                return [error]
 
-            # The answer may have been too long, or one text confused the model.
-            logger.info("Trying in smaller groups: %s", error)
-            half = len(items) // 2
-            return [
-                *_ask(items[:half], ask, settings),
-                *_ask(items[half:], ask, settings),
-            ]
-
-    raise AssertionError("not reached")
+def _count_tokens(texts: int) -> int:
+    return MAX_ANSWER_TOKENS * (texts + 1)
 
 
 def _make_request(text: AuditText) -> AuditRequest:
@@ -200,7 +133,7 @@ def _make_groups(texts: Iterable[AuditText], size: int) -> Iterator[list[AuditTe
 def audit(
     texts: Iterable[AuditText],
     settings: AuditSettings,
-    service: AuditService | None = None,
+    service: LanguageModelService | None = None,
     results: AuditResults | None = None,
 ) -> Iterator[AuditResult]:
     """Audit translations and save the scores. The translations do not change.
@@ -210,7 +143,7 @@ def audit(
     must have the exact name of the model. See choose_model().
 
     Raises:
-        AuditServiceError: The service cannot be used. The scores that were
+        ModelServiceError: The service cannot be used. The scores that were
             given before that are saved.
     """
     service = service or SERVICES[settings.service](settings)
@@ -225,10 +158,10 @@ def audit(
         else:
             yield AuditResult(text, score, _find_service(text), is_new=False)
 
-    def ask(requests: Sequence[AuditRequest]) -> list[AuditScore | AuditError]:
+    def ask(requests: Sequence[AuditRequest]) -> list[AuditScore | ModelError]:
         count = len(requests)
         answer = service.ask(
-            INSTRUCTIONS, make_question(requests), make_schema(count), count
+            INSTRUCTIONS, make_question(requests), make_schema(count), _count_tokens(count)
         )
         return read_answer(answer, count)
 
@@ -238,7 +171,7 @@ def audit(
         for text, answer in zip(group, answers, strict=True):
             maker = _find_service(text)
 
-            if isinstance(answer, AuditError):
+            if isinstance(answer, ModelError):
                 yield AuditResult(text, None, maker, problem=str(answer))
             else:
                 results.save(text, settings, answer, maker)
@@ -248,7 +181,7 @@ def audit(
 def suggest(
     audited: Iterable[tuple[AuditText, AuditScore]],
     settings: AuditSettings,
-    service: AuditService | None = None,
+    service: LanguageModelService | None = None,
     results: AuditResults | None = None,
 ) -> Iterator[tuple[AuditText, str]]:
     """Ask for corrections of flagged translations. Nothing is changed.
@@ -257,7 +190,7 @@ def suggest(
     lost, is given as "".
 
     Raises:
-        AuditServiceError: The service cannot be used. The earlier suggestions
+        ModelServiceError: The service cannot be used. The earlier suggestions
             are saved.
     """
     service = service or SERVICES[settings.service](settings)
@@ -280,14 +213,14 @@ def suggest(
         answer = service.ask(
             SUGGESTION_INSTRUCTIONS,
             question,
-            make_schema(len(group), SUGGESTION_FIELDS),
-            len(group),
+            make_list_schema(len(group), SUGGESTION_FIELDS),
+            _count_tokens(len(group)),
         )
         return read_suggestions(answer, len(group))
 
     for group in _make_groups(scores, settings.group_size):
         for text, answer in zip(group, _ask(group, ask, settings), strict=True):
-            if isinstance(answer, AuditError):
+            if isinstance(answer, ModelError):
                 # It is asked again next time.
                 yield text, ""
                 continue

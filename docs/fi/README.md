@@ -82,8 +82,25 @@ merkitys palvelulle lauseella:
 engine.ui_text("sort", "Order", context="The order in which a list is sorted.")
 ```
 
-Konteksti on vapaaehtoinen, eikä sitä näytetä käyttäjälle. DeepL, Microsoft ja Local saavat
+Konteksti on vapaaehtoinen, eikä sitä näytetä käyttäjälle. DeepL, Microsoft, Local ja kielimallit saavat
 sen. Lisätietoja on [oppaassa](../en/guides/usage.md#context-of-a-text).
+
+## Kielimallit
+
+Myös kielimalli voi kääntää ohjelman tekstit. Siitä on hyötyä, kun käännöspalvelu ei tue
+kieltäsi. Valittavana ovat omalla koneella toimiva Ollama sekä ChatGPT, Gemini ja Claude,
+joille tekstit lähetetään. Esimerkiksi Gemini otetaan käyttöön tiedostossa
+`~/.config/shl/shl-policy-config.json`, `providers`-osion rinnalla:
+
+```json
+"language_models": {
+    "Gemini": { "enabled": true, "model": "gemini-flash-lite-latest" }
+}
+```
+
+Avain `GEMINI_API_KEY` kirjoitetaan `.env`-tiedostoon. Oletuksena kielimalli kääntää vain ne
+tekstit, joita käännöspalvelut eivät osaa. Pienissä kielissä se voi erehtyä pahasti. Tarkempi
+ohje on [asetuksissa](../en/guides/configuration.md#language-models).
 
 ## Käännösten auditointi
 

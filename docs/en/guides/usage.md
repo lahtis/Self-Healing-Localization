@@ -161,8 +161,8 @@ In Finnish DeepL translates the first as "Järjestys" and the second as "Tilaa".
 - The context is optional, and a sentence works best. See the
   [measurement](../development/testing.md#what-a-context-does).
 - It is written in the language of the texts in the code. It is not translated or shown.
-- DeepL, Microsoft and Local get the context, and the other services only the text. DeepL
-  has been tried with it. The LibreTranslate on this computer did not make use of it.
+- DeepL, Microsoft, Local and the [language models](configuration.md#language-models) get the
+  context, and the other services only the text. DeepL and Gemini have been tried with it. The LibreTranslate on this computer did not make use of it.
 - `preload()` finds the context in the code, when it is a plain string and not a variable.
   `sync()` does not read the code, so it translates without the context.
 - The same text in two contexts needs two keys. The translation cache and the translation

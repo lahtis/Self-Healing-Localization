@@ -25,7 +25,8 @@ from shl.engine.preload import (
 )
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.engine.translation.metadata import context_request
+from shl.engine.translation.groups import GroupTranslator
+from shl.engine.translation.metadata import TranslationRequest, context_request
 from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
 from shl.gui.paths import Paths
 from shl.json_file import write_json
@@ -147,6 +148,19 @@ def preload(
     parser = LanguageParser()
     is_base_lang = parser.get_text_id(lang_code) == parser.get_text_id(base_lang)
 
+    groups = GroupTranslator(
+        {
+            key: TranslationRequest(
+                text=default or key,
+                source_lang=base_lang,
+                target_lang=lang_code,
+                context=contexts.get(key),
+            )
+            for key, default in missing.items()
+            if get_own_translation(default or key, lang_code, base_lang) is None
+        }
+    )
+
     for i, (key, default) in enumerate(missing.items()):
         source_text = default or key
         value = source_text if is_base_lang else None
@@ -163,18 +177,19 @@ def preload(
             and not services.stopped
         ):
             try:
+                translate_one = partial(
+                    translate_text,
+                    text=source_text,
+                    target_lang=lang_code,
+                    source_lang=base_lang,
+                    request=context_request(
+                        source_text, base_lang, lang_code, contexts.get(key)
+                    ),
+                    raise_on_language_not_supported=True,
+                    raise_on_no_answer=True,
+                )
                 value = services.translate(
-                    partial(
-                        translate_text,
-                        text=source_text,
-                        target_lang=lang_code,
-                        source_lang=base_lang,
-                        request=context_request(
-                            source_text, base_lang, lang_code, contexts.get(key)
-                        ),
-                        raise_on_language_not_supported=True,
-                        raise_on_no_answer=True,
-                    )
+                    partial(groups.translate, key, translate_one)
                 )
             except LanguageNotSupportedError as exc:
                 # Every remaining key would fail the same way.

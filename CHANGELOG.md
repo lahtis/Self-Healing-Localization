@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Translation with a language model: Ollama, ChatGPT, Gemini or Claude. Each one is turned on
+  separately in the new `language_models` section of `shl-policy-config.json`. By default a
+  model gets the texts that the translation services could not translate. Preloading sends
+  them in groups of 20. Gemini has been tested with a real key, the others have not been
+  tested as translators.
 - `shl audit` can also use ChatGPT, Gemini or Claude. Each one is turned on separately in the
   `audit` section of `shl-policy-config.json`, which has the structure of the providers. Gemini
   has been tested with a real key, ChatGPT and Claude only with simulated answers.
@@ -38,12 +43,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The connections to the language models moved from `shl.audit` to
+  `shl.engine.translation.language_models`.
 - The roadmap has a plan for the audit of translations with a language model. It stays optional
   and never runs by itself.
 - The roadmap no longer lists the release on PyPI, because 0.6.0 is there.
 
 ### Fixed
 
+- `timeout`, `retry` and `retry_delay` of the translation services in `shl-policy-config.json`
+  had no effect, because the router looked for them with a wrong name.
+- `shl usage limit` did not accept the language models.
 - A `--live` test called the router without the language of the text.
 
 ## [0.6.0] - 2026-12-29

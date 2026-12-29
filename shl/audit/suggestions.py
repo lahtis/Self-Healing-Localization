@@ -11,10 +11,10 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from shl.engine.translation.html import has_hidden_markup, same_html_tags
-from shl.engine.translation.placeholder import same_placeholders
+from shl.engine.translation.checks import find_problem as find_translation_problem
+from shl.engine.translation.language_models.services import read_items
 
-from .scoring import AuditRequest, AuditScore, read_items
+from .scoring import AuditRequest, AuditScore
 from .texts import AuditText
 
 # Increase when the question changes.
@@ -77,7 +77,7 @@ def read_suggestions(answer: object, count: int) -> list[str]:
     """Return the suggestions in the order of the texts. "" means none.
 
     Raises:
-        AuditError: The whole answer has a wrong form.
+        ModelError: The whole answer has a wrong form.
     """
     items = read_items(answer)
     suggestions = []
@@ -94,26 +94,7 @@ def find_problem(text: AuditText, correction: str) -> str:
 
     It has the same checks as a translation of a service.
     """
-    if not correction.strip():
-        return "It is empty"
-
-    if correction.strip() == text.translation.strip():
+    if correction.strip() and correction.strip() == text.translation.strip():
         return "It is the same as the present translation"
 
-    if any(not letter.isprintable() and letter not in text.text for letter in correction):
-        return "It has characters that cannot be shown"
-
-    if not same_placeholders(text.text, correction):
-        return "The placeholders, such as {name}, must be the same"
-
-    if not same_html_tags(text.text, correction) or (
-        has_hidden_markup(correction) and not has_hidden_markup(text.text)
-    ):
-        return "The HTML tags must be the same"
-
-    lost = [word for word in text.keep if word not in correction]
-
-    if lost:
-        return f"The word must stay as it is: {', '.join(lost)}"
-
-    return ""
+    return find_translation_problem(text.text, correction, text.keep)

@@ -7,12 +7,13 @@ import urllib.error
 import pytest
 
 from shl import audit_cli, usage_cli
-from shl.audit import cloud
-from shl.audit.auditor import SERVICES
 from shl.audit.scoring import make_schema
-from shl.audit.settings import DEFAULTS_FILE, AuditSettingsError, read_settings
+from shl.audit.settings import DEFAULTS_FILE, read_settings
 from shl.config.policy_manager import ConfigManager
 from shl.engine.translation import usage_tracker
+from shl.engine.translation.language_models import cloud
+from shl.engine.translation.language_models.services import SERVICES
+from shl.engine.translation.language_models.settings import ModelSettingsError
 from shl.utils import safe_http
 from shl.utils.safe_http_common import SafeHTTPError
 
@@ -205,7 +206,7 @@ def test_each_service_is_turned_on_and_off(keys):
         assert read_settings(everything, SERVICES).service == name
         everything[name]["enabled"] = False
 
-    with pytest.raises(AuditSettingsError, match="No audit service is on"):
+    with pytest.raises(ModelSettingsError, match="No audit service is on"):
         read_settings(everything, SERVICES)
 
 
@@ -217,7 +218,7 @@ def test_priority_of_the_file_decides(keys):
 
 
 def test_service_that_is_off_cannot_be_chosen(keys):
-    with pytest.raises(AuditSettingsError, match="Gemini is off"):
+    with pytest.raises(ModelSettingsError, match="Gemini is off"):
         read_settings(section("Claude"), SERVICES, "Gemini")
 
 
@@ -228,7 +229,7 @@ def test_service_without_its_key_is_passed_over(monkeypatch):
     both = {**section("ChatGPT", priority=1), **section("Ollama", priority=2)}
     assert read_settings(both, SERVICES).service == "Ollama"
 
-    with pytest.raises(AuditSettingsError, match="ChatGPT needs OPENAI_API_KEY"):
+    with pytest.raises(ModelSettingsError, match="ChatGPT needs OPENAI_API_KEY"):
         read_settings(section("ChatGPT"), SERVICES)
 
 

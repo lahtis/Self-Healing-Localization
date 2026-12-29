@@ -25,6 +25,7 @@ These are settled. Do not plan against them.
 
 | What | Why |
 | --- | --- |
+| Test Ollama, ChatGPT and Claude as translators | Only Gemini has [translated](testing.md#how-well-a-language-model-translates) real texts |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 
 ## Gaps in the code
@@ -101,7 +102,7 @@ Nothing here has been started or scheduled.
 
 **Translation quality**
 
-- Translation through a language model for texts that the services cannot translate
+- One way to address the user, formal or informal, in all the texts of a language model
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value
 - Choosing the service by the language pair and the distance of the languages in GLFM

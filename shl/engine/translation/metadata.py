@@ -21,8 +21,8 @@ class TranslationRequest:
         source_lang: Language of the text.
         target_lang: Language of the translation.
         context: Sentence that tells the meaning of the text, such as "A button
-            that closes the window." DeepL, Microsoft and Local get it. It is
-            not translated.
+            that closes the window." DeepL, Microsoft, Local and the language
+            models get it. It is not translated.
         context_type: What the text is, such as "button" or "menu".
         domain: Where the text is used, such as "desktop_ui" or "web".
         formality: "formal" or "informal".
@@ -35,8 +35,8 @@ class TranslationRequest:
         style_id: Style rules saved in DeepL.
         html_format: The text is HTML. SHL also notices this by itself.
         placeholder_pattern: Regular expression for placeholders of your own.
-        key, screen, component: Key and place of the text. DeepL, Microsoft
-            and Local get these as the context of the text.
+        key, screen, component: Key and place of the text. DeepL, Microsoft,
+            Local and the language models get these as the context of the text.
         source_id, metadata: Your own information. It is not sent to the
             services.
 

@@ -8,21 +8,19 @@ from pathlib import Path
 from typing import Any
 
 from shl.audit import save_translation_service
-from shl.audit.auditor import (
-    SERVICES,
-    AuditResult,
-    audit,
-    choose_model,
-    list_models,
-    suggest,
-)
+from shl.audit.auditor import AuditResult, audit, choose_model, suggest
 from shl.audit.corrections import CorrectionError, save_correction
-from shl.audit.scoring import AuditScore, AuditServiceError
-from shl.audit.settings import AuditSettings, AuditSettingsError, read_settings
+from shl.audit.scoring import AuditScore
+from shl.audit.settings import AuditSettings, read_settings
 from shl.audit.texts import AuditText, collect_texts
 from shl.config.policy_manager import ConfigManager
 from shl.config.settings import load_settings
 from shl.engine.translation.glossary import Glossary
+from shl.engine.translation.language_models.services import SERVICES, list_models
+from shl.engine.translation.language_models.settings import (
+    ModelServiceError,
+    ModelSettingsError,
+)
 from shl.engine.translation.router import replace_translation
 
 
@@ -222,8 +220,8 @@ def _read_settings(
             return read_settings(
                 policy.get_value("audit"), SERVICES, service, needs_model
             )
-        except AuditSettingsError as error:
-            raise AuditSettingsError(f"{policy.path}: {error}") from error
+        except ModelSettingsError as error:
+            raise ModelSettingsError(f"{policy.path}: {error}") from error
 
 
 def _print_models(service: str | None) -> None:
@@ -315,7 +313,7 @@ def main(argv: list[str]) -> int:
         try:
             _print_models(args.models or args.service)
             return 0
-        except (AuditServiceError, ValueError, OSError) as error:
+        except (ModelServiceError, ValueError, OSError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 2
 
@@ -346,14 +344,14 @@ def main(argv: list[str]) -> int:
                     if result.score is not None and _is_flagged(result, settings)
                 ]
                 suggestions.update(suggest(flagged_texts, settings))
-        except AuditServiceError as error:
+        except ModelServiceError as error:
             problem = str(error)
         except KeyboardInterrupt:
             problem = "Stopped. The scores so far are saved"
         finally:
             if sys.stderr.isatty():
                 print("\r", end="", file=sys.stderr)
-    except (AuditServiceError, ValueError, OSError, sqlite3.Error) as error:
+    except (ModelServiceError, ValueError, OSError, sqlite3.Error) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
 

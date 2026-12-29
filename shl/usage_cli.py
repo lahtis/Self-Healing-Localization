@@ -1,11 +1,10 @@
 """Command shl usage: shows and sets the limits of the services."""
 
 import argparse
-import json
 import sqlite3
 import sys
 
-from shl.audit.settings import DEFAULTS_FILE
+from shl.engine.translation.language_models.services import SERVICES
 from shl.engine.translation.router import (
     get_account_usage,
     get_usage_stats,
@@ -40,10 +39,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def _show() -> None:
     rows = [["Service", "Today", "This month", "Total", "One text"]]
 
-    audits = {name.lower() for name in json.loads(DEFAULTS_FILE.read_text("utf-8"))}
+    models = {name.lower() for name in SERVICES}
 
     for service, stats in get_usage_stats().items():
-        row = [f"{service} (tokens)" if service in audits else service]
+        row = [f"{service} (tokens)" if service in models else service]
 
         for period in ("day", "month", "total"):
             limit = stats[period]["limit"]
@@ -60,7 +59,7 @@ def _show() -> None:
         cells = (cell.ljust(width) for cell, width in zip(line, widths, strict=True))
         print("  ".join(cells).rstrip())
 
-    print(f"\nCharacters, or tokens in an audit. The limits are in {USAGE_FILE}")
+    print(f"\nCharacters, or tokens of a language model. The limits are in {USAGE_FILE}")
 
     # Includes the use of the same key outside SHL.
     for service, account in get_account_usage().items():

@@ -33,9 +33,17 @@ __all__ = ["ConfigManager"]
 
 DEFAULT_POLICY_PATH = Path.home() / ".config" / "shl" / "shl-policy-config.json"
 DEFAULT_AUDIT_PATH = Path(__file__).resolve().parents[1] / "data" / "default_audit.json"
+DEFAULT_MODELS_PATH = DEFAULT_AUDIT_PATH.with_name("default_language_models.json")
 DEFAULT_ENV_PATH = Path.home() / ".config" / "shl" / ".env"
 
 logger = logging.getLogger(__name__)
+
+
+def _read_model_defaults() -> dict[str, Any]:
+    defaults: dict[str, Any] = json.loads(
+        DEFAULT_MODELS_PATH.read_text(encoding="utf-8")
+    )
+    return defaults
 
 
 class ConfigManager:
@@ -61,6 +69,7 @@ class ConfigManager:
 
         self._lock = threading.RLock()
         self._config: dict[str, Any] = {}
+        self._model_defaults = _read_model_defaults()
 
         self._last_mtime: float = 0.0
         self._last_env_mtime: float = 0.0
@@ -343,6 +352,7 @@ class ConfigManager:
                     "retry_delay": 2.0,
                 },
             },
+            "language_models": _read_model_defaults(),
             "audit": json.loads(DEFAULT_AUDIT_PATH.read_text(encoding="utf-8")),
         }
 
@@ -364,11 +374,33 @@ class ConfigManager:
         with self._lock:
             return deepcopy(self._config.get(key, default))
 
+    def _get_services(self) -> dict[str, Any]:
+        """Return the settings of the translation services and language models.
+
+        A setting of a language model that is not given has its default value.
+        """
+        services: Any = self._config.get("providers", {})
+        models: Any = self._config.get("language_models", {})
+
+        if not isinstance(services, dict):
+            services = {}
+
+        if not isinstance(models, dict):
+            models = {}
+
+        return {
+            **services,
+            **{
+                name: {**self._model_defaults[name], **given}
+                for name, given in models.items()
+                if name in self._model_defaults and isinstance(given, dict)
+            },
+        }
+
     def get_provider(self, name: str) -> dict[str, Any]:
         """Return the settings of a service, or an empty dictionary."""
         with self._lock:
-            providers = self._config.get("providers", {})
-            provider = providers.get(name)
+            provider = self._get_services().get(name)
 
             if not isinstance(provider, dict):
                 return {}
@@ -383,8 +415,7 @@ class ConfigManager:
     ) -> Any:
         """Return one setting of a service."""
         with self._lock:
-            providers = self._config.get("providers", {})
-            provider = providers.get(name)
+            provider = self._get_services().get(name)
 
             if not isinstance(provider, dict):
                 return default
@@ -485,7 +516,7 @@ class ConfigManager:
         """Return enabled providers with satisfied env requirements,
         ordered by translation priority."""
         with self._lock:
-            providers_config = self._config.get("providers", {})
+            providers_config = self._get_services()
             providers = []
 
             for name, config in providers_config.items():
@@ -667,7 +698,9 @@ class ConfigManager:
         runtime error appears.
         """
         warnings: list[str] = []
-        providers = self.get().get("providers", {})
+        with self._lock:
+            providers = deepcopy(self._get_services())
+
 
         enabled_translation = [
             name for name, cfg in providers.items()
@@ -682,7 +715,7 @@ class ConfigManager:
         if not enabled_translation:
             warnings.append(
                 "No translation providers are enabled. "
-                "Set `enabled: true` on at least one provider in "
+                "Set `enabled: true` on at least one provider or language model in "
                 f"{self.path.name}."
             )
 

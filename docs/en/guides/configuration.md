@@ -112,9 +112,9 @@ file does not exist.
 | `YANDEX_API_KEY` | Yandex |
 | `DETECTLANGUAGE_API_KEY` | DetectLanguage |
 | `MYMEMORY_DEV_API_KEY` | MyMemory.dev, the translation memory |
-| `OPENAI_API_KEY` | ChatGPT, only for the [audit](#audit) |
-| `GEMINI_API_KEY` | Gemini, only for the audit |
-| `ANTHROPIC_API_KEY` | Claude, only for the audit |
+| `OPENAI_API_KEY` | ChatGPT, a [language model](#language-models) |
+| `GEMINI_API_KEY` | Gemini, a language model |
+| `ANTHROPIC_API_KEY` | Claude, a language model |
 
 The address of a LibreTranslate service is set in `shl-config.json`, not in an
 environment variable: `providers.local.url` for the Local provider and
@@ -170,13 +170,65 @@ the [SHL Policy Editor](policy_editor.md).
 | `enabled` | Use the service for translation |
 | `priority` | Order, the smallest number first |
 | `detection_enabled`, `detection_priority` | The same for detecting the language of a text |
-| `timeout` | Seconds to wait for an answer |
-| `retry`, `retry_delay` | How many times to try again, and the seconds between the tries |
+| `timeout` | A text is not tried again after this many seconds |
+| `retry`, `retry_delay` | How many times a text is tried at most, and the seconds between the tries |
 | `requires_env` | The keys that the service needs. SHL skips the service if one is missing |
 | `allow`, `deny` | What the service may do. The router uses only `html`: if it is in `deny`, SHL sends the texts between the tags one by one |
 
 [Testing](../development/testing.md) tells which services have been checked, and the
 [guide](guide.md#which-provider-should-i-use) helps to choose one.
+
+### Language models
+
+A language model can translate too. It uses the [context](usage.md#context-of-a-text) of a
+text, and it can also know a language that the translation services do not have. The
+models have a section of their own, `language_models`, beside `providers`:
+
+```json
+"language_models": {
+    "Gemini": {
+        "enabled": true,
+        "model": "gemini-flash-lite-latest",
+        "priority": 10
+    }
+}
+```
+
+| Service | API key in `.env` | Where the texts go |
+| --- | --- | --- |
+| `Ollama` | none | They stay on this computer |
+| `ChatGPT` | `OPENAI_API_KEY` | To OpenAI. You pay for the tokens |
+| `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
+| `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
+
+Each one is turned on and off separately, and all are off by default. This section is only
+for translating. The [audit](#audit) has its own, so one can be on without the other.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | Use the model for translation |
+| `model` | none | Name of the model, or a pattern. See [Choosing the model](#choosing-the-model) |
+| `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13 | Order together with the services in `providers`, the smallest number first |
+| `group_size` | 20 | How many texts are translated at once when a program is preloaded |
+| `timeout` | Ollama 120, others 60 | Seconds to wait for an answer |
+| `retry`, `retry_delay` | 3, 10.0 | How many times a question is asked at most, and the seconds between |
+| `requires_env` | see above | Name of the API key in `.env` |
+
+- **Preload the texts.** [Preloading](usage.md#texts-translated-before-they-are-needed)
+  sends them in groups. `ui_text()` sends one at a time, and a free plan may allow
+  only a few requests in a minute. For Gemini it was 15 on 2026-12-29.
+- **After the other services.** With the default priority a model gets only the texts that
+  the translation services could not translate. Give it a smaller number to use it first.
+- **When the service is busy,** SHL tries again and then stops. The next start of the program
+  continues from the same place.
+- **A broken answer is not used.** The placeholders, the HTML tags and the kept words of
+  the glossary must be the same as in the text.
+- **A model can be wrong,** above all in a small language. In a
+  [measurement](../development/testing.md#how-well-a-language-model-translates) it even
+  mixed Finnish into Northern Sami. Let someone who knows the language read the texts.
+- It may address the user formally in one text and informally in another. The
+  `formality` of a `TranslationRequest` is told to the model.
+- See also [Costs](#costs) and [Privacy](#privacy). They are the same as in the audit.
 
 ### Translation memory
 
@@ -188,7 +240,7 @@ default. Set `enabled` of `private_mymemory` to `true` and put
 ## Usage limits
 
 SHL counts how many characters each service translates, and stops at the limits of the
-service. For the paid services of the [audit](#costs) it counts tokens. `shl usage` shows both:
+service. For ChatGPT, Gemini and Claude it counts [tokens](#costs). `shl usage` shows both:
 
 ```text
 Service   Today       This month     Total  One text
@@ -199,7 +251,7 @@ According to deepl: 12400 / 1000000
 ```
 
 A limit is for one day (`day`), one month (`month`), all time (`total`) or one text
-(`text`, not in an audit). Set your own limits, for example to stay within a free plan, or remove a limit
+(`text`, not for a language model). Set your own limits, for example to stay within a free plan, or remove a limit
 with `none`:
 
 ```bash
@@ -278,7 +330,8 @@ the services.
 
 ## Audit
 
-`shl audit` uses a language model. SHL has four services for it:
+`shl audit` uses a language model. It has the same four services as the
+[translation](#language-models), but its own settings:
 
 | Service | API key in `.env` | Where the texts go |
 | --- | --- | --- |
@@ -353,21 +406,22 @@ Then set `model` in one of two ways:
 ### Costs
 
 `shl usage` shows the tokens of ChatGPT, Gemini and Claude, as the service has counted them. The
-question, the answer and the thinking of the model are all included. SHL sets no limit. Set your
+question, the answer and the thinking of the model are all included, both in translating and in
+the audit. SHL sets no limit. Set your
 own for `day`, `month` or `total`:
 
 ```bash
 shl usage limit claude month 500000
 ```
 
-The audit stops when the limit is full. The tokens of a question are known only afterwards, so
+When the limit is full, the audit stops, and translating continues with the next service. The tokens of a question are known only afterwards, so
 the last one can go over the limit. SHL does not know the prices. For a hard limit in money, use
 the settings of your account in the service.
 
 ### Privacy
 
-The original texts, their contexts and the translations are sent to the service that you
-choose, but not to the others. Read its terms before you audit texts that are not public. A
+The original texts and their contexts, and in an audit the translations, are sent to the service
+that is used. Read its terms before you send texts that are not public. A
 free plan can have other terms than a paid one. With Ollama nothing leaves the computer.
 
 ### Accuracy

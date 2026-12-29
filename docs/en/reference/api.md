@@ -388,7 +388,7 @@ Tells more about a text. A service ignores what it does not support.
 | `text` | The text to translate. | |
 | `source_lang` | Language of the text. | |
 | `target_lang` | Language of the translation. | |
-| `context` | Sentence that tells the meaning of the text, such as "A button that closes the window." DeepL, Microsoft and Local get it. It is not translated. | `None` |
+| `context` | Sentence that tells the meaning of the text, such as "A button that closes the window." DeepL, Microsoft, Local and the language models get it. It is not translated. | `None` |
 | `context_type` | What the text is, such as "button" or "menu". | `None` |
 | `domain` | Where the text is used, such as "desktop_ui" or "web". | `None` |
 | `formality` | "formal" or "informal". | `None` |
@@ -400,7 +400,7 @@ Tells more about a text. A service ignores what it does not support.
 | `style_id` | Style rules saved in DeepL. | `None` |
 | `html_format` | The text is HTML. SHL also notices this by itself. | `False` |
 | `placeholder_pattern` | Regular expression for placeholders of your own. | `None` |
-| `key`, `screen`, `component` | Key and place of the text. DeepL, Microsoft and Local get these as the context of the text. | `None` |
+| `key`, `screen`, `component` | Key and place of the text. DeepL, Microsoft, Local and the language models get these as the context of the text. | `None` |
 | `source_id`, `metadata` | Your own information. It is not sent to the services. | `None`, `{}` |
 
 ```python

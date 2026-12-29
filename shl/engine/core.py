@@ -45,7 +45,8 @@ from shl.engine.preload import (
 from shl.engine.template_localizer import TemplateLocalizer
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.engine.translation.metadata import context_request
+from shl.engine.translation.groups import GroupTranslator
+from shl.engine.translation.metadata import TranslationRequest, context_request
 from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
 from shl.language_validator import LanguageValidator
 from shl.utils.defaults import DEFAULT_LANGUAGE
@@ -1053,6 +1054,26 @@ class LocalizationEngine:
             unsupported = False
             services = ServiceWatch()
 
+            # Prefer the scanned default. If the scanner found no
+            # literal default, fall back to the base locale entry.
+            texts = {
+                key: keys.get(key, "") or base_localizer.get_text(key) or ""
+                for key in missing
+            }
+            groups = GroupTranslator(
+                {
+                    key: TranslationRequest(
+                        text=text,
+                        source_lang=self.base_lang,
+                        target_lang=language,
+                        context=contexts.get(key),
+                    )
+                    for key, text in texts.items()
+                    if text
+                    and get_own_translation(text, language, self.base_lang) is None
+                }
+            )
+
             for index, key in enumerate(missing, 1):
                 yield PreloadEvent(
                     kind=KIND_TRANSLATE,
@@ -1064,12 +1085,7 @@ class LocalizationEngine:
                     current_key=key,
                 )
 
-                # Prefer the scanned default. If the scanner found no
-                # literal default, fall back to the base locale entry.
-                default = keys.get(key, "")
-
-                if not default:
-                    default = base_localizer.get_text(key) or ""
+                default = texts[key]
 
                 if not default:
                     continue
@@ -1081,21 +1097,22 @@ class LocalizationEngine:
 
                 try:
                     if translated is None and not services.stopped:
+                        translate_one = partial(
+                            translate_text,
+                            text=default,
+                            target_lang=language,
+                            source_lang=self.base_lang,
+                            request=context_request(
+                                default,
+                                self.base_lang,
+                                language,
+                                contexts.get(key),
+                            ),
+                            raise_on_language_not_supported=True,
+                            raise_on_no_answer=True,
+                        )
                         translated = services.translate(
-                            partial(
-                                translate_text,
-                                text=default,
-                                target_lang=language,
-                                source_lang=self.base_lang,
-                                request=context_request(
-                                    default,
-                                    self.base_lang,
-                                    language,
-                                    contexts.get(key),
-                                ),
-                                raise_on_language_not_supported=True,
-                                raise_on_no_answer=True,
-                            )
+                            partial(groups.translate, key, translate_one)
                         )
                 except LanguageNotSupportedError as error:
                     logger.warning(

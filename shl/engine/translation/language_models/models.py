@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from fnmatch import fnmatchcase
 
-from .settings import AuditSettingsError
+from .settings import ModelSettings, ModelSettingsError
 
 
 @dataclass(frozen=True)
-class AuditModel:
+class LanguageModel:
     """A model of a service.
 
     Attributes:
@@ -49,28 +49,28 @@ def is_pattern(name: str) -> bool:
 
 
 def find_newest(
-    pattern: str,
-    models: Iterable[AuditModel],
-    service: str,
+    settings: ModelSettings,
+    models: Iterable[LanguageModel],
 ) -> str:
-    """Return the name of the newest model that matches the pattern.
+    """Return the name of the newest model that matches the pattern in settings.model.
 
     Raises:
-        AuditSettingsError: No model matches, or the service does not tell
+        ModelSettingsError: No model matches, or the service does not tell
             how old its models are.
     """
+    pattern, service = settings.model, settings.service
     found = [model for model in models if fnmatchcase(model.name, pattern)]
 
     if not found:
-        raise AuditSettingsError(
+        raise ModelSettingsError(
             f"{service} has no model that matches '{pattern}'. "
             f"See the models with: shl audit --models {service}"
         )
 
     if not all(model.created for model in found):
-        raise AuditSettingsError(
+        raise ModelSettingsError(
             f"{service} does not tell how old its models are, so "
-            f"audit.{service}.model must be the exact name of a model. "
+            f"{settings.section}.{service}.model must be the exact name of a model. "
             f"See the models with: shl audit --models {service}"
         )
 

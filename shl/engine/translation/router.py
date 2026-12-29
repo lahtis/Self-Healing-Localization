@@ -7,7 +7,7 @@ License: MIT
 
 import logging
 import time
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from functools import partial
 from typing import Any
@@ -36,6 +36,9 @@ from .exceptions import (
 )
 from .glossary import Glossary
 from .html import clean_plain_text, has_hidden_markup, is_plain_text
+from .language_models.services import MAX_GROUP_CHARACTERS
+from .language_models.services import SERVICES as LANGUAGE_MODELS
+from .language_models.translator import LanguageModelTranslator
 from .memory.memory_manager import MemoryManager
 from .memory.private_mymemory import MyMemoryError
 from .metadata import TranslationRequest, TranslationResult
@@ -132,6 +135,14 @@ _POLICY_PROVIDER_NAMES = {
     "yandex": "Yandex",
     "local": "Local",
 }
+
+_LANGUAGE_MODEL_NAMES = {name.lower(): name for name in LANGUAGE_MODELS}
+_POLICY_PROVIDER_NAMES.update(_LANGUAGE_MODEL_NAMES)
+
+
+def _get_policy_name(provider_name: str) -> str:
+    """Return the name of a service in shl-policy-config.json."""
+    return _POLICY_PROVIDER_NAMES.get(provider_name.lower(), provider_name)
 
 
 def get_provider_html_policy(
@@ -593,7 +604,7 @@ def get_provider_timeout(provider_name: str) -> float:
     """Get provider timeout from policy manager or default."""
     if _USE_POLICY and _policy is not None:
         return _policy.get_timeout(
-            provider_name,
+            _get_policy_name(provider_name),
             default=10.0,
         )
 
@@ -607,7 +618,7 @@ def get_provider_retry(
     """Get provider retry count from policy manager or default."""
     if _USE_POLICY and _policy is not None:
         return _policy.get_retry(
-            provider_name,
+            _get_policy_name(provider_name),
             default=default,
         )
 
@@ -621,7 +632,7 @@ def get_provider_retry_delay(
     """Get provider retry delay from policy manager or default."""
     if _USE_POLICY and _policy is not None:
         return _policy.get_retry_delay(
-            provider_name,
+            _get_policy_name(provider_name),
             default=default,
         )
 
@@ -1056,6 +1067,178 @@ def _is_answer(error: BaseException) -> bool:
     return True
 
 
+def _find_saved_translation(
+    request: TranslationRequest,
+    use_cache: bool = True,
+) -> tuple[str, str] | None:
+    """Return a saved translation and where it was, or None."""
+    if use_cache:
+        cached = _translation_cache.get(
+            request.text,
+            request.source_lang,
+            request.target_lang,
+            request.formality,
+            request.context_type,
+            request.style_id,
+            request.glossary_signature,
+            request.full_context,
+        )
+
+        if cached is not None:
+            return cached, "cache"
+
+    remembered = _memory_manager.search_translation(
+        source_text=request.text,
+        source_lang=request.source_lang,
+        target_lang=request.target_lang,
+        style_id=request.style_id,
+        glossary=request.glossary_signature,
+        context=request.full_context,
+        placeholder_pattern=request.placeholder_pattern,
+    )
+
+    return None if remembered is None else (remembered, "translation_memory")
+
+
+def _save_translation(
+    request: TranslationRequest,
+    translated: str,
+    service: str,
+    use_cache: bool = True,
+) -> None:
+    """Save a new translation, and which service made it."""
+    save_translation_service(
+        request.text, translated, request.target_lang, request.source_lang, service
+    )
+
+    if use_cache:
+        _translation_cache.set(
+            request.text,
+            translated,
+            request.source_lang,
+            request.target_lang,
+            request.formality,
+            request.context_type,
+            request.style_id,
+            request.glossary_signature,
+            request.full_context,
+        )
+
+    # Translation has succeeded. Memory persistence is best-effort and must not
+    # invalidate the translation.
+    try:
+        _memory_manager.store_translation(
+            source_text=request.text,
+            translated_text=translated,
+            source_lang=request.source_lang,
+            target_lang=request.target_lang,
+            style_id=request.style_id,
+            glossary=request.glossary_signature,
+            context=request.full_context,
+        )
+    except Exception:
+        logger.exception(
+            "Failed to store translation in memory for provider '%s'.",
+            service,
+        )
+
+
+def _get_language_model(service: str) -> LanguageModelTranslator:
+    """Return a language model with its settings in the policy file."""
+    name = _LANGUAGE_MODEL_NAMES[service]
+    return LanguageModelTranslator(name, _policy.get_provider(name) if _policy else {})
+
+
+def translate_next_group(
+    requests: Sequence[TranslationRequest],
+    previous_service: str | None = None,
+) -> list[str | None]:
+    """Translate the first texts at once, if a language model would do it.
+
+    A language model is used if it is the first service, or if it made the
+    previous translation, because the services before it could not.
+
+    Args:
+        requests: All the texts that wait. The languages must be the same.
+        previous_service: The service that made the previous translation.
+
+    Returns:
+        The translations of the first texts, as many as fit in a group. None
+        means that a text must be translated alone. The list is empty if no
+        language model is used.
+
+    Raises:
+        TranslationError: The language model cannot be used.
+    """
+    if not requests:
+        return []
+
+    order = get_provider_priority(
+        target_lang=requests[0].target_lang, source_lang=requests[0].source_lang
+    )
+    service = next(
+        (
+            name
+            for name in order
+            if name in _LANGUAGE_MODEL_NAMES and name in (order[0], previous_service)
+        ),
+        None,
+    )
+
+    if service is None:
+        return []
+
+    translator = _get_language_model(service)
+    answers: list[str | None] = []
+    waiting: dict[int, TranslationRequest] = {}
+    length = 0
+
+    for number, plain_request in enumerate(requests):
+        request = _with_kept_words(plain_request)
+        length += len(request.text) + len(request.full_context)
+
+        if waiting and (
+            len(waiting) >= translator.group_size or length > MAX_GROUP_CHARACTERS
+        ):
+            break
+
+        saved = _find_saved_translation(request)
+        answers.append(saved[0] if saved else None)
+
+        if saved is None and not _has_only_kept_words(request):
+            waiting[number] = request
+
+    if not waiting:
+        return answers
+
+    translations = translator.translate_group([*waiting.values()])
+
+    for (number, request), translated in zip(
+        waiting.items(), translations, strict=True
+    ):
+        if translated is None:
+            continue
+
+        if _accept_unchanged_translation(
+            request.text, translated, request.source_lang, request.target_lang
+        ):
+            _save_translation(request, translated, service)
+            answers[number] = translated
+        elif len(order) == 1 and not HTMLDetector.contains_html(request.text):
+            # The word is the same in both languages, and no other service can
+            # tell otherwise. See the end of translate_text_with_metadata().
+            save_translation_service(
+                request.text,
+                translated,
+                request.target_lang,
+                request.source_lang,
+                service,
+            )
+            answers[number] = translated
+
+    return answers
+
+
 def translate_text_with_metadata(
     text: str,
     target_lang: str,
@@ -1138,47 +1321,19 @@ def translate_text_with_metadata(
             request_metadata=request,
         )
 
-    formality = request.formality
-    context_type = request.context_type
-    style_id = request.style_id
-    glossary = request.glossary_signature
-    context = request.full_context
-
     start_time = time.time()
 
-    if use_cache:
-        cached = _translation_cache.get(
-            text,
-            source_lang,
-            target_lang,
-            formality,
-            context_type,
-            style_id,
-            glossary,
-            context,
-        )
-
-        if cached is not None:
-            return TranslationResult(
-                translated_text=cached,
-                source="cache",
-                request_metadata=request,
-            )
-
-    memory_translation = _memory_manager.search_translation(
-        source_text=text,
-        source_lang=source_lang,
-        target_lang=target_lang,
-        style_id=style_id,
-        glossary=glossary,
-        context=context,
-        placeholder_pattern=request.placeholder_pattern,
+    # The languages may be written in another way in the request.
+    key = replace(
+        request, text=text, source_lang=source_lang, target_lang=target_lang
     )
+    saved = _find_saved_translation(key, use_cache)
 
-    if memory_translation is not None:
+    if saved is not None:
+        translation, place = saved
         return TranslationResult(
-            translated_text=memory_translation,
-            source="translation_memory",
+            translated_text=translation,
+            source=place,
             request_metadata=request,
         )
 
@@ -1261,7 +1416,12 @@ def translate_text_with_metadata(
         if max_retries is not None:
             provider_retry = max(0, int(max_retries))
         else:
-            provider_retry = get_provider_retry(service)
+            # A service that is on is tried at least once.
+            provider_retry = max(1, get_provider_retry(service))
+
+        if service in _LANGUAGE_MODEL_NAMES and service != order[-1]:
+            # Its delay is long, so the next service is faster.
+            provider_retry = min(1, provider_retry)
 
         if retry_delay is not None:
             provider_retry_delay = max(0.0, float(retry_delay))
@@ -1508,6 +1668,12 @@ def translate_text_with_metadata(
                         get_provider_html_policy(service),
                     )
 
+                elif service in _LANGUAGE_MODEL_NAMES:
+                    translated = _get_language_model(service).translate(
+                        request,
+                        timeout=max(1.0, start_time + total_timeout - time.time()),
+                    )
+
                 if translated is not None:
                     answered = True
 
@@ -1528,41 +1694,7 @@ def translate_text_with_metadata(
                         target_lang,
                     )
 
-                    save_translation_service(
-                        text, translated, target_lang, source_lang, service
-                    )
-
-                    if use_cache:
-                        _translation_cache.set(
-                            text,
-                            translated,
-                            source_lang,
-                            target_lang,
-                            formality,
-                            context_type,
-                            style_id,
-                            glossary,
-                            context,
-                        )
-
-                    # Translation has succeeded. Memory persistence is
-                    # best-effort and must not invalidate the translation.
-                    try:
-                        _memory_manager.store_translation(
-                            source_text=text,
-                            translated_text=translated,
-                            source_lang=source_lang,
-                            target_lang=target_lang,
-                            style_id=style_id,
-                            glossary=glossary,
-                            context=context,
-                        )
-                    except Exception:
-                        logger.exception(
-                            "Failed to store translation in memory "
-                            "for provider '%s'.",
-                            service,
-                        )
+                    _save_translation(key, translated, service, use_cache)
 
                     return TranslationResult(
                         translated_text=translated,

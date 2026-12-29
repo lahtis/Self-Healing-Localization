@@ -1,5 +1,5 @@
 """
-File: cloud.py — Audits with ChatGPT, Gemini and Claude.
+File: cloud.py — The language models of ChatGPT, Gemini and Claude.
 Author: Tuomas Lähteenmäki
 License: MIT
 Description:
@@ -13,19 +13,24 @@ from abc import ABC, abstractmethod
 from typing import Any
 from urllib.parse import quote
 
-from shl.engine.translation.exceptions import RateLimitExceededError
-from shl.engine.translation.usage_tracker import UsageTracker
 from shl.utils.env_loader import get_env_value
 from shl.utils.safe_http import safe_json_request
 from shl.utils.safe_http_common import SafeHTTPError
 
-from .models import AuditModel, make_time
-from .scoring import AuditError, AuditServiceError
-from .settings import AuditSettings, AuditSettingsError, make_key_message
+from ..exceptions import RateLimitExceededError
+from ..usage_tracker import UsageTracker
+from .models import LanguageModel, make_time
+from .settings import (
+    ModelError,
+    ModelLimitError,
+    ModelServiceError,
+    ModelSettings,
+    ModelSettingsError,
+    make_key_message,
+)
 
-# For one text, and for the thinking of the model before the answer. The
-# thinking is a part of the answer in the limits of the services.
-MAX_ANSWER_TOKENS = 200
+# For the thinking of the model before the answer. It is a part of the answer in
+# the limits of the services.
 MAX_THINKING_TOKENS = 25000
 
 # Statuses that may pass. All from 500 on do too.
@@ -67,25 +72,25 @@ def _read_message(body: str | None) -> str:
     return " ".join("".join(letters).split())[:300]
 
 
-class CloudAuditor(ABC):
+class CloudService(ABC):
     """What the paid services have in common."""
 
     name: str
 
-    def __init__(self, settings: AuditSettings) -> None:
+    def __init__(self, settings: ModelSettings) -> None:
         self.settings = settings
         self._usage = UsageTracker()
 
         if not settings.requires_env:
-            raise AuditSettingsError(
-                f"audit.{self.name}.requires_env must have the name of the API key"
+            raise ModelSettingsError(
+                f"{settings.section}.{self.name}.requires_env must have the name of the API key"
             )
 
         self.key_variable = settings.requires_env[0]
         self._key = (get_env_value(self.key_variable) or "").strip()
 
         if not self._key:
-            raise AuditSettingsError(make_key_message(self.name, [self.key_variable]))
+            raise ModelSettingsError(make_key_message(self.name, [self.key_variable]))
 
     @abstractmethod
     def _headers(self) -> dict[str, str]:
@@ -103,10 +108,10 @@ class CloudAuditor(ABC):
 
     @abstractmethod
     def _read_text(self, reply: dict[str, Any]) -> str:
-        """Return the text of the answer. Raise AuditError if it has none."""
+        """Return the text of the answer. Raise ModelError if it has none."""
 
     @abstractmethod
-    def list_models(self) -> list[AuditModel]:
+    def list_models(self) -> list[LanguageModel]:
         """Return the models that can be used with the key."""
 
     def ask(
@@ -114,21 +119,21 @@ class CloudAuditor(ABC):
         instructions: str,
         data: str,
         schema: dict[str, Any],
-        count: int,
+        max_tokens: int,
     ) -> object:
-        """Return the answer of the model to a question about count texts."""
+        """Return the answer of the model, which has at most max_tokens."""
         service = self.name.lower()
 
         try:
             self._usage.check(service)
         except RateLimitExceededError as error:
-            raise AuditServiceError(str(error)) from error
+            raise ModelLimitError(str(error)) from error
 
         url, question = self._make_question(
             instructions,
             data,
             make_strict_schema(schema),
-            MAX_THINKING_TOKENS + MAX_ANSWER_TOKENS * (count + 1),
+            MAX_THINKING_TOKENS + max_tokens,
         )
         reply = self._request(url, question)
 
@@ -143,7 +148,7 @@ class CloudAuditor(ABC):
         try:
             return self._read_text(reply)
         except (KeyError, IndexError, TypeError, AttributeError) as error:
-            raise AuditError("the answer of the service has a wrong form") from error
+            raise ModelError("the answer of the service has a wrong form") from error
 
     def _request(
         self, url: str, question: dict[str, Any] | None = None
@@ -155,11 +160,11 @@ class CloudAuditor(ABC):
         except SafeHTTPError as error:
             raise self._make_error(error) from error
 
-    def _make_error(self, error: SafeHTTPError) -> AuditServiceError:
+    def _make_error(self, error: SafeHTTPError) -> ModelServiceError:
         status = error.status_code or 0
 
         if status == 401:
-            return AuditServiceError(
+            return ModelServiceError(
                 f"{self.name} did not accept the key in {self.key_variable}"
             )
 
@@ -170,7 +175,7 @@ class CloudAuditor(ABC):
         if status == 404:
             message += f". See the models with: shl audit --models {self.name}"
 
-        return AuditServiceError(
+        return ModelServiceError(
             f"{self.name}: {message}",
             temporary=error.kind in ("timeout", "transport")
             or status in TEMPORARY_STATUSES
@@ -178,7 +183,7 @@ class CloudAuditor(ABC):
         )
 
 
-class ChatGPTAuditor(CloudAuditor):
+class ChatGPTService(CloudService):
     """The Responses API of OpenAI."""
 
     name = "ChatGPT"
@@ -200,7 +205,7 @@ class ChatGPTAuditor(CloudAuditor):
             "text": {
                 "format": {
                     "type": "json_schema",
-                    "name": "audit",
+                    "name": "answer",
                     "strict": True,
                     "schema": schema,
                 }
@@ -212,7 +217,7 @@ class ChatGPTAuditor(CloudAuditor):
 
     def _read_text(self, reply: dict[str, Any]) -> str:
         if reply["status"] != "completed":
-            raise AuditError("the model did not finish its answer")
+            raise ModelError("the model did not finish its answer")
 
         parts = [
             part
@@ -222,19 +227,19 @@ class ChatGPTAuditor(CloudAuditor):
         ]
 
         if any(part["type"] == "refusal" for part in parts):
-            raise AuditError("the model refused to answer")
+            raise ModelError("the model refused to answer")
 
         return "".join(part["text"] for part in parts if part["type"] == "output_text")
 
-    def list_models(self) -> list[AuditModel]:
+    def list_models(self) -> list[LanguageModel]:
         # The service does not tell which of them can answer with text.
         return [
-            AuditModel(model["id"], make_time(model.get("created")))
+            LanguageModel(model["id"], make_time(model.get("created")))
             for model in self._request(f"{self.url}/models").get("data", [])
         ]
 
 
-class GeminiAuditor(CloudAuditor):
+class GeminiService(CloudService):
     """The generateContent API of Google, which does not save the texts for later."""
 
     name = "Gemini"
@@ -263,12 +268,12 @@ class GeminiAuditor(CloudAuditor):
 
     def _read_text(self, reply: dict[str, Any]) -> str:
         if not reply.get("candidates"):
-            raise AuditError("the model refused to answer")
+            raise ModelError("the model refused to answer")
 
         candidate = reply["candidates"][0]
 
         if candidate.get("finishReason") != "STOP":
-            raise AuditError("the model did not finish its answer")
+            raise ModelError("the model did not finish its answer")
 
         return "".join(
             part.get("text", "")
@@ -276,10 +281,10 @@ class GeminiAuditor(CloudAuditor):
             if not part.get("thought")
         )
 
-    def list_models(self) -> list[AuditModel]:
+    def list_models(self) -> list[LanguageModel]:
         # The service does not tell when a model was published.
         return [
-            AuditModel(model["name"].removeprefix("models/"))
+            LanguageModel(model["name"].removeprefix("models/"))
             for model in self._request(f"{self.url}?pageSize={MAX_MODELS}").get(
                 "models", []
             )
@@ -287,7 +292,7 @@ class GeminiAuditor(CloudAuditor):
         ]
 
 
-class ClaudeAuditor(CloudAuditor):
+class ClaudeService(CloudService):
     """The Messages API of Anthropic."""
 
     name = "Claude"
@@ -314,16 +319,16 @@ class ClaudeAuditor(CloudAuditor):
 
     def _read_text(self, reply: dict[str, Any]) -> str:
         if reply["stop_reason"] == "refusal":
-            raise AuditError("the model refused to answer")
+            raise ModelError("the model refused to answer")
 
         if reply["stop_reason"] != "end_turn":
-            raise AuditError("the model did not finish its answer")
+            raise ModelError("the model did not finish its answer")
 
         return "".join(
             block["text"] for block in reply["content"] if block["type"] == "text"
         )
 
-    def list_models(self) -> list[AuditModel]:
+    def list_models(self) -> list[LanguageModel]:
         models = []
 
         for model in self._request(f"{self.url}/models?limit={MAX_MODELS}").get(
@@ -333,6 +338,6 @@ class ClaudeAuditor(CloudAuditor):
             answers = capabilities.get("structured_outputs") or {}
 
             if answers.get("supported", True):
-                models.append(AuditModel(model["id"], model.get("created_at") or ""))
+                models.append(LanguageModel(model["id"], model.get("created_at") or ""))
 
         return models

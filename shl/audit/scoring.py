@@ -10,10 +10,12 @@ Description:
 """
 
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
+
+from shl.engine.translation.language_models.services import make_list_schema, read_items
+from shl.engine.translation.language_models.settings import ModelError
 
 # Increase when the question changes. The texts are then audited again,
 # because the scores of different questions cannot be compared.
@@ -56,25 +58,6 @@ Placeholders such as {name} and HTML tags belong to the program. They are not er
 A word that is the same in both languages can be a right translation.
 """
 
-# Some models write the mark that ends their answer as text.
-_END_MARK = re.compile(r"(\s*<\|\w+\|>)+\s*$")
-
-
-class AuditError(Exception):
-    """One text could not be audited."""
-
-
-class AuditServiceError(AuditError):
-    """The service cannot be used, so the other texts would fail too.
-
-    A temporary one can be tried again.
-    """
-
-    def __init__(self, message: str, temporary: bool = False) -> None:
-        super().__init__(message)
-        self.temporary = temporary
-
-
 @dataclass(frozen=True)
 class AuditRequest:
     """A translation to be audited. The languages are names in English."""
@@ -115,21 +98,9 @@ class AuditScore:
         return min(self.fluency, self.fidelity)
 
 
-def make_schema(count: int, fields: dict[str, Any] = _FIELDS) -> dict[str, Any]:
+def make_schema(count: int) -> dict[str, Any]:
     """Return the JSON schema of the answer for a number of texts."""
-    item = {"type": "object", "properties": fields, "required": list(fields)}
-    return {
-        "type": "object",
-        "properties": {
-            "results": {
-                "type": "array",
-                "minItems": count,
-                "maxItems": count,
-                "items": item,
-            }
-        },
-        "required": ["results"],
-    }
+    return make_list_schema(count, _FIELDS)
 
 
 def make_question(requests: Sequence[AuditRequest]) -> str:
@@ -147,7 +118,7 @@ def make_question(requests: Sequence[AuditRequest]) -> str:
     )
 
 
-def _read_item(item: dict[str, Any]) -> AuditScore | AuditError:
+def _read_item(item: dict[str, Any]) -> AuditScore | ModelError:
     for name in ("fluency", "fidelity"):
         value = item.get(name)
 
@@ -156,12 +127,12 @@ def _read_item(item: dict[str, Any]) -> AuditScore | AuditError:
             or isinstance(value, bool)
             or not 0 <= value <= MAX_SCORE
         ):
-            return AuditError(f"the model gave no valid {name}")
+            return ModelError(f"the model gave no valid {name}")
 
     reason = item.get("reason")
 
     if not isinstance(reason, str):
-        return AuditError("the model gave no reason")
+        return ModelError("the model gave no reason")
 
     # A model can write anything, also codes that change the terminal.
     reason = "".join(letter if letter.isprintable() else " " for letter in reason)
@@ -169,53 +140,22 @@ def _read_item(item: dict[str, Any]) -> AuditScore | AuditError:
     return AuditScore(item["fluency"], item["fidelity"], " ".join(reason.split()))
 
 
-def read_items(answer: object) -> dict[int, dict[str, Any] | None]:
-    """Return the items in the answer of a model by the number of the text.
-
-    None means that the text has two answers, so neither can be trusted.
-
-    Raises:
-        AuditError: The whole answer has a wrong form.
-    """
-    if not isinstance(answer, str):
-        raise AuditError("the model gave no answer")
-
-    try:
-        data = json.loads(_END_MARK.sub("", answer))
-    except ValueError as error:
-        raise AuditError("the answer of the model is not JSON") from error
-
-    results = data.get("results") if isinstance(data, dict) else None
-
-    if not isinstance(results, list):
-        raise AuditError("the answer of the model has no results")
-
-    items: dict[int, dict[str, Any] | None] = {}
-
-    for item in results:
-        if isinstance(item, dict) and isinstance(item.get("number"), int):
-            number = item["number"]
-            items[number] = None if number in items else item
-
-    return items
-
-
-def read_answer(answer: object, count: int) -> list[AuditScore | AuditError]:
+def read_answer(answer: object, count: int) -> list[AuditScore | ModelError]:
     """Return the scores in the answer of a model, in the order of the texts.
 
     An error in the list means that one text has no valid scores. It is not a
     low score, because it tells nothing about the translation.
 
     Raises:
-        AuditError: The whole answer has a wrong form.
+        ModelError: The whole answer has a wrong form.
     """
     items = read_items(answer)
-    scores: list[AuditScore | AuditError] = []
+    scores: list[AuditScore | ModelError] = []
 
     for number in range(1, count + 1):
         item = items.get(number)
         scores.append(
-            _read_item(item) if item else AuditError("the model gave no clear answer")
+            _read_item(item) if item else ModelError("the model gave no clear answer")
         )
 
     return scores
