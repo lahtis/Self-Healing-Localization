@@ -12,7 +12,6 @@ from shl.engine.translation.router import (
     keep_word,
     remove_from_glossary,
 )
-from shl.utils.defaults import DEFAULT_LANGUAGE
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -74,11 +73,15 @@ def main(argv: list[str]) -> int:
             keep_word(args.word, args.language)
         elif args.command == "add":
             source = args.source or load_settings().get("base_lang")
+
+            if not source:
+                raise ValueError("Tell the language of the text with --from")
+
             add_translation(
                 args.text,
                 args.translation,
                 args.language,
-                source or DEFAULT_LANGUAGE,
+                source,
             )
         elif args.command == "remove" and not remove_from_glossary(
             args.text, args.language

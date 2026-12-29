@@ -37,7 +37,7 @@ A missing text is translated and saved, when machine translation is on.
 | Parameter | Description | Default |
 | --- | --- | --- |
 | `lang_code` | Language of the user. By default the saved setting, and then the language of the system. | `None` |
-| `base_lang` | Language of the texts in the code, which can be any language. By default the saved setting, and then English. | `None` |
+| `base_lang` | Language of the texts in the code, which can be any language. It can also be in config.conf of the project. Nothing is translated without it. | `None` |
 | `ui_folder` | Folder of the language files. | `'locales'` |
 | `template_folder` | Folder of the prompt templates. | `'prompts'` |
 | `config` | Settings as a dictionary: language, base_lang, m_translation_enabled and fallback_to_base. They replace the saved settings. | `None` |
@@ -78,7 +78,7 @@ One step of LocalizationEngine.preload(), for showing the progress.
 | `message` | Text for the user. | |
 | `translated`, `missing` | Number of texts that are ready and that are missing in the active language. | `0` |
 | `current_key` | The key that is being translated, or "" in the other phases. | `''` |
-| `problem` | In the last event, why the translating was stopped: "no_service" (no service is on), "no_answer" (the services do not answer), "language" (no service has the language), or "". | `''` |
+| `problem` | In the last event, why the translating was stopped: "no_service" (no service is on), "no_answer" (the services do not answer), "language" (no service has the language), "source_language" (base_lang is not given), or "". | `''` |
 
 | Method | Description |
 | --- | --- |
@@ -166,7 +166,7 @@ They return a [TranslationResult](#translationresult) or its text, and raise the
 
 ### translate_text
 
-`translate_text(text, target_lang, source_lang='en', use_cache=True, mymemory_email=None, deepl_key=None, google_api_key=None, google_backup_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, yandex_api_key=None, local_api_key=None, max_retries=None, retry_delay=None, total_timeout=30.0, placeholder_pattern=None, request=None, raise_on_language_not_supported=False, raise_on_no_answer=False)`
+`translate_text(text, target_lang, source_lang, use_cache=True, mymemory_email=None, deepl_key=None, google_api_key=None, google_backup_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, yandex_api_key=None, local_api_key=None, max_retries=None, retry_delay=None, total_timeout=30.0, placeholder_pattern=None, request=None, raise_on_language_not_supported=False, raise_on_no_answer=False)`
 
 Translate a text, or return None when it cannot be translated.
 
@@ -174,7 +174,7 @@ The parameters are the same as in translate_text_with_metadata(), and raise_on_l
 
 ### translate_text_with_metadata
 
-`translate_text_with_metadata(text, target_lang, source_lang='en', use_cache=True, mymemory_email=None, deepl_key=None, google_api_key=None, google_backup_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, yandex_api_key=None, local_api_key=None, max_retries=None, retry_delay=None, total_timeout=30.0, placeholder_pattern=None, request=None)`
+`translate_text_with_metadata(text, target_lang, source_lang, use_cache=True, mymemory_email=None, deepl_key=None, google_api_key=None, google_backup_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, yandex_api_key=None, local_api_key=None, max_retries=None, retry_delay=None, total_timeout=30.0, placeholder_pattern=None, request=None)`
 
 Translate a text with the first service that succeeds.
 
@@ -182,7 +182,7 @@ Translate a text with the first service that succeeds.
 | --- | --- | --- |
 | `text` | The text to translate. | |
 | `target_lang` | Language of the translation. | |
-| `source_lang` | Language of the text. | `'en'` |
+| `source_lang` | Language of the text. | |
 | `use_cache` | Use the saved translations. | `True` |
 | `deepl_key`, `google_api_key`, `google_backup_api_key` | Replace the keys in .env. | `None` |
 | `papago_client_id`, `papago_client_secret` | Replace the keys in .env. | `None` |
@@ -202,7 +202,7 @@ Translate a text with the first service that succeeds.
 
 ### get_provider_priority
 
-`get_provider_priority(target_lang, source_lang='en', deepl_key=None, google_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, mymemory_email=None, yandex_api_key=None, local_api_key=None, request=None)`
+`get_provider_priority(target_lang, source_lang, deepl_key=None, google_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, mymemory_email=None, yandex_api_key=None, local_api_key=None, request=None)`
 
 Return the services that can translate the language pair, in order.
 
@@ -210,7 +210,7 @@ The keys replace those in .env.
 
 ### get_best_provider
 
-`get_best_provider(target_lang, source_lang='en', deepl_key=None, google_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, mymemory_email=None, yandex_api_key=None, local_api_key=None, request=None)`
+`get_best_provider(target_lang, source_lang, deepl_key=None, google_api_key=None, papago_client_id=None, papago_client_secret=None, microsoft_api_key=None, mymemory_email=None, yandex_api_key=None, local_api_key=None, request=None)`
 
 Return the first service of get_provider_priority().
 
@@ -307,18 +307,18 @@ Add a word that is not translated, such as the name of a program.
 
 ### add_translation
 
-`add_translation(text, translation, target_lang, source_lang='en')`
+`add_translation(text, translation, target_lang, source_lang)`
 
 Add a translation of your own. It replaces the previous one.
 
 It is used when the whole text is the same, also in upper and lower case. Then no service is called.
 
-| Parameter | Description | Default |
-| --- | --- | --- |
-| `text` | The text to translate. | |
-| `translation` | The translation. It must have the same placeholders and HTML tags. | |
-| `target_lang` | Language of the translation. | |
-| `source_lang` | Language of the text. | `'en'` |
+| Parameter | Description |
+| --- | --- |
+| `text` | The text to translate. |
+| `translation` | The translation. It must have the same placeholders and HTML tags. |
+| `target_lang` | Language of the translation. |
+| `source_lang` | Language of the text. |
 
 ### remove_from_glossary
 
@@ -341,7 +341,7 @@ Return the words and translations of the glossary.
 
 ### get_own_translation
 
-`get_own_translation(text, target_lang, source_lang='en')`
+`get_own_translation(text, target_lang, source_lang)`
 
 Return the translation of a text in the glossary, or None.
 

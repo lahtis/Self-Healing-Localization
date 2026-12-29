@@ -147,6 +147,11 @@ localization paths are writable, or pass explicit paths to `ui_folder` and
 - base_lang="eng" → source strings are English.
 - lang_code="fin" → user wants Finnish UI.
 
+The texts in your code can be in any language, such as Finnish (`base_lang="fin"`) or
+Chinese (`base_lang="zho"`). SHL does not guess it. Give `base_lang` in the code or in the
+config.conf of the program. Without it nothing is translated: the program shows its own
+texts and the saved translations, and SHL writes an error to the log.
+
 ### Enable machine translation
 
 Machine translation is disabled by default. Enable it when you want
@@ -154,7 +159,7 @@ missing texts to be translated automatically:
 
 ```python
 config = {"m_translation_enabled": True}
-engine = LocalizationEngine(lang_code="fin", config=config)
+engine = LocalizationEngine(base_lang="eng", lang_code="fin", config=config)
 
 text = engine.ui_text("new_key", "Hello World!")
 # → "Hei maailma!" (automatically translated to Finnish)
@@ -176,7 +181,11 @@ created automatically using the base language as the source.
 Switch languages at runtime without restarting the application:
 
 ```python
-engine = LocalizationEngine(lang_code="eng", config={"m_translation_enabled": True})
+engine = LocalizationEngine(
+    base_lang="eng",
+    lang_code="eng",
+    config={"m_translation_enabled": True},
+)
 
 # Switch to Finnish
 engine.set_language("fin")
@@ -191,10 +200,10 @@ print(engine.ui_text("greeting", "Hello!"))  # "Hej!" (machine-translated)
 
 ```python
 # UI texts: another script has its own file, a region does not
-engine = LocalizationEngine(lang_code="zh-Hans")  # → zho.json
-engine = LocalizationEngine(lang_code="zh-Hant")  # → zho-Hant.json
-engine = LocalizationEngine(lang_code="pt-BR")    # → por.json
-engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
+engine = LocalizationEngine(base_lang="eng", lang_code="zh-Hans")  # → zho.json
+engine = LocalizationEngine(base_lang="eng", lang_code="zh-Hant")  # → zho-Hant.json
+engine = LocalizationEngine(base_lang="eng", lang_code="pt-BR")    # → por.json
+engine = LocalizationEngine(base_lang="eng", lang_code="pt-PT")    # → por.json
 
 # Give the script for traditional Chinese: "zh-Hant-TW", not "zh-TW".
 ```
@@ -205,7 +214,7 @@ engine = LocalizationEngine(lang_code="pt-PT")    # → por.json
 from shl.engine.translation import translate_text
 
 # Automatically chooses the best provider
-result = translate_text("Hello World", target_lang="fin")
+result = translate_text("Hello World", target_lang="fin", source_lang="eng")
 print(result)  # "Hei maailma"
 ```
 
@@ -256,7 +265,7 @@ m_translation_enabled in your config:
 
 ```python
 config = {"m_translation_enabled": False}
-engine = LocalizationEngine(lang_code="fin", config=config)
+engine = LocalizationEngine(base_lang="eng", lang_code="fin", config=config)
 # Missing keys are created with the default value, but not translated.
 ```
 

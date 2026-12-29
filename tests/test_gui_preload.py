@@ -54,14 +54,14 @@ def test_failed_translation_stays_missing_and_is_retried(source, monkeypatch):
         return f"fi:{text}"
 
     _use_translator(monkeypatch, flaky)
-    last = list(gui_preload.preload(source, APP, "fi"))[-1]
+    last = list(gui_preload.preload(source, APP, "fi", "en"))[-1]
 
     assert _locale() == {"Three": "fi:Three"}
     assert last.missing == 2
     assert "2 translations failed" in last.message
 
     calls = _use_translator(monkeypatch, lambda text: f"fi:{text}")
-    list(gui_preload.preload(source, APP, "fi"))
+    list(gui_preload.preload(source, APP, "fi", "en"))
 
     assert sorted(calls) == ["One", "Two"]
     assert _locale() == {
@@ -71,7 +71,7 @@ def test_failed_translation_stays_missing_and_is_retried(source, monkeypatch):
 
 def test_interrupted_preload_keeps_finished_translations(source, monkeypatch):
     _use_translator(monkeypatch, lambda text: f"fi:{text}")
-    events = gui_preload.preload(source, APP, "fi")
+    events = gui_preload.preload(source, APP, "fi", "en")
 
     for event in events:
         if event.kind == "translate" and event.done == 2:
@@ -86,7 +86,7 @@ def test_unsupported_language_stops_after_first_key(source, monkeypatch):
         raise LanguageNotSupportedError("no provider")
 
     calls = _use_translator(monkeypatch, unsupported)
-    last = list(gui_preload.preload(source, APP, "fi"))[-1]
+    last = list(gui_preload.preload(source, APP, "fi", "en"))[-1]
 
     assert len(calls) == 1
     assert _locale() == {}
@@ -98,8 +98,8 @@ def test_glossary_is_used_when_no_service_has_the_language(source, monkeypatch):
         raise LanguageNotSupportedError("no provider")
 
     calls = _use_translator(monkeypatch, unsupported)
-    shl.add_translation("Two", "Kaksi", "fi")
-    last = list(gui_preload.preload(source, APP, "fi"))[-1]
+    shl.add_translation("Two", "Kaksi", "fi", "en")
+    last = list(gui_preload.preload(source, APP, "fi", "en"))[-1]
 
     assert len(calls) == 1
     assert _locale() == {"Two": "Kaksi"}
@@ -110,7 +110,7 @@ def test_glossary_is_used_when_no_service_has_the_language(source, monkeypatch):
 @pytest.mark.parametrize("code", ["fi", "fin", "fi-FI"])
 def test_file_is_the_one_that_the_library_reads(source, monkeypatch, code):
     _use_translator(monkeypatch, lambda text: f"fi:{text}")
-    list(gui_preload.preload(source, APP, code))
+    list(gui_preload.preload(source, APP, code, "en"))
     folder = Paths.app_locales_dir(APP)
 
     assert [file.name for file in folder.glob("*.json")] == ["fin.json"]
@@ -125,7 +125,7 @@ def test_texts_of_the_old_file_are_used(source, monkeypatch):
     old.write_text('{"One": "Yksi"}', encoding="utf-8")
 
     calls = _use_translator(monkeypatch, lambda text: f"fi:{text}")
-    list(gui_preload.preload(source, APP, "fi"))
+    list(gui_preload.preload(source, APP, "fi", "en"))
 
     assert sorted(calls) == ["Three", "Two"]
     assert _locale()["One"] == "Yksi"
@@ -176,7 +176,7 @@ def test_window_lists_every_text(source):
 
 def test_base_language_stores_source_text(source, monkeypatch):
     calls = _use_translator(monkeypatch, lambda text: "unused")
-    last = list(gui_preload.preload(source, APP, "en"))[-1]
+    last = list(gui_preload.preload(source, APP, "en", "en"))[-1]
 
     assert calls == []
     assert _locale("en") == {"One": "One", "Two": "Two", "Three": "Three"}
@@ -185,7 +185,23 @@ def test_base_language_stores_source_text(source, monkeypatch):
 
 def test_translation_disabled_leaves_keys_missing(source, monkeypatch):
     calls = _use_translator(monkeypatch, lambda text: "unused")
-    list(gui_preload.preload(source, APP, "fi", use_translation=False))
+    list(gui_preload.preload(source, APP, "fi", "en", use_translation=False))
 
     assert calls == []
     assert _locale() == {}
+
+
+def test_language_of_the_texts_is_required(source, monkeypatch, capsys):
+    calls = _use_translator(monkeypatch, lambda text: f"fi:{text}")
+
+    with pytest.raises(ValueError, match="base_lang"):
+        list(gui_preload.preload(source, APP, "fi", ""))
+
+    monkeypatch.chdir(source)
+    assert run_cli(["shl-gui", APP, "fi", str(source)]) == 2
+    assert "base_lang" in capsys.readouterr().err
+    assert calls == []
+
+    (source / "config.conf").write_text("[SETTINGS]\nbase_lang = en\n")
+    assert run_cli(["shl-gui", APP, "fi", str(source)]) == 0
+    assert sorted(calls) == ["One", "Three", "Two"]

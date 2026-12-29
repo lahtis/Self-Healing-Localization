@@ -47,6 +47,12 @@ KIND_READY = "ready"
 PROBLEM_NO_SERVICE = "no_service"
 PROBLEM_NO_ANSWER = "no_answer"
 PROBLEM_LANGUAGE = "language"
+PROBLEM_SOURCE_LANGUAGE = "source_language"
+
+BASE_LANG_MISSING = (
+    "The language of the texts in the program is not known. "
+    "Give base_lang in the code or in config.conf of the program."
+)
 
 PROBLEM_MESSAGES = {
     PROBLEM_NO_SERVICE: (
@@ -54,6 +60,7 @@ PROBLEM_MESSAGES = {
         "Turn one on in ~/.config/shl/shl-policy-config.json"
     ),
     PROBLEM_NO_ANSWER: "The translation services do not answer",
+    PROBLEM_SOURCE_LANGUAGE: BASE_LANG_MISSING,
     PROBLEM_LANGUAGE: "The language is not supported by the services in use",
 }
 
@@ -122,7 +129,8 @@ class PreloadEvent:
             phases.
         problem: In the last event, why the translating was stopped:
             "no_service" (no service is on), "no_answer" (the services do not
-            answer), "language" (no service has the language), or "".
+            answer), "language" (no service has the language),
+            "source_language" (base_lang is not given), or "".
     """
 
     kind: str

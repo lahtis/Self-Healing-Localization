@@ -28,7 +28,8 @@ engine = LocalizationEngine(
 print(engine.ui_text("greeting", "Hello!"))
 ```
 
-- `base_lang` on koodissa olevien tekstien kieli.
+- `base_lang` on koodissa olevien tekstien kieli. Se voi olla mikä tahansa kieli, ja se on
+  pakollinen: ilman sitä SHL ei käännä mitään.
 - `lang_code` on kieli, jonka käyttäjä näkee.
 - `m_translation_enabled` ottaa konekäännöksen käyttöön.
 

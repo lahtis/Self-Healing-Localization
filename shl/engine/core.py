@@ -27,9 +27,10 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from shl.config.settings import load_settings, to_bool
+from shl.config.settings import get_project_base_lang, load_settings, to_bool
 from shl.engine.localizer import Localizer
 from shl.engine.preload import (
+    BASE_LANG_MISSING,
     KIND_GLFM,
     KIND_LANGUAGE,
     KIND_READY,
@@ -37,6 +38,7 @@ from shl.engine.preload import (
     KIND_TRANSLATE,
     PROBLEM_LANGUAGE,
     PROBLEM_MESSAGES,
+    PROBLEM_SOURCE_LANGUAGE,
     PreloadEvent,
     ServiceWatch,
 )
@@ -92,7 +94,8 @@ class LocalizationEngine:
         lang_code: Language of the user. By default the saved setting, and
             then the language of the system.
         base_lang: Language of the texts in the code, which can be any
-            language. By default the saved setting, and then English.
+            language. It can also be in config.conf of the project. Nothing
+            is translated without it.
         ui_folder: Folder of the language files.
         template_folder: Folder of the prompt templates.
         config: Settings as a dictionary: language, base_lang,
@@ -136,11 +139,14 @@ class LocalizationEngine:
         self.ui_folder = ui_folder
         self.template_folder = template_folder
 
-        # The program knows the language of its texts. The saved setting is
-        # the same for all the programs of the user.
+        # Only the program knows the language of its texts. The setting of the
+        # user is the same for all programs, so it does not tell it.
         self._base_lang_given = bool(
-            (config or {}).get("base_lang") or base_lang
+            (config or {}).get("base_lang")
+            or base_lang
+            or get_project_base_lang()
         )
+        self._base_lang_reported = False
 
         # A value given in the code comes before the saved settings.
         self.base_lang = base_language(
@@ -510,8 +516,25 @@ class LocalizationEngine:
 
         return (
             self.m_translation_enabled
+            and not self._source_language_missing()
             and not self._is_base_language()
         )
+
+    def _source_language_missing(self) -> bool:
+        """Return True if the texts should be translated, but not from what.
+
+        The texts are then not saved either: in the file of a language they
+        would later pass for translations. The error is logged once.
+        """
+
+        if self._base_lang_given or not self.m_translation_enabled:
+            return False
+
+        if not self._base_lang_reported:
+            self._base_lang_reported = True
+            logger.error("Nothing is translated. %s", BASE_LANG_MISSING)
+
+        return True
 
     # ------------------------------------------------------------------
     # UI localization
@@ -597,7 +620,11 @@ class LocalizationEngine:
             if value is not None:
                 return value
 
-            if not can_translate and not self._substitute_language():
+            if (
+                not can_translate
+                and not self._source_language_missing()
+                and not self._substitute_language()
+            ):
                 self._save_ui_text(localizer, validated_key, default_value)
 
         return default_value
@@ -778,6 +805,9 @@ class LocalizationEngine:
             language = self.lang_code
             can_translate = self._can_translate()
 
+        if self._source_language_missing():
+            return
+
         if not can_translate or source_lang == self.base_lang:
             for key, value in source_ui.texts.items():
                 if key in localizer:
@@ -835,10 +865,7 @@ class LocalizationEngine:
         """
 
         if not self._base_lang_given:
-            raise ValueError(
-                "The language of the texts in the program is not known. "
-                "The program must give base_lang to LocalizationEngine."
-            )
+            raise ValueError(BASE_LANG_MISSING)
 
         if not self.validator.is_valid(language, strict=True):
             raise ValueError(f"Unknown language: {language}")
@@ -954,7 +981,9 @@ class LocalizationEngine:
             folder=self.ui_folder,
         )
 
-        if keys:
+        source_missing = self._source_language_missing()
+
+        if keys and not source_missing:
             for key, default in keys.items():
                 if not base_localizer.get_text(key):
                     base_localizer.set_text(key, default or key)
@@ -996,7 +1025,9 @@ class LocalizationEngine:
         problem = ""
         translated_count = 0
 
-        if (
+        if include_translation and missing and source_missing:
+            problem = PROBLEM_SOURCE_LANGUAGE
+        elif (
             include_translation
             and missing
             and self.m_translation_enabled

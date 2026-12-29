@@ -15,6 +15,7 @@ from pathlib import Path
 
 from shl.engine.localizer import Localizer
 from shl.engine.preload import (
+    BASE_LANG_MISSING,
     KIND_LANGUAGE,
     KIND_READY,
     KIND_SCAN,
@@ -28,7 +29,6 @@ from shl.extract.scanner import merge_keys, scan_tree
 from shl.gui.paths import Paths
 from shl.json_file import write_json
 from shl.language_parser import LanguageParser
-from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.language_file import locked_folder
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ def preload(
     source_path: Path,
     app_name: str,
     lang_code: str,
-    base_lang: str = DEFAULT_LANGUAGE,
+    base_lang: str,
     use_translation: bool = True,
 ) -> Iterator[PreloadEvent]:
     """Scan source, translate missing keys, yield progress events.
@@ -88,8 +88,14 @@ def preload(
     language. Keys that could not be translated stay missing, so the
     next run tries them again.
 
+    base_lang is the language of the texts in the code. ValueError is raised
+    if it is empty.
+
     Every step yields PreloadEvent so the caller can display progress.
     """
+    if not base_lang:
+        raise ValueError(BASE_LANG_MISSING)
+
     Paths.ensure_all(app_name)
     lang_file = Paths.app_lang_file(app_name, lang_code)
     source_path = Path(source_path)

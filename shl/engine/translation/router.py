@@ -17,7 +17,6 @@ from shl.config.policy_manager import ConfigManager
 from shl.engine.language_detection.detection_router import detect_language
 from shl.engine.translation.html import HTMLDetector
 from shl.language_parser import LanguageParser
-from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value
 from shl.utils.safe_http import SafeHTTPError
 
@@ -415,7 +414,7 @@ def _has_any_paid_key() -> bool:
 
 def get_provider_priority(
     target_lang: str,
-    source_lang: str = DEFAULT_LANGUAGE,
+    source_lang: str,
     deepl_key: str | None = None,
     google_api_key: str | None = None,
     papago_client_id: str | None = None,
@@ -633,7 +632,7 @@ def get_provider_retry_delay(
 
 def get_best_provider(
     target_lang: str,
-    source_lang: str = DEFAULT_LANGUAGE,
+    source_lang: str,
     deepl_key: str | None = None,
     google_api_key: str | None = None,
     papago_client_id: str | None = None,
@@ -842,7 +841,7 @@ def add_translation(
     text: str,
     translation: str,
     target_lang: str,
-    source_lang: str = DEFAULT_LANGUAGE,
+    source_lang: str,
 ) -> None:
     """Add a translation of your own. It replaces the previous one.
 
@@ -880,7 +879,7 @@ def remove_from_glossary(text: str, target_lang: str | None = None) -> int:
 def get_own_translation(
     text: str,
     target_lang: str,
-    source_lang: str = DEFAULT_LANGUAGE,
+    source_lang: str,
 ) -> str | None:
     """Return the translation of a text in the glossary, or None."""
     if not _glossary.read().translations:
@@ -972,7 +971,7 @@ def _is_answer(error: BaseException) -> bool:
 def translate_text_with_metadata(
     text: str,
     target_lang: str,
-    source_lang: str = DEFAULT_LANGUAGE,
+    source_lang: str,
     use_cache: bool = True,
     mymemory_email: str | None = None,
     deepl_key: str | None = None,
@@ -1703,7 +1702,7 @@ def _accept_unchanged_translation(
 def translate_text(
     text: str,
     target_lang: str,
-    source_lang: str = DEFAULT_LANGUAGE,
+    source_lang: str,
     use_cache: bool = True,
     mymemory_email: str | None = None,
     deepl_key: str | None = None,

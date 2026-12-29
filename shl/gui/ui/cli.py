@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 
+from shl.engine.preload import BASE_LANG_MISSING
 from shl.gui.app_config import AppConfig
 from shl.gui.paths import Paths
 from shl.gui.preload import preload
@@ -28,6 +29,9 @@ def run_cli(argv=None):
 
     try:
         Paths.app_lang_file(app_name, lang_code)
+
+        if not config.base_lang:
+            raise ValueError(BASE_LANG_MISSING)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

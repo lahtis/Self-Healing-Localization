@@ -75,6 +75,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** the language of the texts in the program must be given, because it can be
+  any language. English is no longer assumed. Without `base_lang` in the code or in
+  `config.conf`, nothing is translated or saved: the program shows its own texts, and an
+  error is written to the log. `base_lang` in `shl-config.json` is not used for this.
+  `translate_text()`, `translate_text_with_metadata()`, `add_translation()` and
+  `get_own_translation()` require `source_lang`. `shl-gui` and `shl glossary add` end with
+  an error if the language is not known.
 - The language list of a service is fetched again when it is older than 7 days, so SHL
   notices the languages that a service adds. If the service does not answer, the old list
   is used and the service is asked again an hour later at the earliest.

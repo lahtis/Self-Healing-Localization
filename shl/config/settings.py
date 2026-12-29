@@ -102,6 +102,17 @@ def load_settings() -> dict[str, Any]:
     return settings
 
 
+def get_project_base_lang() -> str | None:
+    """Return base_lang in config.conf of the project, if any.
+
+    The setting of the user does not tell the language of one program, because
+    it is the same for all of them.
+    """
+    language = _read_project_settings().get("base_lang")
+
+    return language.strip() or None if isinstance(language, str) else None
+
+
 def get_saved_language() -> str | None:
     """Return the saved language of the user interface, if any."""
     language = load_settings().get("language")

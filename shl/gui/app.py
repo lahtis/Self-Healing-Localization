@@ -10,6 +10,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from shl.engine.preload import BASE_LANG_MISSING
 from shl.gui.app_config import AppConfig
 from shl.gui.localizer import GuiLocalizer
 from shl.gui.paths import Paths
@@ -30,7 +31,7 @@ class ShlGuiApp(Gtk.Application):
         self._parse_args()
 
         self.config = None
-        self.base_lang = DEFAULT_LANGUAGE
+        self.base_lang = ""
 
     def _parse_args(self):
         """Parse minimal CLI args: app_name, lang_code, source_path."""
@@ -53,6 +54,9 @@ class ShlGuiApp(Gtk.Application):
     def _load(self):
         # An unknown language ends the program here.
         Paths.app_lang_file(self.app_name, self.lang_code)
+
+        if not self.base_lang:
+            raise ValueError(BASE_LANG_MISSING)
 
         try:
             yield from preload(

@@ -221,4 +221,4 @@ def test_router_tells_that_no_service_is_on(monkeypatch):
     monkeypatch.setattr(router, "get_provider_priority", lambda **_: [])
 
     with pytest.raises(NoServiceEnabledError):
-        router.translate_text("Nothing here", "fi", raise_on_no_answer=True)
+        router.translate_text("Nothing here", "fi", "en", raise_on_no_answer=True)

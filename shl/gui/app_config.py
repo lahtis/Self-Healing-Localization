@@ -2,6 +2,7 @@
 import json
 from typing import Any, ClassVar
 
+from shl.config.settings import get_project_base_lang
 from shl.gui.paths import Paths
 from shl.json_file import write_json
 from shl.utils.defaults import DEFAULT_LANGUAGE
@@ -12,7 +13,8 @@ class AppConfig:
 
     DEFAULT_DATA: ClassVar[dict[str, Any]] = {
         "language": DEFAULT_LANGUAGE,
-        "base_lang": DEFAULT_LANGUAGE,
+        # Language of the texts in the code. It is not guessed.
+        "base_lang": "",
     }
 
     def __init__(self, app_name: str):
@@ -60,4 +62,5 @@ class AppConfig:
 
     @property
     def base_lang(self) -> str:
-        return str(self.get("base_lang", DEFAULT_LANGUAGE))
+        """Language of the texts in the code, or "" if it is not known."""
+        return str(self.get("base_lang") or get_project_base_lang() or "")

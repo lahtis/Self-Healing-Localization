@@ -35,7 +35,7 @@ In `shl-config.json`, add a `general` section next to the other sections:
 | Setting | Description | Default |
 |--------|-------------|-------------|
 | language | Language of the user interface | The language of the system |
-| base_lang | Language of the texts in the source code | en |
+| base_lang | Language of the texts in the source code. Required for translating, see below | – |
 | m_translation_enabled | Translate missing texts by machine | false |
 | fallback_to_base | Show the base language when a text is missing | true |
 
@@ -46,6 +46,10 @@ Each setting is taken from the first place that has it:
 3. `general` in `~/.config/shl/shl-config.json`
 4. Only for the language: the environment variables `SHL_LANGUAGE` and then `LANG`
 5. The default
+
+`base_lang` belongs to the program, because the texts of each program can be in a different
+language. Nothing is translated unless it is given in the code or in `config.conf`. The
+value in `shl-config.json` is the same for all programs, so it is not used for translating.
 
 A saved language always comes before the language of the system. The settings are read
 when `LocalizationEngine` is created.

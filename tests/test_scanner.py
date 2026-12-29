@@ -92,6 +92,7 @@ def test_preload_translates_the_text_without_its_context(
     monkeypatch.setattr("shl.engine.core.translate_text", translate)
     engine = LocalizationEngine(
         lang_code="fin",
+        base_lang="eng",
         ui_folder=str(tmp_path / "locales"),
         config={"m_translation_enabled": True},
     )

@@ -24,6 +24,7 @@ from pathlib import Path
 from shl.engine import LocalizationEngine
 
 engine = LocalizationEngine(
+    base_lang="eng",
     lang_code="fin",
     config={"m_translation_enabled": True},
 )
@@ -163,8 +164,10 @@ services and the same order as the engine.
 ```python
 from shl.engine.translation import translate_text
 
-print(translate_text("Hello world", target_lang="fin"))
+print(translate_text("Hello world", target_lang="fin", source_lang="eng"))
 ```
+
+Both languages are required: into which language, and from which one.
 
 It returns `None` when the text cannot be translated. To find out why, use
 `translate_text_with_metadata()`. It raises an exception instead, and its result also
@@ -174,7 +177,9 @@ tells which service translated the text:
 from shl.engine.translation import TranslationError, translate_text_with_metadata
 
 try:
-    result = translate_text_with_metadata("Hello world", target_lang="fin")
+    result = translate_text_with_metadata(
+        "Hello world", target_lang="fin", source_lang="eng"
+    )
     print(result.translated_text, result.source)
 except TranslationError as error:
     print("Not translated:", error)
@@ -221,7 +226,7 @@ shl.keep_word("My Application")
 A **translation of your own**, used when the whole text is the same:
 
 ```bash
-shl glossary add "Branch" "Haara" fi
+shl glossary add "Branch" "Haara" fi --from en
 ```
 
 No service is called for such a text. The word is not replaced inside a longer text such as
@@ -231,7 +236,7 @@ No service is called for such a text. The word is not replaced inside a longer t
 | --- | --- |
 | `shl glossary` | Shows the glossary |
 | `shl glossary keep Signal fi` | Keeps the word only in Finnish |
-| `shl glossary add "Branch" "Haara" fi --from en` | Tells also the language of the text. The default is `base_lang` in the settings |
+| `shl glossary add "Branch" "Haara" fi --from en` | Adds a translation. `--from` is the language of the text. It can be left out if `base_lang` is in the settings |
 | `shl glossary remove "Branch"` | Removes the word and its translations. Add a language to remove only that one |
 
 - Upper and lower case are different also in your own translations.

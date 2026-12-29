@@ -125,26 +125,26 @@ def test_reading_does_not_create_the_file():
 
 
 def test_languages_are_the_same_in_every_form():
-    shl.add_translation("Branch", "Haara", "fi-FI")
+    shl.add_translation("Branch", "Haara", "fi-FI", "en")
 
-    assert shl.get_own_translation("Branch", "fin") == "Haara"
+    assert shl.get_own_translation("Branch", "fin", "en") == "Haara"
     assert shl.get_own_translation("Branch", "fi", "en-GB") == "Haara"
-    assert shl.get_own_translation("Branch", "sv") is None
+    assert shl.get_own_translation("Branch", "sv", "en") is None
 
 
 def test_scripts_are_different_languages():
-    shl.add_translation("Branch", "分支", "zh")
+    shl.add_translation("Branch", "分支", "zh", "en")
 
-    assert shl.get_own_translation("Branch", "zh-CN") == "分支"
-    assert shl.get_own_translation("Branch", "zh-Hant") is None
+    assert shl.get_own_translation("Branch", "zh-CN", "en") == "分支"
+    assert shl.get_own_translation("Branch", "zh-Hant", "en") is None
 
 
 def test_spaces_around_the_text_stay():
-    shl.add_translation(" Branch ", " Haara ", "fi")
+    shl.add_translation(" Branch ", " Haara ", "fi", "en")
 
-    assert shl.get_own_translation(" Branch\n", "fi") == " Haara\n"
-    assert shl.get_own_translation("branch", "fi") is None
-    assert shl.get_own_translation("  ", "fi") is None
+    assert shl.get_own_translation(" Branch\n", "fi", "en") == " Haara\n"
+    assert shl.get_own_translation("branch", "fi", "en") is None
+    assert shl.get_own_translation("  ", "fi", "en") is None
 
 
 @pytest.mark.parametrize(
@@ -153,20 +153,20 @@ def test_spaces_around_the_text_stay():
 )
 def test_wrong_translation_is_refused(text, translation):
     with pytest.raises(ValueError):
-        shl.add_translation(text, translation, "fi")
+        shl.add_translation(text, translation, "fi", "en")
 
 
 def test_unknown_language_is_refused_when_adding():
     with pytest.raises(ValueError, match="klingon"):
         shl.keep_word("Slack", "klingon")
 
-    shl.add_translation("Branch", "Haara", "fi")
-    assert shl.get_own_translation("Branch", "klingon") is None
+    shl.add_translation("Branch", "Haara", "fi", "en")
+    assert shl.get_own_translation("Branch", "klingon", "en") is None
 
 
 def test_remove_one_language_or_all():
-    shl.add_translation("Branch", "Haara", "fi")
-    shl.add_translation("Branch", "Gren", "sv")
+    shl.add_translation("Branch", "Haara", "fi", "en")
+    shl.add_translation("Branch", "Gren", "sv", "en")
     shl.keep_word("Branch")
 
     assert shl.remove_from_glossary("Branch", "sv") == 1
@@ -203,7 +203,7 @@ def test_broken_file_is_reported_once_and_not_overwritten(caplog):
     glossary.GLOSSARY_FILE.write_bytes(content)
 
     for _ in range(3):
-        assert shl.get_own_translation("Branch", "fi") is None
+        assert shl.get_own_translation("Branch", "fi", "en") is None
 
     assert sum("cannot be used" in line for line in caplog.messages) == 1
 
@@ -252,11 +252,11 @@ def service(monkeypatch):
 
 
 def translate(text, **options):
-    return router.translate_text_with_metadata(text, "fi", **options)
+    return router.translate_text_with_metadata(text, "fi", "en", **options)
 
 
 def test_own_translation_needs_no_service(service):
-    shl.add_translation("Branch", "Haara", "fi")
+    shl.add_translation("Branch", "Haara", "fi", "en")
     result = translate("Branch")
 
     assert (result.translated_text, result.source) == ("Haara", "glossary")
@@ -328,7 +328,7 @@ def test_engine_uses_the_glossary_without_a_service(unsupported):
     engine = LocalizationEngine(
         lang_code="fi", base_lang="en", config={"m_translation_enabled": True}
     )
-    shl.add_translation("Branch", "Haara", "fi")
+    shl.add_translation("Branch", "Haara", "fi", "en")
 
     assert engine.ui_text("other", "Other") == "Other"
     assert engine.ui_text("branch", "Branch") == "Haara"
@@ -345,7 +345,7 @@ def test_preload_uses_the_glossary_without_a_service(unsupported, tmp_path):
     engine = LocalizationEngine(
         lang_code="fi", base_lang="en", config={"m_translation_enabled": True}
     )
-    shl.add_translation("Branch", "Haara", "fi")
+    shl.add_translation("Branch", "Haara", "fi", "en")
     list(engine.preload(source_path=source))
 
     assert engine.ui_localizer.get_text("b", fallback=False) == "Haara"
@@ -371,3 +371,11 @@ def test_command(capsys):
     assert main(["glossary", "remove", "Slack"]) == 1
     assert main(["glossary", "keep", "Slack", "klingon"]) == 2
     assert "klingon" in capsys.readouterr().err
+
+
+def test_command_does_not_guess_the_language_of_the_text(monkeypatch, capsys):
+    monkeypatch.setattr("shl.glossary_cli.load_settings", dict)
+
+    assert main(["glossary", "add", "Haara", "Branch", "en"]) == 2
+    assert "--from" in capsys.readouterr().err
+    assert shl.get_glossary()["translations"] == []
