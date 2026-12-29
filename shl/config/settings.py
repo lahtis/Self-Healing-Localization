@@ -17,12 +17,28 @@ from pathlib import Path
 from typing import Any
 
 from shl.config.config import get_config_value
+from shl.config.config_check import check_project_settings, similar_name
 
 logger = logging.getLogger(__name__)
 
 PROJECT_FILE = "config.conf"
 PROJECT_SECTION = "SETTINGS"
 USER_SECTION = "general"
+
+# The problems that were logged the last time. The file is read many times,
+# and the same problems are logged only once.
+_reported: list[str] = []
+
+
+def _report(problems: list[str]) -> None:
+    """Log the problems in the file of the project if they are new."""
+    global _reported
+
+    if problems != _reported:
+        for problem in problems:
+            logger.warning("%s: %s", Path(PROJECT_FILE).absolute(), problem)
+
+    _reported = problems
 
 
 def _read_project_settings() -> dict[str, Any]:
@@ -42,9 +58,20 @@ def _read_project_settings() -> dict[str, Any]:
         return {}
 
     if not parser.has_section(PROJECT_SECTION):
+        section = similar_name(PROJECT_SECTION, parser.sections())
+        _report(
+            [f"Unknown section [{section}]. Did you mean [{PROJECT_SECTION}]?"]
+            if section
+            else []
+        )
         return {}
 
-    return dict(parser.items(PROJECT_SECTION))
+    settings, problems = check_project_settings(
+        dict(parser.items(PROJECT_SECTION)), USER_SECTION
+    )
+    _report(problems)
+
+    return settings
 
 
 def _read_user_settings() -> dict[str, Any]:

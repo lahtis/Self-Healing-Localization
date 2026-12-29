@@ -21,7 +21,7 @@ shl/
 ├── config/
 │   ├── settings.py              config.conf and "general" of shl-config.json
 │   ├── config.py                shl-config.json
-│   ├── config_check.py          Checks the names and values in shl-config.json
+│   ├── config_check.py          Checks the names and values in both files
 │   ├── policy_manager.py        shl-policy-config.json
 │   └── provider_capabilities.py What each service can do
 ├── extract/                     shl-extract: finds the texts in the source code

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `config.conf` is checked in the same way as `shl-config.json`. The application's own
+  settings in the same section are not reported. A wrong value no longer hides the right
+  one in `shl-config.json`.
 - The names and values in `shl-config.json` are checked when the file is read. A misspelled
   name is reported with the name that was probably meant. A wrong value is reported and
   ignored. The file itself is not changed.

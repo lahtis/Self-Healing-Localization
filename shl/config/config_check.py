@@ -2,7 +2,7 @@
 File: shl/config/config_check.py
 License: MIT
 Description:
-    Checks the names and values in shl-config.json.
+    Checks the names and values in shl-config.json and config.conf.
 
     The settings and their types are in shl/data/config_schema.json. A
     wrong value is left out, so that SHL works as if it was not given. The
@@ -57,6 +57,10 @@ def _is_address(value: object) -> bool:
     except ValueError:
         return False
 
+
+# How much a name in config.conf must resemble a setting of SHL, from 0 to 1.
+# The application may have settings of its own in the same section.
+PROJECT_SIMILARITY = 0.75
 
 # Type in the schema: (test, description for the user)
 _TYPES = {
@@ -151,3 +155,47 @@ def check_config(
             target[name] = default[name]
 
     return checked, problems
+
+
+def check_project_settings(
+    settings: dict[str, str],
+    section: str,
+) -> tuple[dict[str, str], list[str]]:
+    """Return the settings of a project without wrong values, and the problems.
+
+    The settings are the same as in "general" of shl-config.json. The names
+    of the application's own settings are not reported.
+    """
+    prefix = f"{section}."
+    known = {name[len(prefix) :]: name for name in SETTINGS if name.startswith(prefix)}
+    checked = dict(settings)
+    problems: list[str] = []
+
+    for name, value in settings.items():
+        if name in known:
+            is_valid, description = _TYPES[SETTINGS[known[name]]]
+
+            # An empty value means that the setting is not given.
+            if value.strip() and not is_valid(value):
+                del checked[name]
+                problems.append(f"{name} must be {description}. It is ignored.")
+
+            continue
+
+        close = difflib.get_close_matches(
+            name, sorted(set(known) - set(settings)), n=1, cutoff=PROJECT_SIMILARITY
+        )
+
+        if close:
+            problems.append(f"Unknown setting {name}. Did you mean {close[0]}?")
+
+    return checked, problems
+
+
+def similar_name(name: str, names: list[str]) -> str | None:
+    """Return the name that was probably meant, whatever the letter case."""
+    lowered = {other.lower(): other for other in names}
+    close = difflib.get_close_matches(
+        name.lower(), list(lowered), n=1, cutoff=PROJECT_SIMILARITY
+    )
+    return lowered[close[0]] if close else None

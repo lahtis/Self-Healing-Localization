@@ -145,3 +145,78 @@ def test_localizers_use_the_same_order(user):
     write_project("language = est")
     assert Localizer().lang_code == "est"
     assert TemplateLocalizer().lang_code == "est"
+
+
+@pytest.fixture
+def warnings(monkeypatch, caplog):
+    """The warnings about config.conf, as if nothing was logged before."""
+    monkeypatch.setattr(settings, "_reported", [])
+    return lambda: [
+        record.getMessage().partition(": ")[2]
+        for record in caplog.records
+        if record.name == settings.__name__
+    ]
+
+
+@pytest.mark.parametrize(
+    "text, message",
+    [
+        ("langauge = fin", "Unknown setting langauge. Did you mean language?"),
+        ("Base_lnag = fin", "Unknown setting base_lnag. Did you mean base_lang?"),
+        (
+            "m_translation = true",
+            "Unknown setting m_translation. Did you mean m_translation_enabled?",
+        ),
+        (
+            "fallback_to_base = maybe",
+            "fallback_to_base must be true or false. It is ignored.",
+        ),
+    ],
+)
+def test_mistake_in_the_project_file_is_logged_once(warnings, text, message):
+    write_project(text)
+
+    LocalizationEngine()
+    LocalizationEngine()
+
+    assert warnings() == [message]
+
+
+def test_settings_of_the_application_are_not_reported(warnings):
+    write_project(
+        "language = fin\nlanguages = fin, swe\npassword = x\ntheme = dark\n"
+        "timeout_minutes = 5\nusername = y\nport = 8080\ndatabase = z"
+    )
+
+    assert language(LocalizationEngine()) == "fin"
+    assert warnings() == []
+
+
+@pytest.mark.parametrize("name", ["settings", "SETTING", "Settings"])
+def test_misspelled_section_is_reported(warnings, name):
+    Path("config.conf").write_text(f"[{name}]\nlanguage = fin\n", encoding="utf-8")
+    LocalizationEngine()
+
+    assert warnings() == [f"Unknown section [{name}]. Did you mean [SETTINGS]?"]
+
+
+def test_file_without_a_section_for_shl_is_not_reported(warnings):
+    Path("config.conf").write_text("[DATABASE]\nhost = x\n", encoding="utf-8")
+    LocalizationEngine()
+
+    assert warnings() == []
+
+
+def test_mistake_is_logged_again_after_it_has_been_corrected(warnings):
+    for text in ("langauge = fin", "language = fin", "langauge = fin"):
+        write_project(text)
+        settings.load_settings()
+
+    assert len(warnings()) == 2
+
+
+def test_wrong_project_value_does_not_hide_the_value_of_the_user(user):
+    user["general"] = {"m_translation_enabled": True}
+    write_project("m_translation_enabled = maybe")
+
+    assert LocalizationEngine().m_translation_enabled is True

@@ -50,10 +50,10 @@ Each setting is taken from the first place that has it:
 A saved language always comes before the language of the system. The settings are read
 when `LocalizationEngine` is created.
 
-### Mistakes in shl-config.json
+### Mistakes in the files
 
-SHL checks the names and values in `shl-config.json` when it reads the file, and writes a
-warning to the log:
+SHL checks the names and values in both files when it reads them, and writes a warning to
+the log:
 
 ```text
 Unknown setting general.langauge. Did you mean general.language?
@@ -62,7 +62,10 @@ providers.libretranslate.url must be an address that starts with http:// or http
 ```
 
 A wrong value is ignored, and the other settings are used as usual. SHL does not change
-the file, and the warning does not show the value.
+the files, and the warning does not show the value.
+
+`[SETTINGS]` in `config.conf` may also have settings of the application itself, such as
+`theme`. SHL warns only about a name that resembles one of its own settings.
 
 ### Why there is no config.toml
 
