@@ -29,7 +29,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from re import Pattern
 
-from .exceptions import TranslationError, UnchangedTranslationError
+from .exceptions import NoTranslationError, TranslationError, UnchangedTranslationError
+from .glossary import find_words
 from .html import (
     HTMLDetector,
     HTMLTextProcessor,
@@ -180,8 +181,9 @@ class TranslationProcessor:
                 request
             )
         else:
-            translated, placeholder_count = self._process_plain(
-                request
+            translated, placeholder_count = self._keep_words(
+                request,
+                self._process_plain,
             )
 
         return ProcessingResult(
@@ -189,6 +191,68 @@ class TranslationProcessor:
             had_html=had_html,
             placeholder_count=placeholder_count,
         )
+
+    def _protect_words(
+        self,
+        request: TranslationRequest,
+    ) -> tuple[str, PlaceholderProtector]:
+        """Return the text with its placeholders and kept words protected."""
+
+        def find(text: str) -> list[tuple[int, int]]:
+            finder = self._create_placeholder_protector()
+            spans = finder._get_spans(text) if finder is not None else []
+
+            return spans + [
+                (start, end)
+                for start, end in find_words(text, request.keep_words)
+                if all(end <= first or start >= last for first, last in spans)
+            ]
+
+        protector = PlaceholderProtector(matcher=find)
+        return protector.protect(request.text), protector
+
+    def _keep_words(
+        self,
+        request: TranslationRequest,
+        translate: Callable[[TranslationRequest], tuple[str, int]],
+    ) -> tuple[str, int]:
+        """
+        Translate a text so that its kept words are not translated.
+
+        The text is first translated as it is, because a service that knows
+        the word can also inflect it. Only if a word is lost, the text is
+        translated again with the words protected. If that fails too, the
+        next service is tried.
+        """
+        kept = Counter(
+            request.text[start:end]
+            for start, end in find_words(request.text, request.keep_words)
+        )
+
+        if not kept:
+            return translate(request)
+
+        text, protector = self._protect_words(request)
+
+        if not self._has_words(text):
+            return request.text, protector.protected_count()
+
+        translated, count = translate(request)
+
+        if all(translated.count(word) >= kept[word] for word in kept):
+            return translated, count
+
+        try:
+            return (
+                protector.restore(
+                    self._translate(self._copy_request_with_text(request, text))
+                ),
+                protector.protected_count(),
+            )
+        except PlaceholderIntegrityError as error:
+            raise NoTranslationError(
+                f"A word of the glossary was lost: {', '.join(kept)}"
+            ) from error
 
     def _create_placeholder_protector(
         self,
@@ -286,11 +350,30 @@ class TranslationProcessor:
         ) -> str:
             nonlocal placeholder_count
 
-            node_request = self._copy_request_with_text(
-                request,
-                node_text,
+            translated, count = self._keep_words(
+                self._copy_request_with_text(request, node_text),
+                translate_node_request,
+            )
+            placeholder_count += count
+
+            # Services drop the spaces around a text, which would join
+            # words on both sides of a tag.
+            text = node_text.strip()
+
+            if not text:
+                return node_text
+
+            start = node_text.index(text)
+
+            return (
+                node_text[:start]
+                + translated.strip()
+                + node_text[start + len(text):]
             )
 
+        def translate_node_request(
+            node_request: TranslationRequest,
+        ) -> tuple[str, int]:
             protector = self._create_placeholder_protector()
 
             prepared_request = self._prepare_request(
@@ -308,35 +391,19 @@ class TranslationProcessor:
             if protector is not None:
                 try:
                     protector.validate(translated)
-                    translated = protector.restore(
-                        translated
-                    )
-
-                    placeholder_count += (
-                        protector.protected_count()
+                    return (
+                        protector.restore(translated),
+                        protector.protected_count(),
                     )
                 except PlaceholderIntegrityError:
                     logger.warning(
                         "Placeholder lost in HTML translation for %r; "
                         "falling back to the original node text.",
-                        node_text,
+                        node_request.text,
                     )
-                    return node_text
+                    return node_request.text, 0
 
-            # Services drop the spaces around a text, which would join
-            # words on both sides of a tag.
-            text = node_text.strip()
-
-            if not text:
-                return node_text
-
-            start = node_text.index(text)
-
-            return (
-                node_text[:start]
-                + translated.strip()
-                + node_text[start + len(text):]
-            )
+            return translated, 0
 
         processor = HTMLTextProcessor(
             translate_text_node

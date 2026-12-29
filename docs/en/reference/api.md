@@ -8,6 +8,7 @@ code with `tools/api_reference.py`, so change the docstrings and not this page.
 - [Localizer and TemplateLocalizer](#localizer-and-templatelocalizer)
 - [Translation functions](#translation-functions)
 - [Use and limits of the services](#use-and-limits-of-the-services)
+- [Glossary](#glossary)
 - [TranslationRequest](#translationrequest)
 - [TranslationResult](#translationresult)
 - [Exceptions](#exceptions)
@@ -274,6 +275,71 @@ Set how many characters a service may translate.
 
 Start the count of one service, or of all, from zero.
 
+## Glossary
+
+```python
+from shl import (
+    keep_word,
+    add_translation,
+    remove_from_glossary,
+    get_glossary,
+    get_own_translation,
+)
+```
+
+See [Glossary](../guides/usage.md#glossary).
+
+### keep_word
+
+`keep_word(word, target_lang=None)`
+
+Add a word that is not translated, such as the name of a program.
+
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `word` | The word, or several words. Upper and lower case are different. | |
+| `target_lang` | Language in which the word is kept. By default all languages. | `None` |
+
+### add_translation
+
+`add_translation(text, translation, target_lang, source_lang='en')`
+
+Add a translation of your own. It replaces the previous one.
+
+It is used when the whole text is the same, also in upper and lower case. Then no service is called.
+
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `text` | The text to translate. | |
+| `translation` | The translation. It must have the same placeholders and HTML tags. | |
+| `target_lang` | Language of the translation. | |
+| `source_lang` | Language of the text. | `'en'` |
+
+### remove_from_glossary
+
+`remove_from_glossary(text, target_lang=None)`
+
+Remove a word and its translations, and return how many there were.
+
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `text` | The word or the text. | |
+| `target_lang` | Remove only what was added for this language. By default everything is removed. | `None` |
+
+### get_glossary
+
+`get_glossary()`
+
+Return the words and translations of the glossary.
+
+"kept_words" has the words that are not translated, and "translations" has your own translations. A target_lang that is None means all languages.
+
+### get_own_translation
+
+`get_own_translation(text, target_lang, source_lang='en')`
+
+Return the translation of a text in the glossary, or None.
+
 ## TranslationRequest
 
 ```python
@@ -293,6 +359,7 @@ Tells more about a text. A service ignores what it does not support.
 | `honorific` | Polite style of Papago. | `None` |
 | `glossary` | Terms and their translations. | `None` |
 | `glossary_id` | Glossary saved in DeepL. | `None` |
+| `keep_words` | Words that are not translated, in addition to those in the glossary of SHL. | `()` |
 | `style` | Free description of the style. No service uses it yet. | `None` |
 | `style_id` | Style rules saved in DeepL. | `None` |
 | `html_format` | The text is HTML. SHL also notices this by itself. | `False` |

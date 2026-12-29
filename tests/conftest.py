@@ -56,6 +56,15 @@ def _own_usage_file(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(usage_tracker, "USAGE_FILE", folder / "usages.sql")
 
 
+@pytest.fixture(autouse=True)
+def _own_glossary_file(tmp_path_factory, monkeypatch):
+    """Do not read or change the glossary of the user."""
+    from shl.engine.translation import glossary
+
+    folder = tmp_path_factory.mktemp("glossary")
+    monkeypatch.setattr(glossary, "GLOSSARY_FILE", folder / "glossary.sql")
+
+
 @pytest.fixture
 def temp_locales_dir():
     """Create a temporary locales directory for tests."""

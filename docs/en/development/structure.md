@@ -16,6 +16,7 @@ shl/
 │       ├── placeholder.py       Keeps placeholders such as {name}
 │       ├── cache.py             Saved translations
 │       ├── provider_cache.py    Languages that the services support
+│       ├── glossary.py          Words that are not translated, and own translations
 │       ├── usage_tracker.py     Counts the characters and stops at the limits
 │       ├── memory/              Translation memory in MyMemory.dev
 │       └── providers/           One module for each service
@@ -41,6 +42,7 @@ shl/
 ├── manager.py                   Preloaders of applications
 ├── cli.py                       shl
 ├── clean_cli.py                 shl clean
+├── glossary_cli.py              shl glossary
 └── usage_cli.py                 shl usage
 tests/                           pytest
 docs/                            Documentation
@@ -51,9 +53,10 @@ docs/                            Documentation
 1. `LocalizationEngine` looks for the key in the file of the language.
 2. If the key is missing and machine translation is on, the engine asks the router for
    a translation.
-3. The router looks in the cache and in the translation memory, if it is on. Then it
+3. The router looks in the glossary, in the cache and in the translation memory, if it is on. Then it
    tries the enabled services in the order of the policy.
-4. The processor protects the placeholders and the HTML, and sends the text.
+4. The processor protects the placeholders and the HTML, and sends the text. If a word of
+   the glossary is lost, it sends the text again with the word protected.
 5. The translation is saved to the file of the language. If every service failed,
    nothing is saved and the user sees the default text.
 

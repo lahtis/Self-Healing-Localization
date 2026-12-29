@@ -29,6 +29,7 @@ from .exceptions import (
     ServiceUnavailableError,
     TranslationError,
 )
+from .glossary import Glossary
 from .html import clean_plain_text, has_hidden_markup, is_plain_text
 from .memory.memory_manager import MemoryManager
 from .metadata import TranslationRequest, TranslationResult
@@ -94,6 +95,7 @@ _translation_cache = TranslationCache(
 _memory_manager = MemoryManager()
 
 _usage = UsageTracker()
+_glossary = Glossary()
 
 _mymemory_registry = MyMemoryRegistry()
 _libre_registry = LibreTranslateRegistry()
@@ -769,6 +771,152 @@ def _counted(
 
 
 # ---------------------------------------------------------------------------
+# GLOSSARY
+# ---------------------------------------------------------------------------
+
+def _glossary_language(language: str) -> str:
+    try:
+        return language_parser.get_text_id(language)
+    except ValueError:
+        raise ValueError(f"GLFM does not have the language '{language}'") from None
+
+
+def get_glossary() -> dict[str, list[dict[str, str | None]]]:
+    """Return the words and translations of the glossary.
+
+    "kept_words" has the words that are not translated, and "translations"
+    has your own translations. A target_lang that is None means all
+    languages.
+    """
+    content = _glossary.read()
+
+    return {
+        "kept_words": [
+            {"word": word, "target_lang": target or None}
+            for word, target in sorted(content.kept_words)
+        ],
+        "translations": [
+            {
+                "text": text,
+                "translation": translation,
+                "target_lang": target,
+                "source_lang": source,
+            }
+            for (source, text, target), translation in sorted(
+                content.translations.items(), key=lambda row: (row[0][1], row[0])
+            )
+        ],
+    }
+
+
+def keep_word(word: str, target_lang: str | None = None) -> None:
+    """Add a word that is not translated, such as the name of a program.
+
+    Args:
+        word: The word, or several words. Upper and lower case are
+            different.
+        target_lang: Language in which the word is kept. By default all
+            languages.
+    """
+    _glossary.keep_word(word, _glossary_language(target_lang) if target_lang else "")
+
+
+def add_translation(
+    text: str,
+    translation: str,
+    target_lang: str,
+    source_lang: str = DEFAULT_LANGUAGE,
+) -> None:
+    """Add a translation of your own. It replaces the previous one.
+
+    It is used when the whole text is the same, also in upper and lower
+    case. Then no service is called.
+
+    Args:
+        text: The text to translate.
+        translation: The translation. It must have the same placeholders and
+            HTML tags.
+        target_lang: Language of the translation.
+        source_lang: Language of the text.
+    """
+    _glossary.add_translation(
+        text,
+        translation,
+        _glossary_language(target_lang),
+        _glossary_language(source_lang),
+    )
+
+
+def remove_from_glossary(text: str, target_lang: str | None = None) -> int:
+    """Remove a word and its translations, and return how many there were.
+
+    Args:
+        text: The word or the text.
+        target_lang: Remove only what was added for this language. By default
+            everything is removed.
+    """
+    return _glossary.remove(
+        text, _glossary_language(target_lang) if target_lang else None
+    )
+
+
+def get_own_translation(
+    text: str,
+    target_lang: str,
+    source_lang: str = DEFAULT_LANGUAGE,
+) -> str | None:
+    """Return the translation of a text in the glossary, or None."""
+    if not _glossary.read().translations:
+        return None
+
+    try:
+        return _glossary.get_translation(
+            text,
+            _glossary_language(target_lang),
+            _glossary_language(source_lang),
+        )
+    except ValueError:
+        return None
+
+
+def _with_kept_words(request: TranslationRequest) -> TranslationRequest:
+    """Add the words of the glossary that are in the text to the request."""
+    if not _glossary.read().kept_words:
+        return request
+
+    try:
+        language = _glossary_language(request.target_lang)
+    except ValueError:
+        language = ""
+
+    words = _glossary.get_kept_words(request.text, language)
+    return replace(request, keep_words=(*request.keep_words, *words))
+
+
+class _ServiceNeeded(Exception):
+    """The text has something to translate."""
+
+
+def _has_only_kept_words(request: TranslationRequest) -> bool:
+    """Return True when there is nothing for a service to translate."""
+
+    def translate(_: TranslationRequest) -> str:
+        raise _ServiceNeeded
+
+    if not request.keep_words:
+        return False
+
+    try:
+        TranslationProcessor(
+            translate, placeholder_pattern=request.placeholder_pattern
+        ).process(request)
+    except _ServiceNeeded:
+        return False
+
+    return True
+
+
+# ---------------------------------------------------------------------------
 # TRANSLATION EXECUTION
 # ---------------------------------------------------------------------------
 
@@ -836,6 +984,19 @@ def translate_text_with_metadata(
             source_lang=source_lang,
             target_lang=target_lang,
             placeholder_pattern=placeholder_pattern,
+        )
+
+    own_translation = get_own_translation(text, target_lang, source_lang)
+    request = _with_kept_words(request)
+
+    if own_translation is None and _has_only_kept_words(request):
+        own_translation = text
+
+    if own_translation is not None:
+        return TranslationResult(
+            translated_text=own_translation,
+            source="glossary",
+            request_metadata=request,
         )
 
     formality = request.formality

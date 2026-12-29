@@ -45,10 +45,25 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 | `~/.config/shl/shl-config.json` | Samat asetukset kaikille projekteille kohdassa `general`, palvelimien osoitteet ja välimuisti |
 | `~/.config/shl/shl-policy-config.json` | Käännöspalvelut ja niiden järjestys |
 | `~/.config/shl/libretranslate_endpoints.json` | LibreTranslate Communityn palvelimet |
+| `~/.config/shl/glossary.sql` | Oma sanasto |
 | `~/.config/shl/.env` | API-avaimet |
 
 Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän
 kielen.
+
+## Oma sanasto
+
+Sana, jota ei käännetä, ja oma käännös koko tekstille:
+
+```bash
+shl glossary keep Signal
+```
+
+```bash
+shl glossary add "Branch" "Haara" fi
+```
+
+`shl glossary` näyttää sanaston. Lisää [oppaassa](../en/guides/usage.md#glossary).
 
 ## SHL Policy Editor
 

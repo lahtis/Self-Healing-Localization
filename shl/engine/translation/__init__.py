@@ -41,12 +41,17 @@ from .providers.yandex import YandexAdapter
 
 # Core Routing Functions
 from .router import (
+    add_translation,
     clear_unavailable_cache,
     get_account_usage,
     get_best_provider,
+    get_glossary,
+    get_own_translation,
     get_provider_priority,
     get_unavailable_cache_stats,
     get_usage_stats,
+    keep_word,
+    remove_from_glossary,
     reset_usage,
     set_usage_limit,
     translate_text,
@@ -68,6 +73,11 @@ __all__ = [
     "get_usage_stats",
     "reset_usage",
     "set_usage_limit",
+    "add_translation",
+    "get_glossary",
+    "get_own_translation",
+    "keep_word",
+    "remove_from_glossary",
 
     # Cache Management
     "TranslationCache",

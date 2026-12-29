@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Glossary: words that are not translated, such as the names of programs, and translations
+  of your own that are used when the whole text is the same. The command is `shl glossary`.
+  In Python there are `keep_word()`, `add_translation()`, `remove_from_glossary()`,
+  `get_glossary()` and `get_own_translation()`, and `keep_words` in `TranslationRequest`.
+  The words are in `~/.config/shl/glossary.sql`.
 - The API reference is made from the docstrings with `python tools/api_reference.py`. A test
   fails when it is old, or when a public function, method or parameter has no description.
   The missing docstrings were written. The old page said that `key`, `screen` and

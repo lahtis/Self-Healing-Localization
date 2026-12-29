@@ -75,6 +75,45 @@ For a formal tone, a glossary or a context, give a
 [TranslationRequest](../reference/api.md#translationrequest). Not every service
 supports them.
 
+## Glossary
+
+The glossary has your own words. It is empty until you add something, and all programs
+that use SHL share it.
+
+A word that is **not translated**, such as the name of a program:
+
+```bash
+shl glossary keep Signal
+```
+
+"Sign in to Signal" no longer becomes "Kirjaudu signaaliin" in Finnish. The word may be
+inflected, as in "Slackiin", when the service recognizes the name. If the word is lost, SHL
+translates the text again with the word protected. That uses the characters of the text
+twice, and the protected word is not inflected.
+
+A **translation of your own**, used when the whole text is the same:
+
+```bash
+shl glossary add "Branch" "Haara" fi
+```
+
+No service is called for such a text. The word is not replaced inside a longer text such as
+"Create a new branch", because it would not be inflected correctly.
+
+| Command | What it does |
+| --- | --- |
+| `shl glossary` | Shows the glossary |
+| `shl glossary keep Signal fi` | Keeps the word only in Finnish |
+| `shl glossary add "Branch" "Haara" fi --from en` | Tells also the language of the text. The default is `base_lang` in the settings |
+| `shl glossary remove "Branch"` | Removes the word and its translations. Add a language to remove only that one |
+
+- Upper and lower case are different: `Word` does not protect "word".
+- The glossary is used when a text is translated, so machine translation must be on. It does
+  not change the texts that are already in `locales/<lang>.json`. To translate such a text
+  again, remove its key from the file.
+- In Python there are [functions](../reference/api.md#glossary) for the same things.
+- The glossary is in `~/.config/shl/glossary.sql`, a SQLite database.
+
 ## Prompt templates
 
 Prompts for a language model are localized like the texts of the interface. They are in

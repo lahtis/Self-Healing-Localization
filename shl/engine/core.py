@@ -37,7 +37,7 @@ from shl.engine.preload import (
     PreloadEvent,
 )
 from shl.engine.template_localizer import TemplateLocalizer
-from shl.engine.translation import translate_text
+from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
 from shl.extract.scanner import merge_keys, scan_tree
 from shl.language_validator import LanguageValidator
@@ -601,15 +601,6 @@ class LocalizationEngine:
         unsupported language pair only once in total.
         """
 
-        language_pair = (self.base_lang, language)
-        attempt = (language, key)
-
-        if (
-            language_pair in self._unavailable_translation_pairs
-            or attempt in self._failed_translations
-        ):
-            return None
-
         source_text = default_value or self.ui_localizer.get_text(
             key,
             lang_code=self.base_lang,
@@ -618,7 +609,20 @@ class LocalizationEngine:
         if not source_text:
             return None
 
-        translated = None
+        # The glossary works also for a language that no service has.
+        translated = get_own_translation(source_text, language, self.base_lang)
+
+        if translated is not None:
+            return translated
+
+        language_pair = (self.base_lang, language)
+        attempt = (language, key)
+
+        if (
+            language_pair in self._unavailable_translation_pairs
+            or attempt in self._failed_translations
+        ):
+            return None
 
         try:
             translated = translate_text(
@@ -920,8 +924,13 @@ class LocalizationEngine:
                 if not default:
                     continue
 
+                translated = get_own_translation(default, language, self.base_lang)
+
+                if translated is None and unsupported:
+                    continue
+
                 try:
-                    translated = translate_text(
+                    translated = translated or translate_text(
                         text=default,
                         target_lang=language,
                         source_lang=self.base_lang,
@@ -934,8 +943,9 @@ class LocalizationEngine:
                         language,
                         error,
                     )
+                    # The rest can still be in the glossary.
                     unsupported = True
-                    break
+                    continue
                 except Exception as error:
                     logger.warning(
                         "Translation failed for '%s': %s", key, error

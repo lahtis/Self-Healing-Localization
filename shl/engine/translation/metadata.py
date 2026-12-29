@@ -26,6 +26,8 @@ class TranslationRequest:
         honorific: Polite style of Papago.
         glossary: Terms and their translations.
         glossary_id: Glossary saved in DeepL.
+        keep_words: Words that are not translated, in addition to those in
+            the glossary of SHL.
         style: Free description of the style. No service uses it yet.
         style_id: Style rules saved in DeepL.
         html_format: The text is HTML. SHL also notices this by itself.
@@ -62,6 +64,7 @@ class TranslationRequest:
     honorific: bool | None = None                    # Papago-specific: True = polite/honorific style
     glossary: dict[str, Any] | None = None           # e.g., {"Save": "Tallenna"}
     glossary_id: str | None = None                   # DeepL glossary ID
+    keep_words: tuple[str, ...] = ()                 # e.g., ("Slack", "Signal")
     style: str | None = None                         # Generic: "menu", "error", "formal"
     style_id: str | None = None                      # DeepL style_rules UUID
     html_format: bool = False                           # Explicit markup protection handling
@@ -81,11 +84,15 @@ class TranslationRequest:
 
         Stored translations are reused only for the same signature.
         """
-        if not self.glossary:
+        settings: list[Any] = [self.glossary_id, self.glossary]
+
+        if self.keep_words:
+            settings.append(sorted(set(self.keep_words)))
+        elif not self.glossary:
             return self.glossary_id or ""
 
         return json.dumps(
-            [self.glossary_id, self.glossary],
+            settings,
             sort_keys=True,
             ensure_ascii=False,
             default=str,

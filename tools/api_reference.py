@@ -79,6 +79,18 @@ SECTIONS = (
         "See [Usage limits](../guides/configuration.md#usage-limits).",
     ),
     Section(
+        "Glossary",
+        "shl",
+        (
+            "keep_word",
+            "add_translation",
+            "remove_from_glossary",
+            "get_glossary",
+            "get_own_translation",
+        ),
+        "See [Glossary](../guides/usage.md#glossary).",
+    ),
+    Section(
         "TranslationRequest", "shl.engine.translation", ("TranslationRequest",)
     ),
     Section("TranslationResult", "shl.engine.translation", ("TranslationResult",)),

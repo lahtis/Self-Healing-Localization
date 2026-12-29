@@ -11,6 +11,7 @@ def main(argv=None):
         print("Commands:")
         print("  clean     Find and delete old language files")
         print("  extract   Extract translation keys (same as shl-extract extract)")
+        print("  glossary  Words that are not translated, and own translations")
         print("  usage     Show and limit the use of the services")
         print("  version   Print version")
         return 0
@@ -25,6 +26,10 @@ def main(argv=None):
         from shl.clean_cli import main as clean_main
 
         return clean_main(argv[1:])
+    if argv[0] == "glossary":
+        from shl.glossary_cli import main as glossary_main
+
+        return glossary_main(argv[1:])
     if argv[0] == "usage":
         from shl.usage_cli import main as usage_main
 
