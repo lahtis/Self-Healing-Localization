@@ -50,6 +50,20 @@ Each setting is taken from the first place that has it:
 A saved language always comes before the language of the system. The settings are read
 when `LocalizationEngine` is created.
 
+### Mistakes in shl-config.json
+
+SHL checks the names and values in `shl-config.json` when it reads the file, and writes a
+warning to the log:
+
+```text
+Unknown setting general.langauge. Did you mean general.language?
+cache.ttl must be a number that is 0 or greater. The default is used.
+providers.libretranslate.url must be an address that starts with http:// or https://. It is ignored.
+```
+
+A wrong value is ignored, and the other settings are used as usual. SHL does not change
+the file, and the warning does not show the value.
+
 ### Why there is no config.toml
 
 SHL does not read `config.toml`. This is a deliberate choice:
@@ -186,4 +200,6 @@ The `cache` section of `shl-config.json`:
 | `ttl` | How many seconds a translation is kept | 3600 |
 | `max_size` | The largest number of translations | 10000 |
 
-The `ttl` section has the same time for each service.
+The `ttl` section tells how many seconds SHL avoids a language pair that a service has
+refused. For Microsoft it is the time after the service was found to be unavailable. DeepL,
+Papago, Microsoft and LibreTranslate Community use it.

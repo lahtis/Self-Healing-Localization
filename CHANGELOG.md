@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The names and values in `shl-config.json` are checked when the file is read. A misspelled
+  name is reported with the name that was probably meant. A wrong value is reported and
+  ignored. The file itself is not changed.
 - New documents: an API reference for the current version, a guide to the command line
   and a page in Finnish.
 - All plans, known gaps and decisions are in `docs/en/development/roadmap.md`. Items that
@@ -89,6 +92,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Saving a translation no longer fails when the `cache` section is missing from
+  `shl-config.json`. The defaults are used.
+- When Microsoft Translator failed unexpectedly, the whole translation stopped and the
+  other services were not tried, because the wait was read with a wrong name.
 - A missing language list is fetched at the next start. Before, a service whose key was
   added after the first start, such as DeepL, never got its list and refused every
   language.

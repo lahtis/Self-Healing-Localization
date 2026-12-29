@@ -16,6 +16,8 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+from .config_check import check_config
+
 logger = logging.getLogger(__name__)
 
 
@@ -44,6 +46,16 @@ def _create_default_config() -> dict[str, Any]:
         DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
     )
     return config
+
+
+def _check(config: dict[str, Any]) -> dict[str, Any]:
+    """Return the settings without wrong values, and log the problems."""
+    checked, problems = check_config(config, _create_default_config())
+
+    for problem in problems:
+        logger.warning("%s: %s", CONFIG_PATH, problem)
+
+    return checked
 
 
 def _write_config(config: dict[str, Any]) -> bool:
@@ -234,8 +246,10 @@ def load_config(force: bool = False) -> bool:
                 "Configuration root must be a JSON object."
             )
 
+        checked = _check(new_config)
+
         with _config_lock:
-            _config_cache = deepcopy(new_config)
+            _config_cache = checked
             _config_mtime = mtime
             _config_loaded = True
 

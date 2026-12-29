@@ -96,7 +96,7 @@ _deepl_registry = DeepLRegistry()
 _local_registry = LocalRegistry()
 
 _ms_registry = MicrosoftServiceRegistry(
-    ttl_seconds=get_config_value("microsoft_translator.ttl")
+    ttl_seconds=get_config_value("ttl.microsoft_translator")
 )
 
 language_parser = LanguageParser()

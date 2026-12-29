@@ -1,0 +1,40 @@
+{
+    "settings": {
+        "language": "text",
+        "general.language": "text",
+        "general.base_lang": "text",
+        "general.default_language": "text",
+        "general.m_translation_enabled": "switch",
+        "general.fallback_to_base": "switch",
+        "general.strict_mode": "switch",
+        "ttl.local": "number",
+        "ttl.mymemory": "number",
+        "ttl.libretranslate": "number",
+        "ttl.libretranslate_community": "number",
+        "ttl.deepl": "number",
+        "ttl.google": "number",
+        "ttl.microsoft_translator": "number",
+        "ttl.papago": "number",
+        "ttl.yandex": "number",
+        "cache.cache_persist": "boolean",
+        "cache.cache_persist_path": "text",
+        "cache.ttl": "number",
+        "cache.max_size": "count",
+        "reload.enabled": "boolean",
+        "reload.check_interval": "number",
+        "providers.local.url": "address",
+        "providers.local.request.text_field": "text",
+        "providers.local.request.source_field": "text",
+        "providers.local.request.target_field": "text",
+        "providers.local.request.format_field": "text",
+        "providers.local.request.format_value": "text",
+        "providers.libretranslate.url": "address",
+        "providers.yandex.folder_id": "text"
+    },
+    "required": [
+        "cache.cache_persist",
+        "cache.ttl",
+        "cache.max_size",
+        "ttl.microsoft_translator"
+    ]
+}
