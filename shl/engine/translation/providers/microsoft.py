@@ -5,8 +5,7 @@ Version: 0.3.0
 License: MIT
 Description: Robust translation provider adapter for the Microsoft
 Translator API. Handles advanced features including context matching,
-formality adjustment, HTML handling, service availability registry
-(TTL), and security checks for suspicious output.
+formality adjustment, HTML handling, refused language pairs, and security checks for suspicious output.
 
 All outbound HTTP goes through safe_urlopen for SSRF prevention,
 redirect validation, and response size limits.
@@ -18,7 +17,6 @@ from typing import Any
 from urllib.request import Request
 
 from shl._version import __version__ as SHL_VERSION
-from shl.config import get_config_value
 from shl.utils.env_loader import get_env_value, mask_api_key
 from shl.utils.safe_http import safe_urlopen as urlopen
 from shl.utils.safe_http_common import (
@@ -40,7 +38,7 @@ from ..exceptions import (
 )
 from ..metadata import TranslationRequest
 from .base import TranslationProvider
-from .microsoft_registry import MicrosoftServiceRegistry
+from .microsoft_registry import MicrosoftRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -55,12 +53,15 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
     - context (built from SHL metadata)
     - formality (where supported)
     - html_format
-    - service availability registry (TTL)
+    - registry-based language pair validation
     - security checks for suspicious output
     """
 
-    def __init__(self, api_key: str | None = None):
-
+    def __init__(
+        self,
+        api_key: str | None = None,
+        registry: MicrosoftRegistry | None = None,
+    ):
         # Use the supplied key or read from environment.
         api_key = api_key or get_env_value(
             "MICROSOFT_TRANSLATOR_KEY"
@@ -81,15 +82,8 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
             "translate?api-version=3.0"
         )
 
-        # Service-level TTL registry (not a language-pair registry).
-        ttl_env = float(
-            get_config_value(
-                "ttl.microsoft_translator",
-                "86400",
-            )
-        )
-
-        self.registry = MicrosoftServiceRegistry(ttl_seconds=ttl_env)
+        # Runtime language pair registry.
+        self.registry = registry or MicrosoftRegistry()
 
         self.error_parser = ErrorParser(
             provider=self.name,
@@ -98,9 +92,8 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
 
         logger.debug(
             "MicrosoftTranslatorAdapter initialized "
-            "(api_key=%s, ttl=%ss)",
+            "(api_key=%s)",
             mask_api_key(self.api_key),
-            ttl_env,
         )
 
     @property
@@ -114,11 +107,13 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
     def translate(self, request: TranslationRequest) -> str:
         """Translate text using Microsoft Translator API."""
 
-        # Service-level availability check (TTL).
-        if not self.registry.is_available():
-            raise ServiceUnavailableError(
-                "Microsoft Translator marked temporarily unavailable "
-                "by TTL registry"
+        if request.source_lang and not self.registry.is_pair_supported(
+            request.source_lang,
+            request.target_lang,
+        ):
+            raise LanguageNotSupportedError(
+                f"Microsoft Translator does not support language pair "
+                f"{request.source_lang}->{request.target_lang}"
             )
 
         payload = self.build_request(request)
@@ -292,7 +287,6 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
         except SafeHTTPError as e:
             if e.status_code is None:
                 # Transport-level failure, no HTTP status.
-                self.registry.mark_unavailable()
                 normalized = self.error_parser.parse(
                     {},
                     exception=e,
@@ -311,10 +305,13 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                 )
 
             if normalized.code in {
-                "SERVICE_UNAVAILABLE",
-                "TIMEOUT",
-            }:
-                self.registry.mark_unavailable()
+                "LANG_UNSUPPORTED",
+                "LANG_PAIR_UNSUPPORTED",
+            } and request.source_lang:
+                self.registry.mark_pair_unsupported(
+                    request.source_lang,
+                    request.target_lang,
+                )
 
             raise self._map_normalized_error(normalized)
 
@@ -324,8 +321,6 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                 exception=e,
             )
 
-            self.registry.mark_unavailable()
-
             raise self._map_normalized_error(normalized)
 
         except OSError as e:
@@ -333,8 +328,6 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                 {},
                 exception=e,
             )
-
-            self.registry.mark_unavailable()
 
             raise self._map_normalized_error(normalized)
 
@@ -351,8 +344,6 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
                 ),
             ):
                 raise
-
-            self.registry.mark_unavailable()
 
             raise TranslationError(
                 f"Microsoft Translator unexpected execution layer "

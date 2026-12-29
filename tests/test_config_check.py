@@ -9,7 +9,6 @@ import pytest
 import shl
 from shl.config import config as config_module
 from shl.config.config_check import REQUIRED, SETTINGS, check_config
-from shl.engine.translation import router
 
 DEFAULTS = config_module._create_default_config()
 
@@ -177,11 +176,3 @@ def test_loading_logs_the_problems_and_keeps_the_file(config_file, caplog):
     assert config_file.read_text(encoding="utf-8") == text
     assert not config_module.BACKUP_PATH.exists()
 
-
-def test_microsoft_can_be_marked_unavailable():
-    """The wait was read with a wrong name, so it had no value."""
-    try:
-        router._ms_registry.mark_unavailable()
-        assert not router._ms_registry.is_available()
-    finally:
-        router._ms_registry.clear()

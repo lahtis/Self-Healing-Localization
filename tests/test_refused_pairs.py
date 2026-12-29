@@ -1,7 +1,8 @@
 """A language pair that a service refuses is avoided for the configured time.
 
 The answers of MyMemory, DeepL and LibreTranslate were copied from the real
-services. Those of Google, Yandex and Papago are from their documentation.
+services. The codes of Microsoft are from its documentation. Those of Google,
+Yandex and Papago have not been compared with the real services.
 """
 
 import importlib
@@ -14,11 +15,16 @@ import pytest
 from shl.engine.errors import providers as errors
 from shl.engine.errors.parser import ErrorParser
 from shl.engine.translation import router
-from shl.engine.translation.exceptions import LanguageNotSupportedError
+from shl.engine.translation.exceptions import (
+    LanguageNotSupportedError,
+    TranslationError,
+)
+from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation.providers import (
     libretranslate_community,
     local_translator,
     local_translator_registry,
+    microsoft,
     pair_registry,
     yandex,
 )
@@ -36,6 +42,11 @@ MYMEMORY = {
 
 # Service: (module with urlopen, status, answer)
 SERVICES = {
+    "microsoft_translator": (
+        "microsoft",
+        400,
+        {"error": {"code": 400036, "message": "The target language is not valid."}},
+    ),
     "google": (
         "googlev2",
         400,
@@ -124,6 +135,7 @@ def translate(monkeypatch, clock):
                 use_cache=False,
                 max_retries=3,
                 retry_delay=0,
+                microsoft_api_key="key",
                 google_api_key="key",
                 yandex_api_key="key",
                 papago_client_id="id",
@@ -205,6 +217,46 @@ def test_time_is_read_when_the_pair_is_refused(monkeypatch, clock):
     registry.mark_pair_unsupported("EN ", "fi")
     assert not registry.is_pair_supported("en", "fi")
     assert registry.is_pair_supported("fi", "en")
+
+
+@pytest.mark.parametrize("code", [400019, 400023, 400035, 400036])
+def test_every_language_error_of_microsoft_is_recognised(code):
+    parser = ErrorParser(provider="microsoft_translator", config=errors.MICROSOFT)
+    answer = json.dumps({"error": {"code": code, "message": "x"}})
+
+    assert parser.parse(answer, http_status=400).code.startswith("LANG_")
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        SafeHTTPError("down", kind="transport"),
+        SafeHTTPError("busy", kind="http_status", status_code=503),
+        TimeoutError("slow"),
+        RuntimeError("unexpected"),
+    ],
+    ids=["network", "503", "timeout", "unexpected"],
+)
+def test_microsoft_is_asked_again_after_a_failure(monkeypatch, failure):
+    """A short failure does not leave the whole service out."""
+    answers = [failure, Response(b'[{"translations": [{"text": "Hei"}]}]')]
+
+    def urlopen(request, timeout=None):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(microsoft, "urlopen", urlopen)
+    adapter = microsoft.MicrosoftTranslatorAdapter(
+        api_key="key", registry=router._ms_registry
+    )
+    request = TranslationRequest(text="Hello", source_lang="en", target_lang="fi")
+
+    with pytest.raises(TranslationError):
+        adapter.translate(request)
+
+    assert adapter.translate(request) == "Hei"
 
 
 @pytest.mark.parametrize(

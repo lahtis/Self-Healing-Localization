@@ -226,6 +226,9 @@ MICROSOFT = {
         ("error", "message"),
     ),
     "error_codes": {
+        400019: LANG_UNSUPPORTED,
+        400023: LANG_PAIR_UNSUPPORTED,
+        400035: LANG_UNSUPPORTED,
         400036: LANG_UNSUPPORTED,
         400074: INVALID_REQUEST,
         401000: AUTH_FAILED,

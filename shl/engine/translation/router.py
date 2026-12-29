@@ -44,7 +44,7 @@ from .providers.libretranslate_registry import LibreTranslateRegistry
 from .providers.local_translator import LocalTranslatorAdapter
 from .providers.local_translator_registry import LocalRegistry
 from .providers.microsoft import MicrosoftTranslatorAdapter
-from .providers.microsoft_registry import MicrosoftServiceRegistry
+from .providers.microsoft_registry import MicrosoftRegistry
 from .providers.mymemory import MyMemoryAdapter
 from .providers.mymemory_registry import MyMemoryRegistry
 from .providers.papago import PapagoAdapter
@@ -97,9 +97,7 @@ _yandex_registry = YandexRegistry()
 _deepl_registry = DeepLRegistry()
 _local_registry = LocalRegistry()
 
-_ms_registry = MicrosoftServiceRegistry(
-    ttl_seconds=get_config_value("ttl.microsoft_translator")
-)
+_ms_registry = MicrosoftRegistry()
 
 language_parser = LanguageParser()
 
@@ -439,9 +437,11 @@ def get_provider_priority(
         or get_env_value("MICROSOFT_TRANSLATOR_KEY")
     )
 
-    if ms_key and _ms_registry.is_available() and (
-        source_lang.lower() in ms_langs
+    if (
+        ms_key
+        and source_lang.lower() in ms_langs
         and target_lang.lower() in ms_langs
+        and _ms_registry.is_pair_supported(source_lang, target_lang)
     ):
         providers.append("microsoft_translator")
 
@@ -612,7 +612,7 @@ def clear_unavailable_cache() -> None:
     _google_registry.clear_blacklist()
     _papago_registry.clear_blacklist()
     _yandex_registry.clear_blacklist()
-    _ms_registry.clear()
+    _ms_registry.clear_blacklist()
     _local_registry.clear("local")
 
 
@@ -653,7 +653,9 @@ def get_unavailable_cache_stats() -> dict[str, Any]:
             for status in local_status.values()
             if not status.supported
         ),
-        "microsoft_unavailable": not _ms_registry.is_available(),
+        "blacklisted_microsoft_pairs": len(
+            _ms_registry._unsupported_pairs_cache
+        ),
     }
 
 
@@ -836,6 +838,7 @@ def translate_text_with_metadata(
                 if service == "microsoft_translator":
                     adapter = MicrosoftTranslatorAdapter(
                         api_key=ms_key,
+                        registry=_ms_registry,
                     )
                     translated = _translate_with_processor(
                         _with_native_codes(request, service),
@@ -1110,7 +1113,13 @@ def translate_text_with_metadata(
             except LanguageNotSupportedError:
                 unsupported_services.add(service)
 
-                if service == "google":
+                if service == "microsoft_translator":
+                    _ms_registry.mark_pair_unsupported(
+                        source_lang,
+                        target_lang,
+                    )
+
+                elif service == "google":
                     _google_registry.mark_pair_unsupported(
                         source_lang,
                         target_lang,
@@ -1191,9 +1200,6 @@ def translate_text_with_metadata(
                     "Unexpected exception from provider '%s'",
                     service,
                 )
-
-                if service == "microsoft_translator":
-                    _ms_registry.mark_unavailable()
 
                 break
 

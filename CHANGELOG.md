@@ -95,6 +95,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Microsoft Translator is handled like the other services: SHL avoids a language pair that
+  it refuses for the time in `ttl.microsoft_translator`. A network failure no longer
+  leaves the whole service out, and an unexpected failure no longer stops the translation.
+  In `get_unavailable_cache_stats()`, `blacklisted_microsoft_pairs` replaces
+  `microsoft_unavailable`.
 - The times in the `ttl` section work for Local, MyMemory, LibreTranslate, LibreTranslate
   Community, Google, Yandex and Papago. SHL now remembers the language pairs that they
   refuse. Before, most of them forgot the pair at once, and in MyMemory the time started
@@ -104,8 +109,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   sent again.
 - Saving a translation no longer fails when the `cache` section is missing from
   `shl-config.json`. The defaults are used.
-- When Microsoft Translator failed unexpectedly, the whole translation stopped and the
-  other services were not tried, because the wait was read with a wrong name.
 - A missing language list is fetched at the next start. Before, a service whose key was
   added after the first start, such as DeepL, never got its list and refused every
   language.

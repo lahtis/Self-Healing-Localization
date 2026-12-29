@@ -211,5 +211,3 @@ the next service instead. The default is 86400, which is one day.
 - `0` means that the service is asked every time.
 - SHL forgets the refused pairs when the program ends, or with
   `clear_unavailable_cache()`.
-- The time of Microsoft has no effect yet. See the
-  [roadmap](../development/roadmap.md#gaps-in-the-code).
