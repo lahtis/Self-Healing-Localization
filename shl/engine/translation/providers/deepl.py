@@ -50,6 +50,9 @@ logger = logging.getLogger(__name__)
 
 DEEPL_TIMEOUT = 15
 
+# DeepL gives this as the limit of an account that has none.
+NO_LIMIT = 1_000_000_000_000
+
 
 class DeepLAdapter(TranslationProvider):
     """DeepL translation adapter.
@@ -115,6 +118,33 @@ class DeepLAdapter(TranslationProvider):
     @property
     def name(self) -> str:
         return "deepl"
+
+    def get_account_usage(self) -> tuple[int, int | None]:
+        """Return the characters used with the account, and the limit.
+
+        The limit depends on the plan, and it may be for a month or for
+        all time. It is None if the account has no limit.
+        """
+        request = Request(
+            f"{self.base_url}/usage",
+            headers={
+                "Authorization": f"DeepL-Auth-Key {self.api_key}",
+                "User-Agent": f"SHL-Client/{SHL_VERSION}",
+            },
+        )
+
+        try:
+            with urlopen(request, timeout=DEEPL_TIMEOUT) as response:
+                data = json.loads(
+                    read_limited_response(response, MAX_RESPONSE_BYTES)
+                )
+            used, limit = int(data["character_count"]), int(data["character_limit"])
+        except (OSError, SafeHTTPError) as error:
+            raise ServiceUnavailableError(f"DeepL: {error}") from error
+        except (ValueError, KeyError, TypeError) as error:
+            raise TranslationError("DeepL returned an invalid answer.") from error
+
+        return used, None if limit >= NO_LIMIT else limit
 
     @property
     def supported_features(self) -> list[str]:

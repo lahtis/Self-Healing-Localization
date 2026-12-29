@@ -1,5 +1,7 @@
 """Counts what each service translates, and stops at its limits."""
 
+import io
+import json
 import os
 import sqlite3
 import subprocess
@@ -9,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from shl import cli
+from shl import cli, usage_cli
 from shl.engine.translation import router, usage_tracker
 from shl.engine.translation.cache import TranslationCache
 from shl.engine.translation.exceptions import (
@@ -18,8 +20,10 @@ from shl.engine.translation.exceptions import (
     TranslationError,
     UnchangedTranslationError,
 )
+from shl.engine.translation.providers import deepl
 from shl.engine.translation.usage_tracker import UsageTracker
 from shl.utils import language_file
+from shl.utils.safe_http_common import SafeHTTPError
 
 ROOT = Path(language_file.__file__).parents[2]
 
@@ -72,7 +76,7 @@ def test_characters_and_requests_are_counted(tracker, path):
     assert used(UsageTracker(path), "local") == (1, 1)
 
 
-@pytest.mark.parametrize("period", ["day", "month"])
+@pytest.mark.parametrize("period", ["day", "month", "total"])
 def test_text_that_does_not_fit_is_not_sent(tracker, period):
     tracker.set_limit("deepl", period, 5)
     use(tracker, "deepl", "1234")
@@ -91,12 +95,12 @@ def test_day_and_month_change(tracker, today):
     tracker.set_limit("deepl", "month", 6)
     use(tracker, "deepl", "1234")
 
-    with pytest.raises(RateLimitExceededError, match="this day"):
+    with pytest.raises(RateLimitExceededError, match=r"\(day\)"):
         use(tracker, "deepl", "1")
 
     today("2026-12-31")
     use(tracker, "deepl", "12")
-    with pytest.raises(RateLimitExceededError, match="this month"):
+    with pytest.raises(RateLimitExceededError, match=r"\(month\)"):
         use(tracker, "deepl", "1")
     assert used(tracker) == (2, 1)
     assert used(tracker, period="month") == (6, 2)
@@ -104,6 +108,18 @@ def test_day_and_month_change(tracker, today):
     today("2027-01-01")
     use(tracker, "deepl", "1234")
     assert used(tracker, period="month") == (4, 1)
+
+
+def test_total_limit_never_starts_again(tracker, today):
+    tracker.set_limit("deepl", "total", 5)
+    use(tracker, "deepl", "1234")
+    today("2030-01-01")
+
+    with pytest.raises(RateLimitExceededError, match="total"):
+        use(tracker, "deepl", "12")
+
+    use(tracker, "deepl", "1")
+    assert used(tracker, period="total") == (5, 2)
 
 
 def test_text_that_is_too_long_is_not_sent(tracker, caplog):
@@ -390,6 +406,64 @@ def test_long_text_goes_to_a_service_that_takes_it(services, tracker):
 
 
 # ----------------------------------------------------------------------
+# Use of the key according to DeepL
+# ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def deepl_answer(monkeypatch):
+    """Sets what DeepL answers. No key is set before that."""
+    requests = []
+    monkeypatch.setattr(router, "get_env_value", lambda name, default=None: default)
+
+    def answer(content, key="key:fx"):
+        def urlopen(request, timeout):
+            requests.append(request)
+            if isinstance(content, Exception):
+                raise content
+            response = io.BytesIO(json.dumps(content).encode())
+            response.headers = {}
+            return response
+
+        for module in (router, deepl):
+            monkeypatch.setattr(module, "get_env_value", lambda *_: key)
+        monkeypatch.setattr(deepl, "urlopen", urlopen)
+        return requests
+
+    return answer
+
+
+@pytest.mark.parametrize(
+    "key, address, limit, shown",
+    [
+        ("key:fx", "https://api-free.deepl.com/v2/usage", 1000000, 1000000),
+        ("key", "https://api.deepl.com/v2/usage", 1000000000000, None),
+    ],
+)
+def test_account_usage(deepl_answer, key, address, limit, shown):
+    requests = deepl_answer(
+        {"character_count": 2927, "character_limit": limit}, key
+    )
+
+    assert router.get_account_usage() == {
+        "deepl": {"characters": 2927, "limit": shown}
+    }
+    assert [request.full_url for request in requests] == [address]
+
+
+@pytest.mark.parametrize(
+    "answer", [SafeHTTPError("down"), {}, [], {"character_count": None}]
+)
+def test_account_usage_is_left_out_if_deepl_does_not_tell(deepl_answer, answer):
+    deepl_answer(answer)
+    assert router.get_account_usage() == {}
+
+
+def test_account_usage_is_not_asked_without_a_key(deepl_answer):
+    assert router.get_account_usage() == {}
+
+
+# ----------------------------------------------------------------------
 # Command
 # ----------------------------------------------------------------------
 
@@ -400,15 +474,23 @@ def shl(capsys, *arguments):
     return code, output.out + output.err
 
 
-def test_command_shows_and_sets_the_limits(services, tracker, capsys):
+def test_command_shows_and_sets_the_limits(
+    services, tracker, capsys, monkeypatch
+):
+    monkeypatch.setattr(
+        usage_cli,
+        "get_account_usage",
+        lambda: {"deepl": {"characters": 7, "limit": 9}},
+    )
     assert shl(capsys, "limit", "deepl", "month", "500")[0] == 0
     translate("Open")
 
     code, output = shl(capsys)
     lines = [line.split() for line in output.splitlines()]
     assert code == 0
-    assert ["deepl", "4", "4", "/", "500"] in lines
-    assert ["mymemory", "0", "/", "5000", "0", "max", "500"] in lines
+    assert ["deepl", "4", "4", "/", "500", "4"] in lines
+    assert "According to deepl: 7 / 9" in output
+    assert ["mymemory", "0", "/", "5000", "0", "0", "max", "500"] in lines
 
     shl(capsys, "limit", "deepl", "month", "none")
     assert tracker.get_stats()["deepl"]["month"]["limit"] is None

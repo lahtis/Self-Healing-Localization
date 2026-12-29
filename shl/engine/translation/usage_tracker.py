@@ -4,7 +4,7 @@ Author: Tuomas Lähteenmäki
 License: MIT
 Description:
     Counts the characters and requests of each service, and stops at its
-    limits. A limit is for one day, one month or one text.
+    limits. A limit is for one day, one month, all time or one text.
 
     The limits and the counts are in the SQLite database
     ~/.config/shl/usages.sql, which all programs that use SHL share. A new
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 USAGE_FILE = Path.home() / ".config" / "shl" / "usages.sql"
 KNOWN_LIMITS_FILE = Path(__file__).resolve().parents[2] / "data" / "usage_limits.json"
 
-PERIODS = ("day", "month", "text")
+PERIODS = ("day", "month", "total", "text")
 
 # How long to wait for another program that is using the database.
 LOCK_TIMEOUT_SECONDS = 10.0
@@ -45,7 +45,7 @@ SCHEMA = (
     """
     CREATE TABLE limits (
         service TEXT NOT NULL,
-        period TEXT NOT NULL CHECK (period IN ('day', 'month', 'text')),
+        period TEXT NOT NULL CHECK (period IN ('day', 'month', 'total', 'text')),
         requires_env TEXT NOT NULL DEFAULT '',
         amount INTEGER NOT NULL CHECK (amount >= 0),
         PRIMARY KEY (service, period, requires_env)
@@ -185,8 +185,8 @@ class UsageTracker:
         service: str,
         today: str,
     ) -> dict[str, tuple[int, int]]:
-        """Return the characters and requests of this day and month."""
-        first_day = {"day": today, "month": f"{today[:7]}-01"}
+        """Return the characters and requests of the day, month and all time."""
+        first_day = {"day": today, "month": f"{today[:7]}-01", "total": ""}
 
         return {
             period: connection.execute(
@@ -265,7 +265,7 @@ class UsageTracker:
                     self._report(service, period, limit, day)
                     raise RateLimitExceededError(
                         f"{characters} more characters do not fit in the limit "
-                        f"of '{service}': {used} of {limit} are used this {period}."
+                        f"of '{service}': {used} of {limit} are used ({period})."
                     )
 
             connection.execute(
@@ -293,7 +293,7 @@ class UsageTracker:
         if (day, service, period) not in self._reported:
             self._reported.add((day, service, period))
             logger.warning(
-                "The limit of '%s' (%d characters in a %s) is full; "
+                "The limit of '%s' (%d characters, %s) is full; "
                 "the next service is used",
                 service,
                 limit,
@@ -333,8 +333,8 @@ class UsageTracker:
     def get_stats(self) -> dict[str, dict[str, Any]]:
         """Return the use and the limits of each service.
 
-        A service is included if it has been used this month or has a
-        limit. A limit that does not exist is None.
+        A service is included if it has been used or has a limit. A limit
+        that does not exist is None.
         """
         today = _today()
         stats = {}
@@ -342,8 +342,7 @@ class UsageTracker:
         with self._database() as connection:
             services = connection.execute(
                 "SELECT service FROM limits UNION "
-                "SELECT service FROM usage WHERE day BETWEEN ? AND ? ORDER BY 1",
-                (f"{today[:7]}-01", today),
+                "SELECT service FROM usage ORDER BY 1"
             ).fetchall()
 
             for (service,) in services:

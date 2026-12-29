@@ -89,7 +89,8 @@ from shl.engine.translation import (
 | `get_best_provider(target_lang, source_lang="en")` | The first of them |
 | `clear_unavailable_cache()` | Forgets which services were found to be unavailable |
 | `get_usage_stats()` | The use and the limits of each service. See [Usage limits](../guides/configuration.md#usage-limits) |
-| `set_usage_limit(service, period, amount)` | Sets how many characters a service may translate in a `day`, a `month` or one `text`. `None` removes the limit |
+| `get_account_usage()` | How much of the quota of the key has been used according to DeepL |
+| `set_usage_limit(service, period, amount)` | Sets how many characters a service may translate in a `day`, a `month`, in `total` or in one `text`. `None` removes the limit |
 | `reset_usage(service=None)` | Starts the count of one service, or of all, from zero |
 
 Both translation functions also take these:

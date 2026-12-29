@@ -184,13 +184,16 @@ SHL counts how many characters each service translates, and stops at the limits 
 service. `shl usage` shows both:
 
 ```text
-Service   Today        This month      One text
-deepl     1200         8400 / 500000
-mymemory  310 / 5000   2150            max 500
+Service   Today       This month     Total  One text
+deepl     1200        8400 / 500000  9100
+mymemory  310 / 5000  2150           2150   max 500
+
+According to deepl: 12400 / 1000000
 ```
 
-A limit is for one day, one month or one text. Set your own limits, for example to stay
-within a free plan, or remove a limit with `none`:
+A limit is for one day (`day`), one month (`month`), all time (`total`) or one text
+(`text`). Set your own limits, for example to stay within a free plan, or remove a limit
+with `none`:
 
 ```bash
 shl usage limit deepl month 500000
@@ -215,6 +218,22 @@ The limits of MyMemory are set from the beginning: 5,000 characters a day, or 50
 [documentation of MyMemory](https://mymemory.translated.net/doc/spec.php) says 500 bytes,
 but the service counts characters. The other services have no limits until you set them,
 because they depend on your plan.
+
+### Limits of DeepL
+
+`According to deepl` is what DeepL itself tells about your key. It includes the use of the
+key outside SHL, and the limit depends on your plan. `get_account_usage()` returns the
+same.
+
+When the quota of a free plan is full, DeepL refuses the texts and SHL uses the next
+service, so you need no limit in SHL. In a paid plan DeepL may charge for the characters
+that go over the quota. A limit in SHL stops before that:
+
+```bash
+shl usage limit deepl month 1000000
+```
+
+### How SHL counts
 
 - When a text does not fit in a limit, SHL uses the next service. If no service is left,
   the text stays untranslated and is tried again later. With the limit `0` the service is

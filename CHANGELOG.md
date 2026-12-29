@@ -10,9 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Usage limits: SHL counts the characters that each service translates. A service can have a
-  limit for a day, a month and one text. When a text does not fit, the next service is used.
+  limit for a day, a month, all time and one text. When a text does not fit, the next service is used.
   The limits of MyMemory are set from the beginning. The new command `shl usage` shows the
-  use and sets the limits, and so do `get_usage_stats()`, `set_usage_limit()` and
+  use and sets the limits, and tells how much of the quota of the DeepL key has been used.
+  In Python there are `get_usage_stats()`, `get_account_usage()`, `set_usage_limit()` and
   `reset_usage()`. The limits and counts are in `~/.config/shl/usages.sql`.
 - `config.conf` is checked in the same way as `shl-config.json`. The application's own
   settings in the same section are not reported. A wrong value no longer hides the right

@@ -42,6 +42,7 @@ from .providers.yandex import YandexAdapter
 # Core Routing Functions
 from .router import (
     clear_unavailable_cache,
+    get_account_usage,
     get_best_provider,
     get_provider_priority,
     get_unavailable_cache_stats,
@@ -63,6 +64,7 @@ __all__ = [
     "get_supported_languages",
     "clear_unavailable_cache",
     "get_unavailable_cache_stats",
+    "get_account_usage",
     "get_usage_stats",
     "reset_usage",
     "set_usage_limit",

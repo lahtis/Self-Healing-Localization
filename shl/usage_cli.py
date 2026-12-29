@@ -5,6 +5,7 @@ import sqlite3
 import sys
 
 from shl.engine.translation.router import (
+    get_account_usage,
     get_usage_stats,
     reset_usage,
     set_usage_limit,
@@ -35,12 +36,12 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _show() -> None:
-    rows = [["Service", "Today", "This month", "One text"]]
+    rows = [["Service", "Today", "This month", "Total", "One text"]]
 
     for service, stats in get_usage_stats().items():
         row = [service]
 
-        for period in ("day", "month"):
+        for period in ("day", "month", "total"):
             limit = stats[period]["limit"]
             used = str(stats[period]["characters"])
             row.append(used if limit is None else f"{used} / {limit}")
@@ -56,6 +57,11 @@ def _show() -> None:
         print("  ".join(cells).rstrip())
 
     print(f"\nCharacters. The limits are in {USAGE_FILE}")
+
+    # Includes the use of the same key outside SHL.
+    for service, account in get_account_usage().items():
+        limit = "no limit" if account["limit"] is None else account["limit"]
+        print(f"According to {service}: {account['characters']} / {limit}")
 
 
 def main(argv: list[str]) -> int:

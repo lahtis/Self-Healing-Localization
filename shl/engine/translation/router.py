@@ -673,12 +673,31 @@ def get_usage_stats() -> dict[str, dict[str, Any]]:
     return _usage.get_stats()
 
 
+def get_account_usage() -> dict[str, dict[str, int | None]]:
+    """Ask the services how much of the quota of the key has been used.
+
+    Only DeepL can tell it. A service without a key, or one that does not
+    answer, is left out. A limit that does not exist is None.
+    """
+    if not get_env_value("DEEPL_API_KEY"):
+        return {}
+
+    try:
+        used, limit = DeepLAdapter(registry=_deepl_registry).get_account_usage()
+    except TranslationError as error:
+        logger.warning("DeepL did not tell the use of the key: %s", error)
+        return {}
+
+    return {"deepl": {"characters": used, "limit": limit}}
+
+
 def set_usage_limit(service: str, period: str, amount: int | None) -> None:
     """Set how many characters a service may translate.
 
     Args:
         service: Name of the service, such as "deepl".
-        period: "day", "month", or "text" for the longest single text.
+        period: "day", "month", "total" for all time, or "text" for the
+            longest single text.
         amount: Number of characters, or None to remove the limit.
     """
     _check_service(service)
