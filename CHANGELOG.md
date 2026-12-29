@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `ui_text()` and `ensure_ui_key()` have an optional `context`: a sentence that tells the
+  meaning of a short text to DeepL, Microsoft and Local. `preload()` and `shl-gui` find it in
+  the code. `TranslationRequest` has the same field. The translation cache and the
+  translation memory keep the translations of different contexts apart.
 - A test tells that DeepL uses the context of a word. The testing guide has the measurement:
   36 of 54 translations were right without a context, and 54 of 54 with a sentence about it.
 

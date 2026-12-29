@@ -155,20 +155,8 @@ class MicrosoftTranslatorAdapter(TranslationProvider):
             params["textType"] = "plain"
 
         # Context metadata.
-        context_parts = []
-        if request.domain:
-            context_parts.append(f"Domain: {request.domain}")
-        if request.screen:
-            context_parts.append(f"Screen: {request.screen}")
-        if request.component:
-            context_parts.append(f"Component: {request.component}")
-        if request.context_type:
-            context_parts.append(f"Type: {request.context_type}")
-        if request.key:
-            context_parts.append(f"Key: {request.key}")
-
-        if context_parts:
-            body[0]["context"] = " | ".join(context_parts)
+        if request.full_context:
+            body[0]["context"] = request.full_context
 
         # Explicit annotation: params is dict[str, Any], body is
         # list[dict[str, str]]. The return value mixes both.

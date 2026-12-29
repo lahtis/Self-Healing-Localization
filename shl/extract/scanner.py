@@ -89,6 +89,8 @@ class ExtractedKey:
     line: int
     column: int
     function: str
+    # Sentence that tells the meaning of the text to the services.
+    context: str | None = None
 
 
 @dataclass
@@ -166,7 +168,25 @@ class _CallVisitor(ast.NodeVisitor):
             return
 
         default = self._string_constant(self._extract_default_expr(node))
-        self._add_key(name, node, key, default)
+        self._add_key(name, node, key, default, self._find_context(node))
+
+    def _find_context(self, node: ast.Call) -> str | None:
+        """Return the context argument of ui_text(), if it is a plain string."""
+        for keyword in node.keywords:
+            if keyword.arg == _CONTEXT:
+                context = self._string_constant(keyword.value)
+
+                if context is None:
+                    logger.warning(
+                        "%s:%d: the context is not a plain string, so it is "
+                        "not used when the texts are translated beforehand",
+                        self.file_path,
+                        node.lineno,
+                    )
+
+                return context
+
+        return None
 
     def _handle_gettext_call(self, name: str, node: ast.Call) -> None:
         """Record the singular and the plural as keys of their own.
@@ -221,6 +241,7 @@ class _CallVisitor(ast.NodeVisitor):
         node: ast.Call,
         key: str,
         default: str | None,
+        context: str | None = None,
     ) -> None:
         self.result.keys.append(
             ExtractedKey(
@@ -230,6 +251,7 @@ class _CallVisitor(ast.NodeVisitor):
                 line=node.lineno,
                 column=node.col_offset,
                 function=name,
+                context=context,
             )
         )
 
@@ -422,3 +444,15 @@ def merge_keys(
             sources[entry.key] = f"{entry.file}:{entry.line}"
 
     return merged
+
+
+def merge_contexts(results: Sequence[ScanResult]) -> dict[str, str]:
+    """Return the contexts of the keys that have one. The first one wins."""
+    contexts: dict[str, str] = {}
+
+    for result in results:
+        for entry in result.keys:
+            if entry.context:
+                contexts.setdefault(entry.key, entry.context)
+
+    return contexts

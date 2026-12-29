@@ -4,6 +4,7 @@ More features of SHL. Start with [Getting started](getting_started.md) if you ha
 used SHL before.
 
 - [Texts translated before they are needed](#texts-translated-before-they-are-needed)
+- [Context of a text](#context-of-a-text)
 - [Synchronizing a language](#synchronizing-a-language)
 - [Direct translation](#direct-translation)
 - [Glossary](#glossary)
@@ -143,6 +144,30 @@ Program(application_id="org.example.program").run()
 Without GTK, do the same with `engine.translate_to("fi", FOLDER)`. The engine needs
 `base_lang` also here. It is a generator like
 `preload()`. `problem` in the last event tells why texts were left without a translation.
+
+## Context of a text
+
+A short text can have several meanings: "Order" can be a purchase or the order of a list.
+The service sees only the text, so tell the meaning in a sentence:
+
+```python
+engine.ui_text("sort", "Order", context="The order in which a list is sorted.")
+engine.ui_text("buy", "Order", context="A button that buys the products in the cart.")
+```
+
+In Finnish DeepL translates the first as "Järjestys" and the second as "Tilaa".
+
+- The context is optional, and a sentence works best. See the
+  [measurement](../development/testing.md#what-a-context-does).
+- It is written in the language of the texts in the code. It is not translated or shown.
+- DeepL, Microsoft and Local get the context, and the other services only the text. DeepL
+  has been tried with it. The LibreTranslate on this computer did not make use of it.
+- `preload()` finds the context in the code, when it is a plain string and not a variable.
+  `sync()` does not read the code, so it translates without the context.
+- The same text in two contexts needs two keys. The translation cache and the translation
+  memory also keep them apart.
+- A text that is already in the language file is not translated again when a context is
+  added. Remove the text from the file first.
 
 ## Synchronizing a language
 

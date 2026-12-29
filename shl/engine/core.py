@@ -45,7 +45,8 @@ from shl.engine.preload import (
 from shl.engine.template_localizer import TemplateLocalizer
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.extract.scanner import merge_keys, scan_tree
+from shl.engine.translation.metadata import context_request
+from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
 from shl.language_validator import LanguageValidator
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value, load_shl_env
@@ -544,6 +545,8 @@ class LocalizationEngine:
         self,
         key: str,
         default: str = "",
+        *,
+        context: str | None = None,
     ) -> str:
         """Return the localized value of a key, creating it if missing.
 
@@ -551,12 +554,14 @@ class LocalizationEngine:
         enabled, a key that cannot be translated is not created.
         """
 
-        return self.ui_text(key, default)
+        return self.ui_text(key, default, context=context)
 
     def ui_text(
         self,
         key: str,
         default_value: str = "",
+        *,
+        context: str | None = None,
     ) -> str:
         """Return localized UI text.
 
@@ -572,6 +577,10 @@ class LocalizationEngine:
         the base language, a missing key is created with default_value.
         It is not created while a substitute language is shown, because
         the active language would then no longer be empty.
+
+        context is an optional sentence for the translation services, such as
+        "A button that closes the window." It tells which meaning a short text
+        has. It is not translated or shown.
         """
 
         validated_key = self._validate_key(key)
@@ -602,6 +611,7 @@ class LocalizationEngine:
                 validated_key,
                 default_value,
                 language,
+                context,
             )
 
             if translated:
@@ -662,6 +672,7 @@ class LocalizationEngine:
         key: str,
         default_value: str,
         language: str,
+        context: str | None = None,
     ) -> str | None:
         """Translate the source text of a key to language, or return None.
 
@@ -697,6 +708,9 @@ class LocalizationEngine:
                 text=source_text,
                 target_lang=language,
                 source_lang=self.base_lang,
+                request=context_request(
+                    source_text, self.base_lang, language, context
+                ),
                 raise_on_language_not_supported=True,
             )
 
@@ -920,11 +934,13 @@ class LocalizationEngine:
         )
 
         keys: dict[str, str] = {}
+        contexts: dict[str, str] = {}
 
         if source_path is not None:
             try:
                 results = list(scan_tree(source_path))
                 keys = merge_keys(results)
+                contexts = merge_contexts(results)
             except Exception as error:
                 logger.warning("Scan failed: %s", error)
 
@@ -1071,6 +1087,12 @@ class LocalizationEngine:
                                 text=default,
                                 target_lang=language,
                                 source_lang=self.base_lang,
+                                request=context_request(
+                                    default,
+                                    self.base_lang,
+                                    language,
+                                    contexts.get(key),
+                                ),
                                 raise_on_language_not_supported=True,
                                 raise_on_no_answer=True,
                             )

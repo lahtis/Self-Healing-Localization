@@ -83,6 +83,7 @@ class TranslationCache:
         context_type: str | None = None,
         style_id: str | None = None,
         glossary: str = "",
+        context: str = "",
     ) -> str:
         """Create a unique deterministic MD5 hex digest."""
         raw_key = f"{text}:{source_lang}:{target_lang}:{formality or ''}:{context_type or ''}:{style_id or ''}"
@@ -90,6 +91,9 @@ class TranslationCache:
         # Added only when set, so existing cache files stay valid.
         if glossary:
             raw_key += f":{glossary}"
+
+        if context:
+            raw_key += f":context={context}"
 
         return hashlib.md5(raw_key.encode("utf-8")).hexdigest()
 
@@ -208,11 +212,12 @@ class TranslationCache:
         context_type: str | None = None,
         style_id: str | None = None,
         glossary: str = "",
+        context: str = "",
     ) -> str | None:
         """Return a saved translation, or None if there is none or it is too old."""
         key = self._generate_key(
             text, source_lang, target_lang,
-            formality, context_type, style_id, glossary,
+            formality, context_type, style_id, glossary, context,
         )
 
         with self._lock:
@@ -242,6 +247,7 @@ class TranslationCache:
         context_type: str | None = None,
         style_id: str | None = None,
         glossary: str = "",
+        context: str = "",
     ) -> None:
         """Save a translation."""
         if translated is None:
@@ -267,7 +273,7 @@ class TranslationCache:
 
             key = self._generate_key(
                 text, source_lang, target_lang,
-                formality, context_type, style_id, glossary,
+                formality, context_type, style_id, glossary, context,
             )
             self.cache[key] = (translated, time.time())
             self._dirty = True

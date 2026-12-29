@@ -72,6 +72,18 @@ Asennetun ohjelman käännökset tallennetaan kansioon `~/.config/<ohjelma>/loca
 korjatut tekstit säilyvät. Valmis esimerkki on
 [oppaassa](../en/guides/usage.md#in-a-gtk-program).
 
+## Tekstin konteksti
+
+Lyhyellä tekstillä voi olla monta merkitystä. "Order" on joko tilaus tai järjestys. Kerro
+merkitys palvelulle lauseella:
+
+```python
+engine.ui_text("sort", "Order", context="The order in which a list is sorted.")
+```
+
+Konteksti on vapaaehtoinen, eikä sitä näytetä käyttäjälle. DeepL, Microsoft ja Local saavat
+sen. Lisätietoja on [oppaassa](../en/guides/usage.md#context-of-a-text).
+
 ## Oma sanasto
 
 Sana, jota ei käännetä, ja oma käännös koko tekstille:

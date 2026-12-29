@@ -25,7 +25,8 @@ from shl.engine.preload import (
 )
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.extract.scanner import merge_keys, scan_tree
+from shl.engine.translation.metadata import context_request
+from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
 from shl.gui.paths import Paths
 from shl.json_file import write_json
 from shl.language_parser import LanguageParser
@@ -110,6 +111,7 @@ def preload(
 
     scan_results = list(scan_tree(source_path))
     keys = merge_keys(scan_results)
+    contexts = merge_contexts(scan_results)
 
     yield PreloadEvent(
         kind=KIND_SCAN,
@@ -167,6 +169,9 @@ def preload(
                         text=source_text,
                         target_lang=lang_code,
                         source_lang=base_lang,
+                        request=context_request(
+                            source_text, base_lang, lang_code, contexts.get(key)
+                        ),
                         raise_on_language_not_supported=True,
                         raise_on_no_answer=True,
                     )

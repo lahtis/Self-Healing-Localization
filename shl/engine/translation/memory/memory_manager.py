@@ -43,6 +43,7 @@ class StoredTranslation:
     target_lang: str
     style_id: str = ""
     glossary: str = ""
+    context: str = ""
     uuid: str | None = None
     similarity: float | None = None
 
@@ -133,6 +134,7 @@ class MemoryManager:
         target_lang: str,
         style_id: str | None = None,
         glossary: str = "",
+        context: str = "",
         placeholder_pattern: str | None = None,
     ) -> str | None:
         """
@@ -162,6 +164,7 @@ class MemoryManager:
                 target_lang,
                 style_id,
                 glossary,
+                context,
             ):
                 if not same_placeholders(
                     source_text,
@@ -318,6 +321,7 @@ class MemoryManager:
                 target_lang=memory["target_language"],
                 style_id=memory.get("style", ""),
                 glossary=memory.get("glossary", ""),
+                context=memory.get("context", ""),
                 uuid=details.get("uuid"),
                 similarity=details.get("similarity"),
             )
@@ -330,11 +334,12 @@ class MemoryManager:
         target_lang: str,
         style_id: str | None,
         glossary: str,
+        context: str,
     ) -> Iterator[StoredTranslation]:
         """Yield every exact match.
 
         The search is semantic, so each result is checked: source text,
-        language pair, style and glossary must all be the same.
+        language pair, style, glossary and context must all be the same.
         """
         source = self.language_parser.get_text_id(source_lang)
         target = self.language_parser.get_text_id(target_lang)
@@ -345,6 +350,7 @@ class MemoryManager:
                 entry.source_text == text
                 and entry.style_id == (style_id or "").strip()
                 and entry.glossary == glossary.strip()
+                and entry.context == context.strip()
                 and self._language_id(entry.source_lang) == source
                 and self._language_id(entry.target_lang) == target
             ):
@@ -357,12 +363,14 @@ class MemoryManager:
         target_lang: str,
         style_id: str | None = None,
         glossary: str = "",
+        context: str = "",
     ) -> int:
         """
         Delete the stored translations of a text, for example a wrong one.
 
         Only entries that search_translation() would accept are deleted:
-        the source text, language pair, style and glossary must match.
+        the source text, language pair, style, glossary and context must
+        match.
         On a free MyMemory.dev plan the deletion is permanent.
 
         Returns:
@@ -387,6 +395,7 @@ class MemoryManager:
                 target_lang,
                 style_id,
                 glossary,
+                context,
             )
             if entry.uuid
         }
@@ -443,7 +452,8 @@ class MemoryManager:
             Source: ...
             Translation: ...
             Style: ...
-            Glossary: ... (only when a glossary was used)
+            Glossary: ... (only when a glossary or a context was used)
+            Context: ... (only when a context was used)
 
         A value can have several lines: it continues until the next
         field in this order begins.
@@ -455,6 +465,7 @@ class MemoryManager:
             ("translation", "Translation:"),
             ("style", "Style:"),
             ("glossary", "Glossary:"),
+            ("context", "Context:"),
         )
 
         collected: dict[str, list[str]] = {}
@@ -496,6 +507,7 @@ class MemoryManager:
         target_lang: str,
         style_id: str | None = None,
         glossary: str = "",
+        context: str = "",
     ) -> dict[str, Any] | None:
         """Store a successful translation in the enabled memory backend."""
         try:
@@ -512,8 +524,11 @@ class MemoryManager:
                 f"Style: {style_id or ''}"
             )
 
-            if glossary:
+            if glossary or context:
                 content += f"\nGlossary: {glossary}"
+
+            if context:
+                content += f"\nContext: {context}"
 
             return backend.add_memory(
                 content=content,

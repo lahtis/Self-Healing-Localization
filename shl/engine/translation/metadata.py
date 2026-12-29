@@ -20,6 +20,9 @@ class TranslationRequest:
         text: The text to translate.
         source_lang: Language of the text.
         target_lang: Language of the translation.
+        context: Sentence that tells the meaning of the text, such as "A button
+            that closes the window." DeepL, Microsoft and Local get it. It is
+            not translated.
         context_type: What the text is, such as "button" or "menu".
         domain: Where the text is used, such as "desktop_ui" or "web".
         formality: "formal" or "informal".
@@ -58,6 +61,7 @@ class TranslationRequest:
     target_lang: str
 
     # Tier 2: Context Controls (DeepL, Google Cloud, Papago and LLM-backed routers)
+    context: str | None = None                       # e.g., "A button that closes the window."
     context_type: str | None = None                  # e.g., "button", "label", "menu", "tooltip"
     domain: str | None = None                        # e.g., "desktop_ui", "web", "mobile"
     formality: str | None = None                     # e.g., "formal", "informal"
@@ -79,6 +83,28 @@ class TranslationRequest:
     metadata: dict[str, Any] = field(default_factory=dict)  # Flexible extension dict
 
     @property
+    def full_context(self) -> str:
+        """Everything that tells about the meaning, as it is sent to a service.
+
+        "" when there is nothing. A stored translation is reused only for the
+        same context, because the same word can have another meaning.
+        """
+        parts = [self.context] if self.context else []
+        parts += [
+            f"{name}: {value}"
+            for name, value in (
+                ("Domain", self.domain),
+                ("Screen", self.screen),
+                ("Component", self.component),
+                ("Type", self.context_type),
+                ("Key", self.key),
+            )
+            if value
+        ]
+
+        return " ".join(" | ".join(parts).split())
+
+    @property
     def glossary_signature(self) -> str:
         """Identify the glossary settings, or "" when there are none.
 
@@ -97,6 +123,25 @@ class TranslationRequest:
             ensure_ascii=False,
             default=str,
         )
+
+
+def context_request(
+    text: str,
+    source_lang: str,
+    target_lang: str,
+    context: str | None,
+) -> TranslationRequest | None:
+    """Return a request with the context, or None if there is no context."""
+    if not context or not context.strip():
+        return None
+
+    return TranslationRequest(
+        text=text,
+        source_lang=source_lang,
+        target_lang=target_lang,
+        context=context,
+    )
+
 
 @dataclass
 class TranslationResult:

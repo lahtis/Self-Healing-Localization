@@ -53,8 +53,8 @@ A missing text is translated and saved, when machine translation is on.
 | --- | --- |
 | `ensure_language(lang_code)` | Create the files of a language if they do not exist. |
 | `set_language(lang_code)` | Change the active language. |
-| `ensure_ui_key(key, default='')` | Return the localized value of a key, creating it if missing. Follows the same rules as ui_text(): with machine translation enabled, a key that cannot be translated is not created. |
-| `ui_text(key, default_value='')` | Return localized UI text. A text in the active language always has priority. When it is missing and machine translation is enabled, the text is translated and saved. A failed translation is never saved: the text of the substitute or base language, or default_value, is returned instead, the key stays missing, and the next engine instance tries it again. When machine translation is disabled, or the active language is the base language, a missing key is created with default_value. It is not created while a substitute language is shown, because the active language would then no longer be empty. |
+| `ensure_ui_key(key, default='', *, context=None)` | Return the localized value of a key, creating it if missing. Follows the same rules as ui_text(): with machine translation enabled, a key that cannot be translated is not created. |
+| `ui_text(key, default_value='', *, context=None)` | Return localized UI text. A text in the active language always has priority. When it is missing and machine translation is enabled, the text is translated and saved. A failed translation is never saved: the text of the substitute or base language, or default_value, is returned instead, the key stays missing, and the next engine instance tries it again. When machine translation is disabled, or the active language is the base language, a missing key is created with default_value. It is not created while a substitute language is shown, because the active language would then no longer be empty. context is an optional sentence for the translation services, such as "A button that closes the window." It tells which meaning a short text has. It is not translated or shown. |
 | `ensure_template_key(key, default='')` | Return a prompt template, and create it if it is missing. |
 | `template(key, default='', **kwargs)` | Return a prompt template with the values filled in. |
 | `sync()` | Synchronize missing keys from the base language. Texts of the GLFM fallback languages are only shown, never copied: a saved copy would pass for a real translation. With machine translation enabled this calls the providers once for every missing UI key, including keys that failed earlier. |
@@ -358,6 +358,7 @@ Tells more about a text. A service ignores what it does not support.
 | `text` | The text to translate. | |
 | `source_lang` | Language of the text. | |
 | `target_lang` | Language of the translation. | |
+| `context` | Sentence that tells the meaning of the text, such as "A button that closes the window." DeepL, Microsoft and Local get it. It is not translated. | `None` |
 | `context_type` | What the text is, such as "button" or "menu". | `None` |
 | `domain` | Where the text is used, such as "desktop_ui" or "web". | `None` |
 | `formality` | "formal" or "informal". | `None` |
@@ -389,6 +390,7 @@ result = translate_text_with_metadata(
 
 | Method | Description |
 | --- | --- |
+| `full_context` | Everything that tells about the meaning, as it is sent to a service. "" when there is nothing. A stored translation is reused only for the same context, because the same word can have another meaning. |
 | `glossary_signature` | Identify the glossary settings, or "" when there are none. Stored translations are reused only for the same signature. |
 
 ## TranslationResult
@@ -479,8 +481,8 @@ Saved translations, also on the disk.
 | Method | Description |
 | --- | --- |
 | `save_to_disk()` | Save the cache to disk, together with the entries of other programs. |
-| `get(text, source_lang, target_lang, formality=None, context_type=None, style_id=None, glossary='')` | Return a saved translation, or None if there is none or it is too old. |
-| `set(text, translated, source_lang, target_lang, formality=None, context_type=None, style_id=None, glossary='')` | Save a translation. |
+| `get(text, source_lang, target_lang, formality=None, context_type=None, style_id=None, glossary='', context='')` | Return a saved translation, or None if there is none or it is too old. |
+| `set(text, translated, source_lang, target_lang, formality=None, context_type=None, style_id=None, glossary='', context='')` | Save a translation. |
 | `clear()` | Remove all the translations. |
 | `size()` | Return the number of the translations. |
 | `is_dirty()` | Return True when there are changes that are not on the disk. |
@@ -672,10 +674,10 @@ The optional translation memory in MyMemory.dev.
 
 | Method | Description |
 | --- | --- |
-| `search_translation(source_text, source_lang, target_lang, style_id=None, glossary='', placeholder_pattern=None)` | Search the private translation memory for an exact source text and matching language pair. MyMemory.dev performs the semantic search. SHL then validates the returned memory entries against the canonical language pair and stored source text before accepting a translation. A translation whose placeholders or HTML tags differ from the source text is skipped, so that the text is translated again. |
+| `search_translation(source_text, source_lang, target_lang, style_id=None, glossary='', context='', placeholder_pattern=None)` | Search the private translation memory for an exact source text and matching language pair. MyMemory.dev performs the semantic search. SHL then validates the returned memory entries against the canonical language pair and stored source text before accepting a translation. A translation whose placeholders or HTML tags differ from the source text is skipped, so that the text is translated again. |
 | `find_translations(query, source_lang=None, target_lang=None, limit=20)` | Find stored translations by words or by meaning. Unlike search_translation(), the text does not have to match exactly. The query may be in any language. Other notes in the same space are left out. |
-| `delete_translation(source_text, source_lang, target_lang, style_id=None, glossary='')` | Delete the stored translations of a text, for example a wrong one. Only entries that search_translation() would accept are deleted: the source text, language pair, style and glossary must match. On a free MyMemory.dev plan the deletion is permanent. |
-| `store_translation(source_text, translated_text, source_lang, target_lang, style_id=None, glossary='')` | Store a successful translation in the enabled memory backend. |
+| `delete_translation(source_text, source_lang, target_lang, style_id=None, glossary='', context='')` | Delete the stored translations of a text, for example a wrong one. Only entries that search_translation() would accept are deleted: the source text, language pair, style, glossary and context must match. On a free MyMemory.dev plan the deletion is permanent. |
+| `store_translation(source_text, translated_text, source_lang, target_lang, style_id=None, glossary='', context='')` | Store a successful translation in the enabled memory backend. |
 
 ## Settings
 

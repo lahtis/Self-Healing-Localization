@@ -45,10 +45,6 @@ Nothing here has been started or scheduled.
 - Checking and correcting translations with a language model
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value
-- Translations that depend on the context, such as a button or a title. With DeepL a context
-  corrected 18 of 18 wrong words, see [Testing](testing.md#what-a-context-does). `ui_text()`
-  has no way to give it, and the cache and the translation memory do not tell apart the same
-  text in two contexts, except by `context_type` in the cache
 - Choosing the service by the language pair and the distance of the languages in GLFM
 
 **Tools**

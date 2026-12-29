@@ -189,20 +189,8 @@ class DeepLAdapter(TranslationProvider):
         if request.source_lang:
             payload["source_lang"] = request.source_lang.upper()
 
-        context_parts = []
-        if request.domain:
-            context_parts.append(f"Domain: {request.domain}")
-        if request.screen:
-            context_parts.append(f"Screen: {request.screen}")
-        if request.component:
-            context_parts.append(f"Component: {request.component}")
-        if request.context_type:
-            context_parts.append(f"Type: {request.context_type}")
-        if request.key:
-            context_parts.append(f"Key: {request.key}")
-
-        if context_parts:
-            payload["context"] = " | ".join(context_parts)
+        if request.full_context:
+            payload["context"] = request.full_context
 
         if request.formality:
             payload["formality"] = (

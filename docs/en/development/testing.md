@@ -79,11 +79,10 @@ The words were chosen because they have several meanings, so the difference is s
 ordinary texts. The LibreTranslate on this computer translated "Close" into Swedish as
 *Nära* (near) also with a context. The other services have not been measured.
 
-SHL sends a context only when it is in a
-[TranslationRequest](../reference/api.md#translationrequest). `ui_text()` and `preload()` do
-not send any.
+A program gives the sentence in `ui_text()`. See
+[Context of a text](../guides/usage.md#context-of-a-text).
 
-`tests/test_translation_context.py` repeats three of the words with `--live`.
+`tests/test_translation_context.py` repeats some of the words with `--live`.
 
 ## Before a service is called verified
 
