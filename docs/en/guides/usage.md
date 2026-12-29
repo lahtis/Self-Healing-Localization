@@ -78,7 +78,8 @@ supports them.
 ## Glossary
 
 The glossary has your own words. It is empty until you add something, and all programs
-that use SHL share it.
+that use SHL share it. It has no switch: a word is in use as soon as it has been added,
+also in the programs that are already running.
 
 A word that is **not translated**, such as the name of a program:
 
@@ -90,6 +91,23 @@ shl glossary keep Signal
 inflected, as in "Slackiin", when the service recognizes the name. If the word is lost, SHL
 translates the text again with the word protected. That uses the characters of the text
 twice, and the protected word is not inflected.
+
+SHL does not recognize the names of programs by itself, so add each name once:
+
+- Write a name of several words in quotation marks: `shl glossary keep "Visual Studio Code"`.
+- Write the name exactly as it is in the texts. `Word` does not protect "word", and it has no
+  effect on "Password" or "WordPad".
+- A text that has only the name stays as it is, and no service is called.
+- Be careful with names that are also ordinary words. After `shl glossary keep Files` the
+  button "Files" is not translated either.
+
+An application can add its own name when it starts. Adding it again does no harm:
+
+```python
+import shl
+
+shl.keep_word("My Application")
+```
 
 A **translation of your own**, used when the whole text is the same:
 
@@ -107,9 +125,11 @@ No service is called for such a text. The word is not replaced inside a longer t
 | `shl glossary add "Branch" "Haara" fi --from en` | Tells also the language of the text. The default is `base_lang` in the settings |
 | `shl glossary remove "Branch"` | Removes the word and its translations. Add a language to remove only that one |
 
-- Upper and lower case are different: `Word` does not protect "word".
-- The glossary is used when a text is translated, so machine translation must be on. It does
-  not change the texts that are already in `locales/<lang>.json`. To translate such a text
+- Upper and lower case are different also in your own translations.
+- The glossary is used when a text is translated. In `ui_text()` and `preload()` machine
+  translation must be on (`m_translation_enabled`), also for your own translations.
+  `translate_text()` always uses the glossary. The prompt templates do not use it.
+- It does not change the texts that are already in `locales/<lang>.json`. To translate such a text
   again, remove its key from the file.
 - In Python there are [functions](../reference/api.md#glossary) for the same things.
 - The glossary is in `~/.config/shl/glossary.sql`, a SQLite database.

@@ -63,6 +63,14 @@ shl glossary keep Signal
 shl glossary add "Branch" "Haara" fi
 ```
 
+- Sanasto on aina päällä ja yhteinen kaikille ohjelmille, jotka käyttävät SHL:ää. `ui_text()`
+  käyttää sitä vain, kun konekäännös on päällä.
+- SHL ei tunnista ohjelmien nimiä itse. Lisää jokainen nimi kerran ja täsmälleen samassa
+  muodossa kuin teksteissä. Moniosainen nimi kirjoitetaan lainausmerkkeihin:
+  `shl glossary keep "Visual Studio Code"`.
+- Varo nimiä, jotka ovat myös tavallisia sanoja. Jos lisäät sanan `Files`, myös painike
+  "Files" jää kääntämättä.
+
 `shl glossary` näyttää sanaston. Lisää [oppaassa](../en/guides/usage.md#glossary).
 
 ## SHL Policy Editor
