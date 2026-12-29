@@ -109,6 +109,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The languages of MyMemory: 17 codes that the service refuses are removed, and 11 languages
+  that it translates are added, such as Cebuano, Hawaiian and Kurdish. Javanese has the
+  code that the service accepts.
 - The plural of `ngettext` is a text of its own. Before, it was saved as the text of the
   singular, and was not found itself. Language files that already have the wrong text are
   not corrected.

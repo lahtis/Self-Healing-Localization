@@ -24,13 +24,13 @@ These are settled. Do not plan against them.
 | --- | --- |
 | Release a new version on PyPI | PyPI has 0.4.0. It saves untranslated texts when no service is enabled, and the example of the README does not work with it |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
-| Correct the MyMemory languages in `shl/data/papago_mymemory.json` | MyMemory refuses 17 of the codes, and 38 languages of its website are missing. The list cannot be read from the service. See [Languages of Papago and MyMemory](service_languages.md) |
 
 ## Gaps in the code
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Decide first where the rules come from |
+| MyMemory | An answer with a match of 0.1 or more is accepted. In rare languages a match of 0.2–0.4 was often a sentence about something else, and it is saved as the translation | Measure which limit removes the wrong sentences but keeps the good answers |
 | Migration | Old language files stay in the folder after they have been moved to the new names | An option that removes them |
 | Documentation | The API reference is written by hand | Generate it from the docstrings |
 

@@ -8,6 +8,7 @@ import json
 
 import pytest
 
+from shl.engine.translation.provider_cache import load_papago_mymemory
 from shl.language_parser import LanguageParser
 
 LIBRETRANSLATE_CODES = {
@@ -182,3 +183,24 @@ def test_provider_code_has_the_script_of_the_language(
     parser, language, codes, expected
 ):
     assert parser.match_code(language, codes) == expected
+
+
+@pytest.mark.parametrize(
+    "language, code",
+    [
+        ("jav", "jv-id"),
+        ("kur", "ku"),
+        ("ceb", "ceb"),
+        ("haw", "haw"),
+        # MyMemory refuses this one.
+        ("nav", None),
+    ],
+)
+def test_mymemory_code_comes_from_its_file(monkeypatch, language, code):
+    parser = LanguageParser()
+    codes = load_papago_mymemory()
+    monkeypatch.setattr(
+        parser, "load_provider_cache", lambda: {"providers": codes}
+    )
+
+    assert parser.get_provider_code(language, "mymemory_iso_639_1") == code
