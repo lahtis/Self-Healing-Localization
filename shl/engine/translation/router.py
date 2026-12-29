@@ -29,7 +29,7 @@ from .exceptions import (
     ServiceUnavailableError,
     TranslationError,
 )
-from .html import decode_entities
+from .html import clean_plain_text, has_hidden_markup, is_plain_text
 from .memory.memory_manager import MemoryManager
 from .metadata import TranslationRequest, TranslationResult
 from .processor import TranslationProcessor
@@ -277,6 +277,39 @@ def _local_language_code(
     return language_parser.match_code(language, local_codes)
 
 
+def _without_foreign_markup(
+    original: str,
+    translator: Callable[[TranslationRequest], str],
+) -> Callable[[TranslationRequest], str]:
+    """Return the translator so that it cannot add markup to a text.
+
+    Markup is removed from the translation of a plain text. In HTML the
+    answer is refused, because there it cannot be told which part is meant.
+    """
+    plain = is_plain_text(original)
+
+    def translate(request: TranslationRequest) -> str:
+        translated = translator(request)
+
+        if not isinstance(translated, str) or not is_plain_text(request.text):
+            return translated
+
+        if plain:
+            cleaned = clean_plain_text(translated)
+
+            if translated.strip() and not cleaned:
+                raise NoTranslationError("The answer has only markup.")
+
+            return cleaned
+
+        if has_hidden_markup(translated):
+            raise NoTranslationError("The answer has markup of its own.")
+
+        return translated
+
+    return translate
+
+
 def _translate_with_processor(
     request: TranslationRequest,
     translator: Callable[[TranslationRequest], str],
@@ -303,6 +336,8 @@ def _translate_with_processor(
     Every branch goes through TranslationProcessor, so placeholders are
     always protected before translation and checked after it.
     """
+    translator = _without_foreign_markup(request.text, translator)
+
     if html_policy is True:
         html_request = replace(
             request,
@@ -949,8 +984,6 @@ def translate_text_with_metadata(
                         ),
                         get_provider_html_policy(service),
                     )
-
-                    translated = decode_entities(request.text, translated)
 
                 elif service == "deepl":
                     adapter = DeepLAdapter(

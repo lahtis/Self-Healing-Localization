@@ -387,6 +387,8 @@ can coexist with an existing gettext setup.
   translation service.
 - SHL does not modify user data or configuration files. It only
   operates on the application's own localization layer.
+- SHL removes HTML that a service adds to a text, but it does not check what the
+  translation says. A public service can return a wrong text or a web address.
 - Machine translation quality depends on the provider. Review
   translations before shipping.
 - Some providers require paid subscriptions or API keys.

@@ -144,31 +144,101 @@ class HTMLStructureParser(HTMLParser):
 _ENTITY_RE = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
 
 
+# The start of a tag, a comment or a declaration, also when it has no end.
+_MARKUP_START_RE = re.compile(r"<(?:(!--)|[!?]|/?([A-Za-z]+)|/)")
+_TAG_END_RE = re.compile(r"""(?:"[^"]*"|'[^']*'|[^'">])*>""")
+
+# The content of these is not text.
+_HIDDEN_END_RES = {
+    name: re.compile(rf"</{name}\s*>", re.IGNORECASE)
+    for name in ("script", "style")
+}
+
+# These separate words, so a space takes their place.
+_BREAK_RE = re.compile(r"br|p|div|li|tr")
+
+# An honest answer needs one or two rounds.
+_MAX_ROUNDS = 10
+
+
 def _decode(text: str) -> str:
-    return _ENTITY_RE.sub(lambda match: unescape(match.group()), text)
+    """Decode the entities, also those that have been encoded many times."""
+    for _ in range(_MAX_ROUNDS):
+        decoded = _ENTITY_RE.sub(lambda match: unescape(match.group()), text)
+
+        if decoded == text:
+            break
+
+        text = decoded
+
+    return text
 
 
-def decode_entities(original: str, translated: str) -> str:
+def _remove_tags(text: str) -> str | None:
+    """Remove the tags in one pass. Return None if one of them has no end."""
+    parts = []
+    position = 0
+
+    while match := _MARKUP_START_RE.search(text, position):
+        parts.append(text[position:match.start()])
+        name = (match[2] or "").lower()
+
+        if match[1]:
+            end = text.find("-->", match.end())
+            position = end + 3
+        else:
+            tag_end = _TAG_END_RE.match(text, match.end())
+            end = tag_end.end() if tag_end else -1
+            position = end
+
+        if end >= 0 and name in _HIDDEN_END_RES and text[match.start() + 1] != "/":
+            hidden_end = _HIDDEN_END_RES[name].search(text, position)
+            end = position = hidden_end.end() if hidden_end else -1
+
+        if end < 0:
+            return None
+
+        if _BREAK_RE.fullmatch(name):
+            parts.append(" ")
+
+    parts.append(text[position:])
+    return "".join(parts)
+
+
+def is_plain_text(text: str) -> bool:
+    """Return True when text has neither tags nor entities."""
+    return not HTMLDetector.contains_html(text) and _decode(text) == text
+
+
+def has_hidden_markup(text: str) -> bool:
+    """Return True when text has markup after its entities are decoded."""
+    return bool(_MARKUP_START_RE.search(_decode(text)))
+
+
+def clean_plain_text(translated: str) -> str:
     """
-    Turn the HTML entities of a translation into characters.
+    Return the translation of a plain text without entities and markup.
 
-    Some answers have entities although the text that was sent is not
-    HTML. The translation stays as it is when the original has tags or
-    entities, or when decoding would add a "<": anyone can add texts to a
-    public translation memory, and the text must not become markup.
+    Anyone can add texts to a public translation memory or run a public
+    server, so an answer may have markup that the original does not have,
+    either as it is or hidden in entities. Return an empty string when
+    markup without an end is left.
     """
-    if HTMLDetector.contains_html(original) or _decode(original) != original:
-        return translated
+    text = _decode(translated)
 
-    decoded = _decode(translated)
+    for _ in range(_MAX_ROUNDS):
+        cleaned = _remove_tags(text)
 
-    if decoded == translated or decoded.count("<") > original.count("<"):
-        return translated
+        if cleaned is None:
+            return ""
 
-    # An entity may be a space or a tab at the end of the text.
-    text = original.strip()
-    start = original.index(text)
-    return original[:start] + decoded.strip() + original[start + len(text):]
+        if cleaned == text:
+            return translated if text == translated else text.strip()
+
+        # Removing a tag may join the parts of another.
+        text = cleaned
+
+    return ""
 
 
 def same_html_tags(original: str, translated: str) -> bool:
@@ -431,6 +501,8 @@ __all__ = [
     "HTMLStructureParser",
     "HTMLTextProcessor",
     "TranslationIntegrityValidator",
-    "decode_entities",
+    "clean_plain_text",
+    "has_hidden_markup",
+    "is_plain_text",
     "translate_html_text",
 ]

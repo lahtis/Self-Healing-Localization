@@ -10,7 +10,6 @@ from shl.engine.translation.exceptions import (
     NoTranslationError,
     TranslationError,
 )
-from shl.engine.translation.html import decode_entities
 from shl.engine.translation.metadata import TranslationRequest
 from shl.engine.translation.providers import mymemory
 
@@ -117,24 +116,3 @@ def test_entities_of_a_plain_text_are_decoded(answer, only_mymemory):
 def test_entities_of_html_are_kept(answer, only_mymemory):
     answer("Demat deoc&#39;h", 0.85)
     assert route("<b>Hello</b>") == "<b>Demat deoc&#39;h</b>"
-
-
-@pytest.mark.parametrize(
-    "original, translated, expected",
-    [
-        ("Save", "c&apos;hemmoù &amp; &quot;x&quot;", "c'hemmoù & \"x\""),
-        ("Check", "Tarkista.&#x09;", "Tarkista."),
-        ("Check ", "Tarkista&#9; ", "Tarkista "),
-        ("a < b", "a &lt; b", "a < b"),
-        ("Size", "Koko &koon &unknown;", "Koko &koon &unknown;"),
-        # The original is HTML or tells about an entity.
-        ("Tom &amp; Jerry", "Tom &amp; Jerry", "Tom &amp; Jerry"),
-        ("<i>It</i>", "<i>&#39;</i>", "<i>&#39;</i>"),
-        # The answer must not become markup.
-        ("Save", "&lt;script&gt;", "&lt;script&gt;"),
-        ("Save", "&#60;b&#62;", "&#60;b&#62;"),
-        ("Save", "&amp;lt;b&amp;gt;", "&lt;b&gt;"),
-    ],
-)
-def test_decoding(original, translated, expected):
-    assert decode_entities(original, translated) == expected
