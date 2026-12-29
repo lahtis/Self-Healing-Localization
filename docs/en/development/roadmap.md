@@ -32,7 +32,8 @@ These are settled. Do not plan against them.
 
 ## Audit
 
-Status: planned on 2026-12-29, not started. The help of the
+Status: planned on 2026-12-29. Step 1 is done: SHL saves which service made each
+translation, see [the guide](../guides/usage.md#which-service-made-a-translation). The help of the
 [SHL Policy Editor](../guides/policy_editor.md) already tells about it.
 
 A large language model, such as ChatGPT, Gemini, Claude or a model in Ollama, reads the
@@ -97,13 +98,14 @@ settings differ from those of the translation services:
 
 | Need | Now | Plan |
 | --- | --- | --- |
-| Which service made a translation | It is not saved. The language file has only the text | Save the service with the text, translation, language pair and context. A translation that is not found was made by hand or before this, and is reported as "unknown" |
-| A place for the results | None | `~/.config/shl/audits.sql`, SQLite like the glossary and the usage |
+| A place for the results | `~/.config/shl/audits.sql` has only the services of the translations | A table of its own in the same database. A translation whose service is not known is reported as "unknown" |
 | Services that answer with scores | The adapters only translate | Audit adapters of their own, with the same safe HTTP functions and only the standard library |
 | Limits of use | `shl usage` counts the characters of the translation services | Count the audit services in the same way, so that the user can limit the costs |
 
 ### Rules
 
+- **The audit is a module of its own, `shl/audit/`.** It does not import the translation
+  services. The router only tells it which service made a translation
 - **An audit changes nothing.** A correction is only a suggestion. It is saved when the user
   accepts it, one text at a time
 - An accepted correction also replaces the translation in the cache and in the translation
@@ -120,8 +122,7 @@ settings differ from those of the translation services:
 
 Each step is useful alone and can be released alone.
 
-1. **Save the service of every translation.** No language model is needed. The sooner this is
-   done, the more translations can be compared later
+1. Done: the service of every translation is saved
 2. **`shl audit` with one service.** Ollama first: it is free, needs no key, and the texts
    stay on the computer. It shows the scores and the flagged texts
 3. **Measure the audit itself** before its scores are trusted. The

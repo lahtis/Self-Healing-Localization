@@ -47,6 +47,7 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 | `~/.config/shl/shl-policy-config.json` | Käännöspalvelut ja niiden järjestys |
 | `~/.config/shl/libretranslate_endpoints.json` | LibreTranslate Communityn palvelimet |
 | `~/.config/shl/glossary.sql` | Oma sanasto |
+| `~/.config/shl/audits.sql` | Tieto siitä, mikä palvelu teki käännöksen. Ei sisällä tekstejä |
 | `~/.config/shl/.env` | API-avaimet |
 
 Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän

@@ -9,6 +9,7 @@ code with `tools/api_reference.py`, so change the docstrings and not this page.
 - [Translation functions](#translation-functions)
 - [Use and limits of the services](#use-and-limits-of-the-services)
 - [Glossary](#glossary)
+- [Audit](#audit)
 - [TranslationRequest](#translationrequest)
 - [TranslationResult](#translationresult)
 - [Exceptions](#exceptions)
@@ -344,6 +345,35 @@ Return the words and translations of the glossary.
 `get_own_translation(text, target_lang, source_lang)`
 
 Return the translation of a text in the glossary, or None.
+
+## Audit
+
+```python
+from shl.audit import get_translation_service, save_translation_service
+```
+
+See [Which service made a translation](../guides/usage.md#which-service-made-a-translation).
+
+### get_translation_service
+
+`get_translation_service(text, translation, target_lang, source_lang)`
+
+Return the service that made a translation, such as "deepl".
+
+None means that it is not known: the translation was written or corrected by hand, it came from the glossary or only from the translation memory, or it is older than this feature.
+
+| Parameter | Description |
+| --- | --- |
+| `text` | The original text. |
+| `translation` | The translation, as it is in the language file. |
+| `target_lang` | Language of the translation. |
+| `source_lang` | Language of the text. |
+
+### save_translation_service
+
+`save_translation_service(text, translation, target_lang, source_lang, service)`
+
+Remember which service made a translation. The router calls this.
 
 ## TranslationRequest
 

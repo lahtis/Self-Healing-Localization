@@ -12,6 +12,7 @@ from dataclasses import replace
 from functools import partial
 from typing import Any
 
+from shl.audit import save_translation_service
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
 from shl.engine.language_detection.detection_router import detect_language
@@ -1440,6 +1441,10 @@ def translate_text_with_metadata(
                         target_lang,
                     )
 
+                    save_translation_service(
+                        text, translated, target_lang, source_lang, service
+                    )
+
                     if use_cache:
                         _translation_cache.set(
                             text,
@@ -1608,6 +1613,9 @@ def translate_text_with_metadata(
         and not HTMLDetector.contains_html(text)
     ):
         logger.info("'%s' is the same in '%s'", text, target_lang)
+        save_translation_service(
+            text, text, target_lang, source_lang, same_text_services[0]
+        )
         return TranslationResult(
             translated_text=text,
             source=same_text_services[0],

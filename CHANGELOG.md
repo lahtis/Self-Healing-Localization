@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A new module, `shl.audit`. SHL remembers which service made each translation, and
+  `get_translation_service()` of the module tells it. The information is in `~/.config/shl/audits.sql`, which has no texts, only a hash of
+  each one. This is the first step of the audit in the roadmap.
 - `ui_text()` and `ensure_ui_key()` have an optional `context`: a sentence that tells the
   meaning of a short text to DeepL, Microsoft and Local. `preload()` and `shl-gui` find it in
   the code. `TranslationRequest` has the same field. The translation cache and the

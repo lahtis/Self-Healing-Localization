@@ -26,6 +26,8 @@ shl/
 │   ├── config_check.py          Checks the names and values in both files
 │   ├── policy_manager.py        shl-policy-config.json
 │   └── provider_capabilities.py What each service can do
+├── audit/                       Audit of the translations
+│   └── origins.py               Which service made a translation
 ├── extract/                     shl-extract: finds the texts in the source code
 ├── gui/                         shl-gui: GTK 4 window
 │   └── startup.py               Loads the texts before a GTK program opens its window

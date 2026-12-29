@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API_FILE = ROOT / "docs" / "en" / "reference" / "api.md"
 
 # Every name in their __all__ must be in a section.
-PUBLIC_MODULES = ("shl", "shl.engine", "shl.engine.translation", "shl.config")
+PUBLIC_MODULES = ("shl", "shl.engine", "shl.engine.translation", "shl.audit", "shl.config")
 
 INTRO = """\
 # API reference
@@ -89,6 +89,13 @@ SECTIONS = (
             "get_own_translation",
         ),
         "See [Glossary](../guides/usage.md#glossary).",
+    ),
+    Section(
+        "Audit",
+        "shl.audit",
+        ("get_translation_service", "save_translation_service"),
+        "See [Which service made a translation]"
+        "(../guides/usage.md#which-service-made-a-translation).",
     ),
     Section(
         "TranslationRequest", "shl.engine.translation", ("TranslationRequest",)

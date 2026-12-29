@@ -8,6 +8,7 @@ used SHL before.
 - [Synchronizing a language](#synchronizing-a-language)
 - [Direct translation](#direct-translation)
 - [Glossary](#glossary)
+- [Which service made a translation](#which-service-made-a-translation)
 - [Prompt templates](#prompt-templates)
 - [Scripts and regions](#scripts-and-regions)
 - [Nearest language as a substitute](#nearest-language-as-a-substitute)
@@ -272,6 +273,25 @@ No service is called for such a text. The word is not replaced inside a longer t
   again, remove its key from the file.
 - In Python there are [functions](../reference/api.md#glossary) for the same things.
 - The glossary is in `~/.config/shl/glossary.sql`, a SQLite database.
+
+## Which service made a translation
+
+The language file has only the texts. SHL remembers separately which service made each
+translation:
+
+```python
+from shl.audit import get_translation_service
+
+get_translation_service("Open", "Avaa", target_lang="fi", source_lang="en")  # "deepl"
+```
+
+- The answer is `None` when it is not known: the translation was written or corrected by
+  hand, it came from the glossary or only from the translation memory, or it was made with
+  SHL 0.6.0 or older.
+- If several services have given the same translation, the last one is told.
+- The information is in `~/.config/shl/audits.sql`, a SQLite database that all programs
+  share. It has only a hash of each text, not the text. If you delete the file, the services
+  of the earlier translations are no longer known, but nothing else changes.
 
 ## Prompt templates
 
