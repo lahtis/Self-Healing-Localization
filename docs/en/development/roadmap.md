@@ -22,7 +22,6 @@ These are settled. Do not plan against them.
 
 | What | Why |
 | --- | --- |
-| Release a new version on PyPI | PyPI has 0.4.0. It saves untranslated texts when no service is enabled, and the example of the README does not work with it |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 
 ## Gaps in the code

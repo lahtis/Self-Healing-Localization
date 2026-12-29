@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The roadmap no longer lists the release on PyPI, because 0.6.0 is there.
+
 ## [0.6.0] - 2026-12-29
 
 ### Added
