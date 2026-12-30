@@ -906,6 +906,7 @@ class LocalizationEngine:
         include_translation: bool = True,
         source_path: Path | None = None,
         translate_unchanged: bool = False,
+        include_base_file: bool = False,
     ):
         """Translate the texts beforehand. A generator of PreloadEvent objects.
 
@@ -922,6 +923,9 @@ class LocalizationEngine:
         With translate_unchanged also the texts that are still in the language
         of the code are translated. They are in the file if the program has
         been used in this language without machine translation.
+
+        With include_base_file also the texts that are only in the file of
+        base_lang are translated, such as those whose key is made in the code.
         """
 
         # ------------------------------------------------------------------
@@ -999,6 +1003,11 @@ class LocalizationEngine:
         )
 
         source_missing = self._source_language_missing()
+
+        if include_base_file:
+            for key, text in base_localizer.items():
+                if text and key not in keys:
+                    keys[key] = text
 
         if keys and not source_missing:
             for key, default in keys.items():

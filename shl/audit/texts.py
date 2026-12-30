@@ -11,6 +11,7 @@ from pathlib import Path
 
 from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
 from shl.language_parser import LanguageParser
+from shl.utils.language_file import find_language_files
 
 from .database import make_id
 
@@ -60,28 +61,6 @@ def _read_file(path: Path) -> dict[str, str]:
     }
 
 
-def _find_files(folder: Path) -> dict[str, Path]:
-    """Return the language files of a folder by the identity of the language."""
-    if not folder.is_dir():
-        raise ValueError(f"{folder} is not a folder")
-
-    parser = LanguageParser()
-    files: dict[str, Path] = {}
-
-    for path in sorted(folder.glob("*.json")):
-        try:
-            language = parser.get_text_id(path.stem)
-        except ValueError:
-            continue
-
-        # An older version may have left a file with another name, such as
-        # fi.json. The one that is named by the identity is in use.
-        if language not in files or path.stem == language:
-            files[language] = path
-
-    return files
-
-
 def collect_texts(
     folder: Path,
     base_lang: str,
@@ -105,7 +84,7 @@ def collect_texts(
     """
     parser = LanguageParser()
     base = parser.get_text_id(base_lang)
-    files = _find_files(folder)
+    files = find_language_files(folder)
     originals: dict[str, str] = {}
     contexts: dict[str, str] = {}
 

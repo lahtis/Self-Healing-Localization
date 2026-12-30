@@ -14,6 +14,8 @@ def main(argv=None):
         print("  extract    Extract translation keys (same as shl-extract extract)")
         print("  glossary   Words that are not translated, and own translations")
         print("  languages  Find the code of a language")
+        print("  sync       Translate the missing texts of all the languages of a program")
+        print("  translate  Translate a program into a language")
         print("  usage      Show and limit the use of the services")
         print("  version    Print version")
         return 0
@@ -40,6 +42,10 @@ def main(argv=None):
         from shl.languages_cli import main as languages_main
 
         return languages_main(argv[1:])
+    if argv[0] in ("sync", "translate"):
+        from shl import translate_cli
+
+        return getattr(translate_cli, argv[0])(argv[1:])
     if argv[0] == "usage":
         from shl.usage_cli import main as usage_main
 

@@ -181,7 +181,8 @@ engine.sync()
 ```
 
 It handles one language at a time. For several languages, call
-`engine.set_language()` and `engine.sync()` for each.
+`engine.set_language()` and `engine.sync()` for each. The command
+[`shl sync`](command_line.md#shl-sync) does all the languages of a program at once.
 
 ## Direct translation
 

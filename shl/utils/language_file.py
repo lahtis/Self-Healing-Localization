@@ -3,7 +3,8 @@ File: shl/utils/language_file.py
 Author: Tuomas Lähteenmäki
 License: MIT
 Description:
-    Lets several programs save texts in the same language file.
+    Finds the language files of a program, and lets several programs save
+    texts in the same file.
 
     A program holds the lock of the folder while it reads the file,
     merges its own changes with the changes of the others, and writes
@@ -15,7 +16,10 @@ import logging
 import os
 import time
 from collections.abc import Iterator, Mapping
+from pathlib import Path
 from typing import Any
+
+from shl.language_parser import LanguageParser
 
 try:
     import fcntl
@@ -28,6 +32,28 @@ logger = logging.getLogger(__name__)
 LOCK_TIMEOUT_SECONDS = 10.0
 
 _MISSING = object()
+
+
+def find_language_files(folder: Path) -> dict[str, Path]:
+    """Return the language files of a folder by the identity of the language."""
+    if not folder.is_dir():
+        raise ValueError(f"{folder} is not a folder")
+
+    parser = LanguageParser()
+    files: dict[str, Path] = {}
+
+    for path in sorted(folder.glob("*.json")):
+        try:
+            language = parser.get_text_id(path.stem)
+        except ValueError:
+            continue
+
+        # An older version may have left a file with another name, such as
+        # fi.json. The one that is named by the identity is in use.
+        if language not in files or path.stem == language:
+            files[language] = path
+
+    return files
 
 
 @contextlib.contextmanager

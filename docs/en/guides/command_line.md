@@ -3,6 +3,8 @@
 | Command | What it does |
 | --- | --- |
 | `shl version` | Shows the version |
+| `shl translate` | Translates a program into a language. See [shl translate](#shl-translate) |
+| `shl sync` | Translates the texts that are missing from the languages of a program. See [shl sync](#shl-sync) |
 | `shl audit` | A language model gives scores to the translations. See [shl audit](#shl-audit) |
 | `shl usage` | Shows how much each service has translated, and sets [limits](configuration.md#usage-limits) |
 | `shl glossary` | Words that are not translated, and your own translations. They can be [shared as a file](usage.md#sharing-a-glossary) or [fetched](usage.md#fetching-a-shared-glossary) from mymemory.dev. See [Glossary](usage.md#glossary) |
@@ -11,6 +13,63 @@
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
+
+## shl translate
+
+Translates the texts of a program without starting it. A translator gets a draft of the whole
+program and only has to correct it:
+
+```bash
+shl translate locales/ fi sv --source src/ --base-lang en
+```
+
+```text
+fin  120 translated, 0 missing
+swe  119 translated, 1 missing
+  not translated: menu.view
+```
+
+The first argument is the folder of the language files, and after it come the languages. The folder is
+made if it does not exist.
+
+| Option | Meaning |
+| --- | --- |
+| `--source` | Folder of the source code. New texts and their [contexts](usage.md#context-of-a-text) are found there. Without it only the texts in the file of the original language are translated |
+| `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in `config.conf` of the folder where the command is started |
+
+- The texts are sent to the [services that are on](configuration.md). The command turns machine
+  translation on by itself, but it does not turn on any service. The
+  [usage limits](configuration.md#usage-limits) and the [glossary](usage.md#glossary) are used
+  as in a program.
+- Texts that somebody has translated or corrected are kept. A text that is still the same as the
+  original is translated.
+- Every translation is saved at once. You can stop with Ctrl+C and continue later.
+- If a service does not support one of the languages, the others are still translated.
+- If the original text changes, the old translation stays. Remove it from the file, and give the
+  command again.
+- Prompt templates are not translated.
+- Machine translation makes mistakes. Check the result yourself, or find the most suspicious ones
+  with [`shl audit`](#shl-audit).
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Every text has a translation |
+| 1 | Some texts could not be translated |
+| 2 | The command could not be done, or it stopped before the end |
+
+## shl sync
+
+When the program has new texts, this adds them to every language that is in the folder:
+
+```bash
+shl sync locales/ --source src/ --base-lang en
+```
+
+The options and the exit codes are the same as in [`shl translate`](#shl-translate). Differences:
+
+- The languages are not given. They are the language files of the folder.
+- Only missing texts are translated. A text that is already in a file is never changed or sent, even
+  if it is the same as the original.
 
 ## shl languages
 

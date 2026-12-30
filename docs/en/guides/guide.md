@@ -437,7 +437,7 @@ shown, but the key is not saved, so the next run will try again.
 - [README](../../../README.md) — quick overview
 - [Configuration](configuration.md) — all settings files
 - [Usage](usage.md) — more features
-- [Command line](command_line.md) — shl-extract
+- [Command line](command_line.md) — shl translate, shl sync, shl audit and shl-extract
 - [API reference](../reference/api.md)
 - [Policy Editor](policy_editor.md) — visual config editor
 - Digital Guestbook — demo application

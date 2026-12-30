@@ -137,6 +137,7 @@ The guides in [docs/en](https://codeberg.org/lahtis/Self_Healing_Localization/sr
 | Move from gettext | [Coming from gettext?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#coming-from-gettext) |
 | Set API keys and server addresses | [Configuration](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md) |
 | Translate the texts before they are needed | [Preloading](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#texts-translated-before-they-are-needed) |
+| Translate a whole program from the command line | [shl translate](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/command_line.md#shl-translate) |
 | Store and search translations in a memory | [Translation memory](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#translation-memory) |
 | Find wrong translations with a language model, and correct them | [Audit](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/command_line.md#shl-audit) |
 | Check in continuous integration that no text is missing | [Command line](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/command_line.md) |

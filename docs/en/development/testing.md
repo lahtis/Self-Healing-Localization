@@ -325,6 +325,19 @@ Estonian and Chinese.
 - LibreTranslate with a key and LibreTranslateCommunity have been tested only with mock servers. They
   use the same code.
 
+## Translating from the command line
+
+Tried on 2026-12-30 with `Local` and LibreTranslate 1.11.0, in a folder of its own:
+
+- `shl translate` made Finnish, Swedish and Portuguese files of a small program with five texts, in
+  about four seconds. The placeholder `{name}` stayed in all of them.
+- A new text was added to the code and one Finnish translation was corrected by hand. `shl sync` added
+  the new text to the three files and kept the correction.
+- Northern Sami, which LibreTranslate does not have, was told to be unsupported, and no empty file
+  was left.
+- The translations were not all right: "Radio" became "Radioradio" in Swedish. The
+  result is a draft that a person has to check.
+
 ## Detection settings saved by the editor
 
 Tried on 2026-12-30 with the [SHL Policy Editor](../guides/policy_editor.md) 0.7.0 and SHL after 0.7.0. The code of

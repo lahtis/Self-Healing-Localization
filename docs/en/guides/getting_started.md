@@ -62,4 +62,4 @@ print(engine.ui_text("welcome", "Welcome!"))
 ## Next
 
 - [Usage](usage.md): preloading, direct translation, prompt templates
-- [Command line](command_line.md): check that no text is missing
+- [Command line](command_line.md): translate a whole program at once, and check that no text is missing

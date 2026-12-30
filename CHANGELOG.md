@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl translate` translates a program into one or more languages from the command line, and
+  `shl sync` adds the new texts to all the languages that the program has.
+- `preload()` has the option `include_base_file`, which translates also the texts that are only in the
+  file of the base language.
 - Local, LibreTranslate and LibreTranslateCommunity can detect the language of a text. They are off by
   default, and use the same addresses and keys as in translating. An uncertain answer, with a
   score below `min_score`, is not used, and the next service is asked.
