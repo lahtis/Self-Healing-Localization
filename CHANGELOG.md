@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl text` translates one text from the command line, and tells which service made the translation.
 - `shl translate` translates a program into one or more languages from the command line, and
   `shl sync` adds the new texts to all the languages that the program has.
 - `preload()` has the option `include_base_file`, which translates also the texts that are only in the

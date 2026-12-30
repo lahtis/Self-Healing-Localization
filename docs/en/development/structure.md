@@ -69,6 +69,7 @@ shl/
 ├── clean_cli.py                 shl clean
 ├── glossary_cli.py              shl glossary
 ├── languages_cli.py             shl languages
+├── text_cli.py                  shl text
 ├── translate_cli.py             shl translate and shl sync
 └── usage_cli.py                 shl usage
 tests/                           pytest

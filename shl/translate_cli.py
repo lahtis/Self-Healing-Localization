@@ -28,7 +28,6 @@ from shl.engine.preload import (
 )
 from shl.extract.scanner import scan_tree
 from shl.language_parser import LanguageParser
-from shl.utils.lang_utils import parse_bcp47
 from shl.utils.language_file import find_language_files
 
 
@@ -171,10 +170,7 @@ def _choose_languages(
         codes: dict[str, str] = {}
 
         for language in languages:
-            identity = parser.get_text_id(language)
-            # The region is kept, but GLFM also finds a language by its name.
-            is_code = parse_bcp47(language)[0] is not None
-            codes.setdefault(identity, language if is_code else identity)
+            codes.setdefault(parser.get_text_id(language), parser.get_code(language))
 
         chosen = list(codes.values())
 

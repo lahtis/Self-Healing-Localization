@@ -3,6 +3,7 @@
 | Command | What it does |
 | --- | --- |
 | `shl version` | Shows the version |
+| `shl text` | Translates one text. See [shl text](#shl-text) |
 | `shl translate` | Translates a program into a language. See [shl translate](#shl-translate) |
 | `shl sync` | Translates the texts that are missing from the languages of a program. See [shl sync](#shl-sync) |
 | `shl audit` | A language model gives scores to the translations. See [shl audit](#shl-audit) |
@@ -13,6 +14,45 @@
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
+
+## shl text
+
+Translates one text. It is a quick way to try the settings or to look up a word:
+
+```bash
+shl text "Save the file" --from en --to fi
+```
+
+```text
+Tallenna tiedosto
+(local)
+```
+
+The last line tells which service made the translation. It can also be `cache`, `translation_memory`
+or `glossary`, when no service was needed.
+
+| Option | Meaning |
+| --- | --- |
+| `--from`, `--to` | Language of the text, and language of the translation. Both are required |
+| `--context` | Sentence that tells the [meaning of the text](usage.md#context-of-a-text) |
+| `--no-cache` | Does not use the translations in the cache, for example to try another service |
+
+- The text is sent to the [services that are on](configuration.md), in the same order as in a
+  program. The usage limits and the glossary are used too.
+- Without the text the command reads it from another command. The name of the service is not
+  a part of the output, so only the translation goes to a file:
+
+```bash
+echo "Save the file" | shl text --from en --to fi > translation.txt
+```
+
+- A text that starts with a hyphen needs `--` before it: `shl text --from en --to fi -- "-5 degrees"`.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The text was translated |
+| 1 | No service could translate the text. The error tells why |
+| 2 | An argument is wrong, such as an unknown language |
 
 ## shl translate
 

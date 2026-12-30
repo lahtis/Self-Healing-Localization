@@ -278,6 +278,16 @@ class LanguageParser:
 
         return parsed.iso639_3
 
+    def get_code(self, language: str) -> str:
+        """
+        Return a code for a language that is given by its code or name.
+
+        A code is not changed, because its region matters to some services.
+        ValueError is raised if GLFM does not have the language.
+        """
+        identity = self.get_text_id(language)
+        return language if parse_bcp47(language)[0] else identity
+
     def normalize_pair(
         self,
         source_language: str,

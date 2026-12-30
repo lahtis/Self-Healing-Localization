@@ -195,7 +195,8 @@ from shl.engine.translation import translate_text
 print(translate_text("Hello world", target_lang="fin", source_lang="eng"))
 ```
 
-Both languages are required: into which language, and from which one.
+Both languages are required: into which language, and from which one. The command
+[`shl text`](command_line.md#shl-text) does the same without any code.
 
 It returns `None` when the text cannot be translated. To find out why, use
 `translate_text_with_metadata()`. It raises an exception instead, and its result also

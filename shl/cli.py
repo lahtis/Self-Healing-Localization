@@ -15,6 +15,7 @@ def main(argv=None):
         print("  glossary   Words that are not translated, and own translations")
         print("  languages  Find the code of a language")
         print("  sync       Translate the missing texts of all the languages of a program")
+        print("  text       Translate one text")
         print("  translate  Translate a program into a language")
         print("  usage      Show and limit the use of the services")
         print("  version    Print version")
@@ -46,6 +47,10 @@ def main(argv=None):
         from shl import translate_cli
 
         return getattr(translate_cli, argv[0])(argv[1:])
+    if argv[0] == "text":
+        from shl.text_cli import main as text_main
+
+        return text_main(argv[1:])
     if argv[0] == "usage":
         from shl.usage_cli import main as usage_main
 
