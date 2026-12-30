@@ -15,14 +15,20 @@ scripts/build-deb.sh
 ```
 
 ```bash
-sudo apt install ./dist-deb/<version>/python3-shl_<version>_all.deb
+sudo apt install ./dist/DEBIAN/<version>/python3-shl_<version>_all.deb
 ```
 
 The package is built from the files of the working tree, and all the tests are run. It takes a few
 minutes. `DEB_BUILD_OPTIONS=nocheck` before the command leaves the tests out.
 
-Every version gets a folder of its own in `dist-deb/`, which git ignores. An existing package is never
-replaced. The folder `dist/` is only for PyPI, because everything in it is sent with `dist/*`.
+Every version gets a folder of its own in `dist/DEBIAN/`, and the source packages of the PPA in
+`dist/PPA/`. Git ignores them. An existing package is never replaced.
+
+The packages of PyPI are in `dist/` itself. Send only them, and not `dist/*`:
+
+```bash
+twine upload dist/*.whl dist/*.tar.gz
+```
 
 ## Sending to the PPA
 

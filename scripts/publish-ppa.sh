@@ -7,7 +7,7 @@ usage() {
 Usage: scripts/publish-ppa.sh [options]
 
 Build signed Debian source packages for a Launchpad PPA, one for each Ubuntu
-series of scripts/ppa.conf, into dist-deb/ppa/<version>/.
+series of scripts/ppa.conf, into dist/PPA/<version>/.
 
 Options:
   --upload              Upload the packages with dput when all are built.
@@ -102,7 +102,7 @@ grep -qxF "__version__ = \"$version\"" "$work/source/shl/_version.py" ||
     fail "debian/changelog and shl/_version.py have different versions in $git_ref."
 
 for name in "${series_list[@]}"; do
-    output="dist-deb/ppa/${version}ppa1~${name}1"
+    output="dist/PPA/${version}ppa1~${name}1"
     [[ ! -e "$output" ]] || fail "$output exists already. A new package needs a new version."
 done
 
@@ -119,7 +119,7 @@ build_args=(-S)
 changes=()
 for name in "${series_list[@]}"; do
     ppa_version="${version}ppa1~${name}1"
-    output="dist-deb/ppa/$ppa_version"
+    output="dist/PPA/$ppa_version"
     echo "$name: $output/"
     [[ "$dry_run" -eq 0 ]] || continue
 

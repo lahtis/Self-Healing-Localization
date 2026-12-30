@@ -1,16 +1,15 @@
 #!/bin/sh
-# Build the Debian package python3-shl into dist-deb/<version>/.
+# Build the Debian package python3-shl into dist/DEBIAN/<version>/.
 #
 # dpkg-buildpackage always writes to the parent folder. The build is done
-# in a temporary copy, so nothing is left outside dist-deb/.
-# The folder dist/ is only for PyPI, where everything in it is sent.
+# in a temporary copy, so nothing is left outside dist/.
 #
 # The folder must be new, so that a released package is never replaced.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(dpkg-parsechangelog -l "$root/debian/changelog" -S Version)
-target="$root/dist-deb/$version"
+target="$root/dist/DEBIAN/$version"
 
 if [ -e "$target" ]; then
     echo "$target exists already." >&2
