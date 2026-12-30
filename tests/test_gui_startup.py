@@ -153,7 +153,7 @@ def test_problem_is_told_before_the_window_opens(tell):
 
 def test_program_ends_after_an_error(caplog):
     def load():
-        raise ValueError("Unknown language")
+        raise ValueError("This error is part of the test")
         yield
 
     program = Program(load)

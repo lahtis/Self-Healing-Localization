@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The window that a test opens with an error tells that the error is part of the test.
 - `pytest --live` and `pytest --live-write` run only the tests of real services.
 
 ### Fixed
