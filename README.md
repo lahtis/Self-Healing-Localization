@@ -191,7 +191,7 @@ arrange localization files in a location your application can write to.
 GTK4 program for Linux. With it you choose the translation services, the language models
 and their order without editing JSON by hand. SHL does not need it.
 
-![SHL Policy Editor showing the settings of DeepL](https://codeberg.org/lahtis/Self_Healing_Localization/raw/branch/main/docs/img/ui-policy-editor.png)
+![SHL Policy Editor showing the Translation view](https://codeberg.org/lahtis/Self_Healing_Localization/raw/branch/main/docs/img/ui-policy-editor.png)
 
 ### Install the editor
 
@@ -214,7 +214,8 @@ On other systems, [install it from the source code](https://codeberg.org/lahtis/
 4. Save with **Ctrl+S**. SHL uses the new settings without a restart.
 
 The [Policy Editor guide](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/policy_editor.md) tells about language models,
-the audit, usage statistics, language detection, server addresses, the translation memory and projects.
+the audit, the glossary, usage statistics, language detection, the settings of SHL, server addresses, the
+translation memory and projects.
 
 ---
 

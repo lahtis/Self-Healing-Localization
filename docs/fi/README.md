@@ -189,9 +189,9 @@ muutoksia. Papagon ja MyMemoryn listat ovat poikkeus, koska ne tulevat SHL:n muk
 
 ## SHL Policy Editor
 
-Käännöspalvelut ja kielimallit voi valita myös graafisella ohjelmalla. Siinä on kuusi näkymää:
-konekäännös, kielimallit, tunnistus, auditointi, muisti ja käyttötilastot. Kielimallit, auditointi ja
-käyttötilastot puuttuvat editorin versiosta 0.6.1. Lisää
+Käännöspalvelut ja kielimallit voi valita myös graafisella ohjelmalla. Siinä on kahdeksan
+näkymää: konekäännös, kielimallit, tunnistus, auditointi, muisti, sanasto, käyttötilastot ja SHL:n
+asetukset. Osa niistä puuttuu editorin versiosta 0.6.1 ja sitä vanhemmista. Lisää
 [oppaassa](../en/guides/policy_editor.md). Ubuntu 24.04:ään, Linux Mint
 22:een ja uudempiin sen saa näin:
 

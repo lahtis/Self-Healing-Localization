@@ -5,7 +5,7 @@ program for the settings of the translation services and the language models. It
 `~/.config/shl/shl-policy-config.json`, the file that SHL reads. The editor is a
 separate program: SHL works without it.
 
-![SHL Policy Editor showing the settings of DeepL](../../img/ui-policy-editor.png)
+![SHL Policy Editor showing the Translation view](../../img/ui-policy-editor.png)
 
 ## Installation
 
@@ -52,15 +52,18 @@ python3 -m venv --system-site-packages .venv
 | Audit | The language models that give scores to the finished translations |
 | Memory | The optional translation memory at MyMemory.dev |
 | Glossary | The [words](usage.md#glossary) that are not translated and your own translations |
-| SHL settings | The cache, reloading and some other settings in `shl-config.json` |
 | Usage statistics | How much SHL has used each service, and the limits |
+| SHL settings | The cache, reloading and some other settings in `shl-config.json` |
 
-Language models, Audit, Glossary, SHL settings and Usage statistics are not in version 0.6.1 of the editor. Until a newer
-version is in the PPA, install the editor from the source code to get them. The settings of the
-language models and the audit also need SHL 0.7.0 or newer.
+This guide is about version 0.7.0 of the editor. Version 0.6.1 and older do not have the Language
+models, Audit, Glossary, Usage statistics and SHL settings views. The settings need these versions
+of SHL:
 
-The Detection view saves its settings in
-[`language_detection`](configuration.md#detecting-the-language), which SHL 0.7.0 and older do not read.
+| Settings | Version of SHL |
+| --- | --- |
+| Language models, the audit and the local engines | 0.7.0 or newer |
+| The Detection view, which uses [`language_detection`](configuration.md#detecting-the-language) | Newer than 0.7.0 |
+| The glossary and the usage limits | 0.6.0 or newer |
 
 ## Choosing the translation services
 
@@ -72,22 +75,23 @@ The Detection view saves its settings in
 
 | Setting | Meaning |
 | --- | --- |
-| Timeout | How many seconds SHL waits for an answer |
-| Retry | How many times SHL tries again |
+| Timeout | A text is not tried again after this many seconds |
+| Retry | How many times a text is tried at most |
 | Retry delay | How many seconds SHL waits between the tries |
 | Requires env | The API keys that the service needs. Put them in `~/.config/shl/.env` |
 | Allow / Deny | What the service can do and what the policy allows. Only shown |
 
 SHL skips a service that is enabled but whose key is missing. The editor does not
-ask for keys or save them.
+ask for keys or save them. It reads the key of DeepL when you fetch its use, and the key of
+mymemory.dev when you share or fetch a glossary.
 
 ## Language models
 
 ![The Language models view with the settings of Ollama](../../img/ui-policy-editor-language-models.png)
 
 1. Open the Language models view and click a service.
-2. Write the name of the model. With Ollama, **Fetch models** shows the models in a list. For the
-   others, `shl audit --models ChatGPT` shows them.
+2. Write the name of the model. With Ollama and the other local engines, **Fetch models** shows the
+   models in a list. For the others, `shl audit --models ChatGPT` shows them.
 3. Turn on **Enabled** and save with Ctrl+S.
 
 The priority is common with the services of the Translation view, and the smallest number is
@@ -95,7 +99,8 @@ tried first. By default the models are last, so they get only the texts that the
 not translate. The settings are explained in
 [Configuration](configuration.md#language-models).
 
-**Menu → Add → Add local engine…** takes a model on your own computer into use in one window.
+**Menu → Add → Add local engine…** takes a model on your own computer into use in one window, for
+translating, detecting the language, the audit or all of them.
 It has Ollama and the other [local engines](configuration.md#local-engines), such as llama.cpp and
 LM Studio. SHL 0.6.0 and older have only Ollama.
 
@@ -112,6 +117,9 @@ The view shows the characters, tokens and requests of each service today, this m
 total, and how much of the limits has been used. It is empty until SHL has translated something. Your
 own [limits](configuration.md#usage-limits) can be set in the view, or with `shl usage`.
 
+For DeepL, choose your plan in the list. **Fetch use** then asks DeepL how much of the quota has been
+used, also outside SHL, and updates the figures. **Reset use** starts the count from zero.
+
 ## Glossary
 
 The view shows the words of `~/.config/shl/glossary.sql` in a table. You can search, add and remove
@@ -123,7 +131,8 @@ The whole glossary can also be shared in a **public space** of mymemory.dev:
 2. Share the glossary. Everybody who knows the space UUID can read all your words, so check that
    there is nothing secret in them. After a change, share it again.
 3. Give the space UUID to others. They fetch the words with the UUID and a key of their own, see
-   which ones are new, and add them.
+   which ones are new, and add them. If a translation is not the same as their own, they
+   choose whether to correct it.
 
 The author of SHL shares a glossary in this public space:
 
@@ -135,6 +144,13 @@ SHL does not read the public space by itself. It uses the words after they have 
 glossary, and then without a connection. This helps most with languages that no service
 [supports](usage.md#a-language-that-no-service-supports), such as Inari Sami.
 
+## SHL settings
+
+The view changes the cache, reloading, the time of the refused language pairs and the folder of
+Yandex in `~/.config/shl/shl-config.json`. They are saved at once, and a program reads them when
+it starts. The language and machine translation (`general`) are not in the view, because they belong
+to the programs. See [Configuration](configuration.md#language-and-translation-settings).
+
 ## Server addresses
 
 Local, Ollama and LibreTranslateCommunity have a card for the address of the server.
@@ -142,7 +158,7 @@ Local, Ollama and LibreTranslateCommunity have a card for the address of the ser
 - **Local** uses a LibreTranslate on your own computer. Type the address and click
   **Save address**. It is saved to `providers.local.url` in
   `~/.config/shl/shl-config.json`.
-- **Ollama** has the same card in the Language models and Audit views. The address is saved to
+- **Ollama** has the same card in the Language models, Detection and Audit views. The address is saved to
   `providers.ollama.url` in the same file. If it is empty, SHL uses `http://localhost:11434`.
   The other local engines have a card too, and their own
   [settings](configuration.md#local-engines) for the address.
