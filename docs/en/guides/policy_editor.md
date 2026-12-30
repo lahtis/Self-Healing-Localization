@@ -55,7 +55,7 @@ python3 -m venv --system-site-packages .venv
 
 Language models, Audit and Usage statistics are not in version 0.6.1 of the editor. Until a newer
 version is in the PPA, install the editor from the source code to get them. The settings of the
-language models and the audit also need a version of SHL newer than 0.6.0.
+language models and the audit also need SHL 0.7.0 or newer.
 
 ## Choosing the translation services
 

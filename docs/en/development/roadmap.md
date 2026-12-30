@@ -102,7 +102,7 @@ the language models and `shl-config.json` were the same in both.
 
 | What | Why |
 | --- | --- |
-| Release a version newer than 0.6.0 | The Language models and Audit views have no effect with 0.6.0. The editor also has to be released: the views are not in its version 0.6.1 |
+| Release 0.7.0 on PyPI | The Language models and Audit views have no effect with 0.6.0, which is there now. The editor also has to be released: the views are not in its version 0.6.1 |
 | Detect the language with a language model | The editor waits for it. SHL reads the detection services only from `providers`. It needs a question that is answered with the code of the language, `detection_enabled` and `detection_priority` in `language_models`, and detection that reads them |
 
 **Local engines.** Done: SHL has the same engines as the editor, with the same names and addresses.

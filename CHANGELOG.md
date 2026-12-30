@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - The configuration guide warns that a small language model can leave texts untranslated or
@@ -70,8 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The guide of the SHL Policy Editor tells about all six views, with new pictures.
-- The roadmap tells what SHL and the SHL Policy Editor still need from each other, such as
-  support for more local engines.
+- The roadmap tells what SHL and the SHL Policy Editor still need from each other.
 - The roadmap has an idea for small languages: a language model gets the words that a person has
   translated.
 - The connections to the language models moved from `shl.audit` to
