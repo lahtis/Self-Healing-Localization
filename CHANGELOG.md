@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   better within `total_timeout`.
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
   SHL is used in the folder, and 0.7.0 had an empty `prompts/fi.json`.
+- The roadmap tells which services still have no language detection in SHL, and in which order to
+  add it.
 - The roadmap no longer lists the release of 0.7.0, because it is on PyPI.
 - The window that a test opens with an error tells that the error is part of the test.
 - `pytest --live` and `pytest --live-write` run only the tests of real services.

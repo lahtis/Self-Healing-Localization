@@ -33,8 +33,28 @@ These are settled. Do not plan against them.
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
-| Language detection | Google, Microsoft, Papago, Yandex and LibreTranslate can [detect a language](service_features.md), but SHL has it only for DetectLanguage, DeepL and the language models | Start with Local, because it is free and the texts stay on the computer |
+| Language detection | Seven translation services can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Decide first where the rules come from |
+
+## Language detection
+
+SHL detects a language with DetectLanguage, DeepL and the language models. The code and its
+history were checked on 2026-12-30: the services below have never had detection in SHL. By their
+[documentation](service_features.md) they can do it.
+
+| Order | Service | How it can be tested |
+| --- | --- | --- |
+| 1 | Local, LibreTranslate and LibreTranslateCommunity | With a real LibreTranslate on your own computer. They are the same program, so one adapter is enough. Local is free, has no limits, and the texts stay on the computer |
+| 2 | Google, Microsoft, Papago and Yandex | With mock servers, until there are real keys. Tell in [Testing](testing.md) that they have not been tried for real |
+
+- MyMemory is not in the list, because it cannot detect languages
+- The settings go to the `language_detection` section, and every service is off by default
+- A service that does not have the target language is not asked. The languages come from the
+  service itself
+- Requests that use the limits of a service are counted in the
+  [usage limits](../guides/configuration.md#usage-limits)
+- Google and Yandex already tell the language that they found when they translate. SHL only
+  compares it with the source language, so it is not detection for the other services
 
 ## Audit
 
