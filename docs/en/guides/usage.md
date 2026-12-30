@@ -320,6 +320,10 @@ shl glossary import words-fi.json
   same in all programs, and read the list before you add the words of others.
 - Share only words that you have written yourself, or whose license allows it.
 
+The [SHL Policy Editor](policy_editor.md#glossary) can also share a glossary in a public space of
+mymemory.dev and fetch one from it. The guide has the space UUID of the glossary that the author of
+SHL shares, with Sami words.
+
 ## Which service made a translation
 
 The language file has only the texts. SHL remembers separately which service made each

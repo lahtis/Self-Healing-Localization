@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   better within `total_timeout`.
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
   SHL is used in the folder, and 0.7.0 had an empty `prompts/fi.json`.
+- The guide has the space UUID of the public glossary of the author, with the first Sami words.
 - The guide of the SHL Policy Editor tells about its Glossary and SHL settings views and about sharing
   a glossary. Fetching a shared glossary was tried with real Sami words, and the result is in the
   testing guide.

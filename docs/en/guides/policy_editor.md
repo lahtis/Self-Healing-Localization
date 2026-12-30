@@ -125,6 +125,12 @@ The whole glossary can also be shared in a **public space** of mymemory.dev:
 3. Give the space UUID to others. They fetch the words with the UUID and a key of their own, see
    which ones are new, and add them.
 
+The author of SHL shares a glossary in this public space:
+
+| Space UUID | Languages on 2026-12-30 |
+| --- | --- |
+| `r96Z9qkUNa` | Inari Sami and Northern Sami, the first words |
+
 SHL does not read the public space by itself. It uses the words after they have been added to the
 glossary, and then without a connection. This helps most with languages that no service
 [supports](usage.md#a-language-that-no-service-supports), such as Inari Sami.
