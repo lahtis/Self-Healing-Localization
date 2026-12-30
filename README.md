@@ -226,6 +226,9 @@ and their order without editing JSON by hand. SHL does not need it.
 
 ### Install the editor
 
+The editor is available only as a Debian package, `shl-policy-editor`. It is not on PyPI, so `pip`
+cannot install it, and it does not come with SHL.
+
 On Ubuntu 24.04 or newer and Linux Mint 22 or newer:
 
 ```bash

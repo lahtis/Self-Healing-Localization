@@ -244,8 +244,11 @@ lähdekoodin kansiossa komennolla `man ./man/fi/shl.1`.
 Käännöspalvelut ja kielimallit voi valita myös graafisella ohjelmalla. Siinä on kahdeksan
 näkymää: konekäännös, kielimallit, tunnistus, auditointi, muisti, sanasto, käyttötilastot ja SHL:n
 asetukset. Osa niistä puuttuu editorin versiosta 0.6.1 ja sitä vanhemmista. Lisää
-[oppaassa](../en/guides/policy_editor.md). Ubuntu 24.04:ään, Linux Mint
-22:een ja uudempiin sen saa näin:
+[oppaassa](../en/guides/policy_editor.md).
+
+Editori on saatavilla vain Debian-pakettina `shl-policy-editor`. Se ei ole PyPI:ssä, joten sitä ei voi
+asentaa pipillä, eikä se tule SHL:n mukana. Ubuntu 24.04:ään, Linux Mint 22:een ja uudempiin sen saa
+näin:
 
 ```bash
 sudo add-apt-repository ppa:lahtis/shl-policy-editor
