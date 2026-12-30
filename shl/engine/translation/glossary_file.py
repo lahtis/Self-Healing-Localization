@@ -11,7 +11,6 @@ Description:
 """
 
 import json
-import unicodedata
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,15 +18,13 @@ from typing import Any
 
 from shl.json_file import write_json
 
+from .checks import is_control
 from .glossary import Glossary, GlossaryContent, check_translation
 from .html import has_hidden_markup
 from .router import get_language_identity
 
 FORMAT = "shl-glossary"
 VERSION = 1
-
-# Controls of the writing direction can make a text look like another one.
-_DIRECTION_CONTROLS = {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
 
 
 class GlossaryFileError(ValueError):
@@ -60,14 +57,7 @@ class GlossaryImport:
 
 def one_line(text: str) -> str:
     """Return a text of a file so that it is safe to show in a terminal."""
-    return " ".join("".join(" " if _is_control(c) else c for c in text).split())
-
-
-def _is_control(character: str) -> bool:
-    return (
-        unicodedata.category(character) in ("Cc", "Cs")
-        or unicodedata.bidirectional(character) in _DIRECTION_CONTROLS
-    )
+    return " ".join("".join(" " if is_control(c) else c for c in text).split())
 
 
 def export_glossary(
@@ -237,7 +227,7 @@ def _read_text(row: object, name: str) -> str:
     if not isinstance(text, str) or not text.strip():
         raise ValueError(f"{name} is missing")
 
-    if any(_is_control(letter) and letter not in "\n\t" for letter in text):
+    if any(is_control(letter) and letter not in "\n\t" for letter in text):
         raise ValueError(f"{name} has control characters")
 
     return text.strip()

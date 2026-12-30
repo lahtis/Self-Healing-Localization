@@ -234,6 +234,37 @@ def test_broken_translation_is_not_accepted(use, gemini, text, answer):
         translate(text)
 
 
+@pytest.mark.parametrize(
+    ("language", "answer"),
+    [
+        ("fa", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645"),
+        ("si", "\u0dc1\u0dca\u200d\u0dbb\u0dd3"),
+        ("fr", "Enregistrer\u00a0:"),
+        ("fr", "Vraiment\u202f?"),
+        ("he", "\u05e9\u05de\u05d9\u05e8\u05d4\u200f"),
+        ("km", "\u179a\u1780\u17d2\u179f\u17b6\u200b\u1791\u17bb\u1780"),
+    ],
+)
+def test_invisible_characters_that_a_language_needs_are_kept(
+    use, gemini, language, answer
+):
+    use()
+    gemini.words["Save"] = answer
+
+    assert translate_text_with_metadata("Save", language, "en").translated_text == answer
+
+
+@pytest.mark.parametrize(
+    "character", ["\x1b", "\x00", "\n", "\u2028", "\u202e", "\u2066", "\ue000"]
+)
+def test_control_characters_are_not_accepted(use, gemini, character):
+    use()
+    gemini.words["Save"] = f"Tal{character}lenna"
+
+    with pytest.raises(ServiceUnavailableError):
+        translate("Save")
+
+
 def test_placeholders_and_tags_are_sent_as_they_are(use, gemini):
     use()
     text = "<b>{count}</b> files"

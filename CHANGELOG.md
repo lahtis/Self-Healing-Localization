@@ -66,6 +66,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A right translation of a language model, and a correction in the audit, was refused if it had an
+  invisible character that the language needs, such as the joiner in Persian or the space that
+  does not break the line in French. Control characters are still refused.
 - `timeout`, `retry` and `retry_delay` of the translation services in `shl-policy-config.json`
   had no effect, because the router looked for them with a wrong name.
 - `shl usage limit` did not accept the language models.

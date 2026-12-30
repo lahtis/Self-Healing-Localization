@@ -4,10 +4,29 @@ Author: Tuomas Lähteenmäki
 License: MIT
 """
 
+import unicodedata
 from collections.abc import Iterable
 
 from .html import has_hidden_markup, same_html_tags
 from .placeholder import same_placeholders
+
+# Controls, line separators, and characters that have no meaning in Unicode.
+_CONTROL_CATEGORIES = {"Cc", "Cs", "Co", "Cn", "Zl", "Zp"}
+
+# Controls of the writing direction can make a text look like another one.
+_DIRECTION_CONTROLS = {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
+
+
+def is_control(character: str) -> bool:
+    """Return True for a character that does not belong to a translation.
+
+    Invisible characters that languages need are not controls: Persian has
+    joiners inside words, and French has spaces that do not break the line.
+    """
+    return (
+        unicodedata.category(character) in _CONTROL_CATEGORIES
+        or unicodedata.bidirectional(character) in _DIRECTION_CONTROLS
+    )
 
 
 def find_problem(
@@ -30,10 +49,8 @@ def find_problem(
     if not translation.strip():
         return "It is empty"
 
-    if any(
-        not letter.isprintable() and letter not in original for letter in translation
-    ):
-        return "It has characters that cannot be shown"
+    if any(is_control(letter) and letter not in original for letter in translation):
+        return "It has control characters"
 
     if not same_placeholders(original, translation) or not same_placeholders(
         original, translation, placeholder_pattern

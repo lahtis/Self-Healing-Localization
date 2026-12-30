@@ -697,7 +697,7 @@ def test_json_has_the_suggestions(run, flagged, capsys):
         ("Open", "Avaa", ""),
         ("Open", "  ", "empty"),
         ("Open", " Vanha ", "same as the present"),
-        ("Open", "Avaa\x1b[2J", "cannot be shown"),
+        ("Open", "Avaa\x1b[2J", "control characters"),
         ("Saved: {name}", "Tallennettu", "placeholders"),
         ("Saved: {name}", "Tallennettu: {nimi}", "placeholders"),
         ("Saved: {name}", "Tallennettu: {name}", ""),
