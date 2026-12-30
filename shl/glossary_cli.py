@@ -1,6 +1,7 @@
 """Command shl glossary: words that are not translated, and own translations.
 
-They can be given to others as a file with export and import.
+They can be given to others as a file with export and import. A glossary that is
+shared in MyMemory.dev is added with fetch.
 """
 
 import argparse
@@ -11,15 +12,19 @@ from pathlib import Path
 from shl.config.settings import load_settings
 from shl.engine.translation.glossary import GLOSSARY_FILE, Glossary, GlossaryContent
 from shl.engine.translation.glossary_file import (
+    GlossaryImport,
+    compare_glossary,
     export_glossary,
     one_line,
     read_glossary_file,
 )
+from shl.engine.translation.memory.private_mymemory import MyMemoryError
 from shl.engine.translation.router import (
     add_translation,
     keep_word,
     remove_from_glossary,
 )
+from shl.engine.translation.shared_glossary import fetch_shared_glossary
 from shl.language_validator import LanguageValidator
 
 
@@ -59,7 +64,13 @@ def _build_parser() -> argparse.ArgumentParser:
 
     import_ = commands.add_parser("import", help="Add the words of a file")
     import_.add_argument("file", type=Path)
-    import_.add_argument("--yes", action="store_true", help="Add without asking")
+    fetch = commands.add_parser(
+        "fetch", help="Add the words that somebody shares in mymemory.dev"
+    )
+    fetch.add_argument("space", help="UUID of the public space")
+
+    for command in (import_, fetch):
+        command.add_argument("--yes", action="store_true", help="Add without asking")
 
     return parser
 
@@ -100,8 +111,17 @@ def _export(args: argparse.Namespace) -> int:
 
 def _import(args: argparse.Namespace) -> int:
     glossary = Glossary()
-    found = read_glossary_file(glossary, args.file)
+    return _add(glossary, read_glossary_file(glossary, args.file), args.yes)
 
+
+def _fetch(args: argparse.Namespace) -> int:
+    glossary = Glossary()
+    data = fetch_shared_glossary(args.space)
+    return _add(glossary, compare_glossary(glossary, data, args.space), args.yes)
+
+
+def _add(glossary: Glossary, found: GlossaryImport, yes: bool) -> int:
+    """Show the words of others, and add the new ones after a yes."""
     if found.author:
         print(f"Author: {found.author}")
     if found.license:
@@ -128,7 +148,7 @@ def _import(args: argparse.Namespace) -> int:
         print("\nThere is nothing to add.")
         return 0
 
-    if not args.yes and not _ask(f"\nNew words: {count}. Add them? [y/n]: "):
+    if not yes and not _ask(f"\nNew words: {count}. Add them? [y/n]: "):
         print("Nothing was added.")
         return 0
 
@@ -163,6 +183,8 @@ def main(argv: list[str]) -> int:
             return _export(args)
         if args.command == "import":
             return _import(args)
+        if args.command == "fetch":
+            return _fetch(args)
 
         if args.command == "keep":
             keep_word(args.word, args.language)
@@ -185,7 +207,7 @@ def main(argv: list[str]) -> int:
             return 1
 
         _show()
-    except (ValueError, OSError, sqlite3.Error) as error:
+    except (ValueError, OSError, sqlite3.Error, MyMemoryError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
 

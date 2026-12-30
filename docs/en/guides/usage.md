@@ -279,6 +279,7 @@ next time they are needed.
 | `shl glossary add "Branch" "Haara" fi --from en` | Adds a translation. `--from` is the language of the text. It can be left out if `base_lang` is in the settings |
 | `shl glossary export words-fi.json fi` | Writes the words of a language [to a file](#sharing-a-glossary) |
 | `shl glossary import words-fi.json` | Adds the words of a file |
+| `shl glossary fetch r96Z9qkUNa` | Adds the words of a [shared glossary](#fetching-a-shared-glossary) |
 | `shl glossary remove "Branch"` | Removes the word and its translations. Add a language to remove only that one |
 
 - Upper and lower case are different also in your own translations, but not in the words that a
@@ -320,9 +321,23 @@ shl glossary import words-fi.json
   same in all programs, and read the list before you add the words of others.
 - Share only words that you have written yourself, or whose license allows it.
 
-The [SHL Policy Editor](policy_editor.md#glossary) can also share a glossary in a public space of
-mymemory.dev and fetch one from it. The guide has the space UUID of the glossary that the author of
-SHL shares, with Sami words.
+### Fetching a shared glossary
+
+A glossary can also be in a public space of mymemory.dev. The author of SHL shares one there, with the
+first words in Inari Sami and Northern Sami. Its space UUID is `r96Z9qkUNa`:
+
+```bash
+shl glossary fetch r96Z9qkUNa
+```
+
+- You need a key of your own from mymemory.dev. Put it in `~/.config/shl/.env` as
+  `MYMEMORY_DEV_API_KEY`.
+- SHL shows the new words and asks before it adds them. The words are checked, and your own choices
+  do not change, as when a file is added.
+- To get the words that have been added later, fetch the glossary again. SHL never does it by itself.
+- A translation that has been corrected is shown but not changed. Take it into use with
+  `shl glossary add`, or fetch the words with the SHL Policy Editor, which asks.
+- To share a glossary of your own, use the [SHL Policy Editor](policy_editor.md#glossary).
 
 ## Which service made a translation
 

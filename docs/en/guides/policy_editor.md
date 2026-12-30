@@ -140,6 +140,9 @@ The author of SHL shares a glossary in this public space:
 | --- | --- |
 | `r96Z9qkUNa` | Inari Sami and Northern Sami, the first words |
 
+The words can also be fetched without the editor, with
+[`shl glossary fetch`](usage.md#fetching-a-shared-glossary).
+
 SHL does not read the public space by itself. It uses the words after they have been added to the
 glossary, and then without a connection. This helps most with languages that no service
 [supports](usage.md#a-language-that-no-service-supports), such as Inari Sami.

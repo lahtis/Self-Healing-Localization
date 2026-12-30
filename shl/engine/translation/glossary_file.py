@@ -25,6 +25,7 @@ from .router import get_language_identity
 
 FORMAT = "shl-glossary"
 VERSION = 1
+LISTS = ("kept_words", "translations")
 
 
 class GlossaryFileError(ValueError):
@@ -137,18 +138,32 @@ def read_glossary_file(glossary: Glossary, path: Path) -> GlossaryImport:
     except (ValueError, RecursionError) as error:
         raise GlossaryFileError(f"{path} is not a JSON file: {error}") from error
 
+    return compare_glossary(glossary, data, str(path))
+
+
+def compare_glossary(glossary: Glossary, data: object, name: str) -> GlossaryImport:
+    """Compare the content of a glossary file with the glossary. Nothing is saved.
+
+    Args:
+        glossary: The glossary of the user.
+        data: The content. It is not trusted.
+        name: Where the content is from, for the errors.
+
+    Raises:
+        GlossaryFileError: The content is not a glossary.
+    """
     if not isinstance(data, dict) or data.get("format") != FORMAT:
-        raise GlossaryFileError(f"{path} is not a glossary of SHL")
+        raise GlossaryFileError(f"{name} is not a glossary of SHL")
 
     if data.get("version") != VERSION:
-        raise GlossaryFileError(f"{path} needs another version of SHL")
+        raise GlossaryFileError(f"{name} needs another version of SHL")
 
     kept_rows, translation_rows = (
-        data.get(name, []) for name in ("kept_words", "translations")
+        data.get(key, []) for key in LISTS
     )
 
     if not isinstance(kept_rows, list) or not isinstance(translation_rows, list):
-        raise GlossaryFileError(f"{path} has no lists of words")
+        raise GlossaryFileError(f"{name} has no lists of words")
 
     own = glossary.read()
     kept: set[tuple[str, str]] = set()

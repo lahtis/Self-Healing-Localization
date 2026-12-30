@@ -17,8 +17,9 @@ Description:
 """
 
 import json
+from collections.abc import Iterator
 from typing import Any, NoReturn
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request
 
 from shl._version import __version__ as SHL_VERSION
@@ -35,6 +36,10 @@ from ...errors.providers import MYMEMORY_DEV
 # A search returns up to 100 whole texts, which does not fit in the
 # default 64 KB limit of the safe HTTP layer.
 MAX_MEMORY_RESPONSE_BYTES = 2 * 1024 * 1024
+
+# How many memories are asked at a time, and when a list is given up.
+LIST_PAGE_SIZE = 50
+MAX_LIST_PAGES = 2000
 
 
 class MyMemoryError(Exception):
@@ -198,6 +203,41 @@ class PrivateMyMemoryBackend:
             payload["title"] = title
 
         return self._post("/add", payload)
+
+    def list_memories(self, space_uuid: str) -> Iterator[dict[str, Any]]:
+        """Yield every memory of a space, also of a public space of another user."""
+        if not space_uuid.strip():
+            raise ValueError("A space UUID is required.")
+
+        query: dict[str, Any] = {
+            "spaceId": space_uuid.strip(),
+            "limit": LIST_PAGE_SIZE,
+        }
+
+        for _ in range(MAX_LIST_PAGES):
+            data = self._get(f"/memories?{urlencode(query)}")
+            items = data.get("items")
+
+            if not isinstance(items, list):
+                raise MyMemoryValidationError(
+                    "MyMemory.dev returned an invalid list of memories."
+                )
+
+            yield from (item for item in items if isinstance(item, dict))
+
+            cursor = data.get("nextCursor")
+
+            if not cursor:
+                return
+
+            if cursor == query.get("cursor"):
+                break
+
+            query["cursor"] = cursor
+
+        raise MyMemoryValidationError(
+            "The list of memories from MyMemory.dev does not end."
+        )
 
     def get_memory(self, memory_uuid: str) -> dict[str, Any]:
         """Return a MyMemory.dev memory by UUID."""

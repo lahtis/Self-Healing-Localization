@@ -187,12 +187,10 @@ Nothing here has been started or scheduled.
 
 **Sharing glossaries**
 
-`shl glossary export` and `import` already move the words as a file, and the
-[SHL Policy Editor](../guides/policy_editor.md#glossary) shares them in a public space of mymemory.dev.
-Three more ways:
-
-- **From the command line.** SHL could fetch a shared glossary with the space UUID, so that the
-  editor is not needed. SHL has the settings of `public_mymemory`, but nothing reads them
+`shl glossary export` and `import` move the words as a file. The
+[SHL Policy Editor](../guides/policy_editor.md#glossary) shares them in a public space of mymemory.dev,
+and [`shl glossary fetch`](../guides/usage.md#fetching-a-shared-glossary) adds them from there. Two more
+ways:
 
 - **With a program.** The developer adds a glossary to the program, and SHL uses it only in that
   program. The user's own glossary is stronger. The terms of one program would then not

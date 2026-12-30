@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl glossary fetch` adds the words of a glossary that somebody shares in a public space of
+  mymemory.dev, such as the first Sami words of the author. It asks first, checks the words and
+  does not change your own translations. It needs a key of your own.
 - A language model can detect the language of a text. All the services of the language models can be
   used, in the same queue with DetectLanguage and DeepL.
 

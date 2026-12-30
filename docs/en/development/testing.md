@@ -319,6 +319,8 @@ with the code of the editor and added with `shl glossary import` to an empty hom
 | Uusi | Finnish | Northern Sami | Ođđa |
 | New | English | Northern Sami | Not in the glossary, so it stayed as it was and was not saved |
 
+- On the same day the words were also fetched with `shl glossary fetch`. An own translation did not
+  change, and a missing key, a wrong key and an unknown space gave a clear error.
 - The letters đ and â did not change on the way.
 - A translation belongs to its source language. The Northern Sami word was given for the Finnish
   text, so a program in English does not get it.
