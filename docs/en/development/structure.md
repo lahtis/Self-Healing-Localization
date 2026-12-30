@@ -59,6 +59,7 @@ shl/
 │   ├── user_folder.py           Folder for the files of an installed program
 │   └── language_file.py         Lets several programs save the same language file
 ├── data/                        GLFM database and default settings
+├── json_output.py               The option --json of shl text, shl translate and shl sync
 ├── json_file.py                 Writes a JSON file at once, never a part of it
 ├── language_parser.py           Resolves a language code with GLFM
 ├── language_validator.py        Language information from GLFM

@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from shl import text_cli
+from shl import json_output, text_cli
 from shl.cli import main
 from shl.config.policy_manager import ConfigManager
 from shl.engine.translation.exceptions import NoServiceEnabledError
@@ -115,7 +115,7 @@ def test_broken_settings_are_told_in_the_json(asked, capsys, monkeypatch, tmp_pa
     path = tmp_path / "policy.json"
     path.write_text("{broken")
     monkeypatch.setattr(
-        text_cli, "ConfigManager", lambda: ConfigManager(path, env_path=None)
+        json_output, "ConfigManager", lambda: ConfigManager(path, env_path=None)
     )
     assert main(["text", "Save", *LANGUAGES, "--json"]) == 0
     [warning] = json.loads(capsys.readouterr().out)["warnings"]

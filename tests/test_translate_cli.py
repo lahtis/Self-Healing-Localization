@@ -1,6 +1,7 @@
 """shl translate makes a translation, and shl sync adds the missing texts."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -209,3 +210,86 @@ def test_language_of_the_texts_must_be_known(program, service, capsys):
 
     (program / "config.conf").write_text("[SETTINGS]\nbase_lang = en\n")
     assert run("translate", "fi", "--source", "src", base_lang=None) == 0
+
+
+def run_json(capsys, command, *arguments):
+    code = run(command, *arguments, "--json")
+    output = capsys.readouterr()
+    assert not output.err
+    return code, json.loads(output.out)
+
+
+def test_result_is_told_as_json(program, service, capsys):
+    service.answers["Two"] = None
+    code, report = run_json(capsys, "translate", "fi", "--source", "src")
+
+    assert code == 1
+    # No service is on in the settings of the tests.
+    assert report.pop("warnings")
+    assert report == {
+        "folder": "locales",
+        "from": "en",
+        "languages": [
+            {
+                "language": "fin",
+                "file": str(Path("locales") / "fin.json"),
+                "translated": 1,
+                "missing": 1,
+                "not_translated": ["b"],
+                "error": None,
+            }
+        ],
+        "error": None,
+    }
+
+
+def test_sync_has_the_same_json(program, service, capsys):
+    write(program, eng={"a": "One"}, fin={"a": "Yksi"}, swe={})
+    code, report = run_json(capsys, "sync")
+    assert code == 0
+    assert [
+        (language["language"], language["translated"])
+        for language in report["languages"]
+    ] == [("fin", 0), ("swe", 1)]
+
+
+def test_unsupported_language_is_told_in_json(program, service, capsys):
+    service.answers = dict.fromkeys(("One", "Two"), LanguageNotSupportedError("no"))
+    code, report = run_json(capsys, "translate", "se", "--source", "src")
+    assert code == 1
+    assert report["error"] is None
+    assert "not supported" in report["languages"][0]["error"]
+    assert report["languages"][0]["missing"] == 2
+    assert report["languages"][0]["file"] is None
+    # The warnings of the library are in the same output.
+    assert report["warnings"]
+
+
+@pytest.mark.parametrize(
+    "error", [NoServiceEnabledError("off"), KeyboardInterrupt()]
+)
+def test_reason_for_stopping_is_told_in_json(
+    program, service, capsys, monkeypatch, error
+):
+    def translate(*_, **__):
+        raise error
+
+    monkeypatch.setattr("shl.engine.core.translate_text", translate)
+    code, report = run_json(capsys, "translate", "fi", "--source", "src")
+    assert code == 2
+    assert report["error"]
+    assert report["languages"][0]["missing"] == 2
+
+
+def test_wrong_argument_is_told_in_json(program, service, capsys):
+    code, report = run_json(capsys, "translate", "xx", "--source", "src")
+    assert code == 2
+    assert "Unknown language" in report["error"]
+    assert report["languages"] == []
+
+    with pytest.raises(SystemExit):
+        main(["translate", "--json"])
+
+    report = json.loads(capsys.readouterr().out)
+    assert "required" in report["error"]
+    assert report["languages"] == []

@@ -102,6 +102,40 @@ made if it does not exist.
 | --- | --- |
 | `--source` | Folder of the source code. New texts and their [contexts](usage.md#context-of-a-text) are found there. Without it only the texts in the file of the original language are translated |
 | `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in `config.conf` of the folder where the command is started |
+| `--json` | Prints the result, the errors and the warnings as JSON |
+
+With `--json` the output is for another program, such as an AI assistant or a script:
+
+```json
+{
+    "folder": "locales",
+    "from": "en",
+    "languages": [
+        {
+            "language": "swe",
+            "file": "locales/swe.json",
+            "translated": 119,
+            "missing": 1,
+            "not_translated": [
+                "menu.view"
+            ],
+            "error": null
+        }
+    ],
+    "error": null,
+    "warnings": []
+}
+```
+
+- The JSON comes when the whole command is ready, and the fields are always the same. The
+  translations themselves are in `file`. It is `null` if the language has no file, because nothing
+  could be translated.
+- `not_translated` has the keys that were tried without success.
+- `error` of a language tells why it was not translated, for example that no service has the language.
+  The other `error` tells why the whole command stopped, and it also tells about wrong arguments.
+- `warnings` is the same as in [`shl text`](#shl-text).
+
+About translating:
 
 - The texts are sent to the [services that are on](configuration.md). The command turns machine
   translation on by itself, but it does not turn on any service. The

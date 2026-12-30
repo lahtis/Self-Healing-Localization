@@ -16,8 +16,9 @@ import argparse
 import sqlite3
 import sys
 import tempfile
-from collections.abc import Iterable
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from shl.config.settings import get_project_base_lang
 from shl.engine import LocalizationEngine
@@ -27,8 +28,32 @@ from shl.engine.preload import (
     PROBLEM_MESSAGES,
 )
 from shl.extract.scanner import scan_tree
+from shl.json_output import JsonParser, collected_warnings, print_json
 from shl.language_parser import LanguageParser
 from shl.utils.language_file import find_language_files
+
+FIELDS: dict[str, Any] = {"folder": None, "from": None, "languages": []}
+
+
+@dataclass
+class LanguageReport:
+    """What was done to one language.
+
+    Attributes:
+        language: The language, as in the name of its file.
+        file: The language file. It is not made if nothing was translated.
+        translated: Number of the new translations.
+        missing: Number of the texts that are still without a translation.
+        failed: Keys that were tried without success.
+        problem: Why the translating stopped, or "".
+    """
+
+    language: str
+    file: Path
+    translated: int = 0
+    missing: int = 0
+    failed: list[str] = field(default_factory=list)
+    problem: str = ""
 
 
 def translate(argv: list[str]) -> int:
@@ -55,8 +80,9 @@ def sync(argv: list[str]) -> int:
     return _run(parser.parse_args(argv), None)
 
 
-def _build_parser(command: str, description: str) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+def _build_parser(command: str, description: str) -> JsonParser:
+    parser = JsonParser(
+        FIELDS,
         prog=f"shl {command}",
         description=(
             f"{description} The texts are sent to the services that are on in "
@@ -80,11 +106,57 @@ def _build_parser(command: str, description: str) -> argparse.ArgumentParser:
 
 
 def _run(args: argparse.Namespace, languages: list[str] | None) -> int:
+    reports: list[LanguageReport] = []
+
+    if not args.json:
+        error = _translate_all(args, languages, reports)
+
+        if error:
+            _show_progress("")
+            print(f"error: {error}", file=sys.stderr)
+    else:
+        with collected_warnings() as warnings:
+            error = _translate_all(args, languages, reports)
+
+        print_json(
+            {
+                "folder": str(args.folder),
+                "from": args.base_lang or get_project_base_lang(),
+                "languages": [
+                    {
+                        "language": report.language,
+                        "file": str(report.file) if report.file.exists() else None,
+                        "translated": report.translated,
+                        "missing": report.missing,
+                        "not_translated": report.failed,
+                        "error": PROBLEM_MESSAGES.get(report.problem),
+                    }
+                    for report in reports
+                ],
+                "error": error or None,
+                "warnings": warnings,
+            }
+        )
+
+    if error:
+        return 2
+
+    return int(any(report.missing for report in reports))
+
+
+def _translate_all(
+    args: argparse.Namespace,
+    languages: list[str] | None,
+    reports: list[LanguageReport],
+) -> str:
+    """Translate the languages, and add a report of each one.
+
+    Returns the error that stopped the command, or "".
+    """
     parser = LanguageParser()
 
     try:
         base_lang, chosen = _choose_languages(args, languages)
-        missing = 0
 
         # The prompt templates are not translated, and the engine must not
         # make a folder for them here.
@@ -99,32 +171,30 @@ def _run(args: argparse.Namespace, languages: list[str] | None) -> int:
             )
 
             for language in chosen:
-                file = args.folder / f"{parser.get_text_id(language)}.json"
-                is_new = not file.exists()
+                identity = parser.get_text_id(language)
+                report = LanguageReport(identity, args.folder / f"{identity}.json")
+                reports.append(report)
+                is_new = not report.file.exists()
                 engine.set_language(language)
 
                 try:
-                    failed, problem = _translate(
-                        engine, args.source, languages is not None
-                    )
+                    _translate(engine, args, languages is not None, report)
                 finally:
                     # Otherwise shl sync would try the language every time.
                     if is_new and not engine.ui_localizer.has_texts():
-                        file.unlink(missing_ok=True)
+                        report.file.unlink(missing_ok=True)
 
-                missing += len(failed)
+                if not args.json:
+                    _print_report(report)
 
-                if problem and problem != PROBLEM_LANGUAGE:
-                    print(f"error: {PROBLEM_MESSAGES[problem]}", file=sys.stderr)
-                    return 2
+                if report.problem and report.problem != PROBLEM_LANGUAGE:
+                    return PROBLEM_MESSAGES[report.problem]
     except KeyboardInterrupt:
-        print("\nStopped. The finished translations are saved.", file=sys.stderr)
-        return 2
+        return "Stopped. The finished translations are saved."
     except (OSError, ValueError, sqlite3.Error) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+        return str(error)
 
-    return int(missing > 0)
+    return ""
 
 
 def _choose_languages(
@@ -185,49 +255,47 @@ def _has_texts(source: Path | None) -> bool:
 
 
 def _translate(
-    engine: LocalizationEngine, source: Path | None, translate_unchanged: bool
-) -> tuple[list[str], str]:
-    """Translate one language and print the result.
-
-    Returns the keys that were left without a translation, and the problem
-    that stopped the translating.
-    """
-    language = engine.ui_localizer.lang_code
-    failed: list[str] = []
-    translated = 0
-    key = problem = ""
+    engine: LocalizationEngine,
+    args: argparse.Namespace,
+    translate_unchanged: bool,
+    report: LanguageReport,
+) -> None:
+    """Translate one language, and fill in its report on the way."""
+    key = ""
 
     for event in engine.preload(
-        source_path=source,
+        source_path=args.source,
         translate_unchanged=translate_unchanged,
         include_base_file=True,
     ):
-        problem = event.problem
+        report.problem = event.problem
 
         if event.kind != KIND_TRANSLATE:
             continue
 
         # An event is sent before each text and after the last one.
-        if key and event.translated == translated:
-            failed.append(key)
+        if key and event.translated == report.translated:
+            report.failed.append(key)
 
-        key, translated = event.current_key, event.translated
-        _show_progress(f"{language}  {event.done}/{event.total}")
+        key, report.translated = event.current_key, event.translated
+        report.missing = event.missing
 
+        if not args.json:
+            _show_progress(f"{report.language}  {event.done}/{event.total}")
+
+
+def _print_report(report: LanguageReport) -> None:
     _show_progress("")
-    print(f"{language}  {translated} translated, {len(failed)} missing")
+    print(
+        f"{report.language}  {report.translated} translated, "
+        f"{report.missing} missing"
+    )
 
-    if problem == PROBLEM_LANGUAGE:
-        print(f"  {PROBLEM_MESSAGES[problem]}")
-    elif not problem:
-        _print_keys(failed)
-
-    return failed, problem
-
-
-def _print_keys(keys: Iterable[str]) -> None:
-    for key in keys:
-        print(f"  not translated: {key}")
+    if report.problem == PROBLEM_LANGUAGE:
+        print(f"  {PROBLEM_MESSAGES[report.problem]}")
+    elif not report.problem:
+        for key in report.failed:
+            print(f"  not translated: {key}")
 
 
 def _show_progress(text: str) -> None:
