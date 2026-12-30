@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The language lists of the detection services are fetched when they are needed the first time, and
+  only for a service that is on. They used to be fetched when a program started.
 - The time for detecting a language is counted again for every try, so the tries stay
   better within `total_timeout`.
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
@@ -23,14 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The window that a test opens with an error tells that the error is part of the test.
 - `pytest --live` and `pytest --live-write` run only the tests of real services.
 
-### Removed
-
-- The language lists of the detection services, `shl/engine/language_detection/provider_cache.py`.
-  Nothing uses them any more, so they are not fetched when a program starts.
-  `~/.cache/shl/language_detection_cache.json` can be deleted.
-
 ### Fixed
 
+- A detection service that does not have the target language is not asked, so it does not use the
+  limits in vain. The lists of languages were fetched but not used for this.
 - A text is never sent for detecting its language to a service whose `detection_enabled` is off.
   When all of them were off, SHL used the ones that had a key, such as DeepL.
 - The tests stop the threads that watch the settings before they end. Otherwise a logging error

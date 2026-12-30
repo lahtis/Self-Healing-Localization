@@ -1972,6 +1972,7 @@ def _accept_unchanged_translation(
         detections = detect_language(
             text,
             source_lang=source_lang,
+            target_lang=target_lang,
         )
 
         logger.info(

@@ -25,7 +25,9 @@ from shl.engine.translation.language_models.settings import (
     ModelLimitError,
     ModelServiceError,
 )
+from shl.language_parser import LanguageParser
 
+from .provider_cache import get_languages
 from .providers.base import (
     LanguageDetectionProvider,
     LanguageDetectionResult,
@@ -39,6 +41,8 @@ from .providers.detect_language import (
 from .providers.language_model import LanguageModelDetector
 
 logger = logging.getLogger(__name__)
+
+_language_parser = LanguageParser()
 
 # The names of the language models in the policy file.
 _LANGUAGE_MODEL_NAMES = {name.lower(): name for name in SERVICES}
@@ -223,6 +227,37 @@ def _create_provider(provider_name: str) -> LanguageDetectionProvider:
 
 
 # ---------------------------------------------------------------------------
+# LANGUAGES OF THE SERVICES
+# ---------------------------------------------------------------------------
+
+def can_detect(service: str, language: str) -> bool:
+    """Return False if the service tells its languages and this is not one.
+
+    The script makes no difference, because the services do not always tell it.
+    """
+    codes = get_languages(service)
+
+    if not codes:
+        return True
+
+    try:
+        identity = _language_parser.normalize(language)
+    except ValueError:
+        return True
+
+    return bool(_language_parser.match_code(identity, codes)) or any(
+        _is_same_language(code, identity) for code in codes
+    )
+
+
+def _is_same_language(code: str, identity: str) -> bool:
+    try:
+        return _language_parser.normalize(code) == identity
+    except ValueError:
+        return False
+
+
+# ---------------------------------------------------------------------------
 # LANGUAGE DETECTION
 # ---------------------------------------------------------------------------
 
@@ -230,6 +265,7 @@ def detect_language(
     text: str,
     source_lang: str | None = None,
     total_timeout: float = 30.0,
+    target_lang: str | None = None,
 ) -> list[LanguageDetectionResult]:
     """Detect the language of a text with the first service that succeeds.
 
@@ -240,10 +276,13 @@ def detect_language(
         text: The text.
         source_lang: Language that the text probably is. DeepL needs it.
         total_timeout: Seconds for all the services together.
+        target_lang: Language that you want to compare with the text. A
+            service that does not have it is not asked.
 
     Raises:
         ValueError: The text is empty or is not a string.
-        RuntimeError: No service is on, or all of them failed.
+        RuntimeError: No service is on or has target_lang, or all of them
+            failed.
 
     Example:
         for result in detect_language("Hyvää huomenta"):
@@ -264,6 +303,15 @@ def detect_language(
             "Set `detection_enabled: true` on at least one provider "
             "or language model in shl-policy-config.json."
         )
+
+    if target_lang:
+        # A useless question would still use the limits of the service.
+        order = [service for service in order if can_detect(service, target_lang)]
+
+        if not order:
+            raise RuntimeError(
+                f"No language detection provider that is on has the language '{target_lang}'."
+            )
 
     logger.info(
         "Language detection provider order: %s",

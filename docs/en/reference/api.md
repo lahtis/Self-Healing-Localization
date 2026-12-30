@@ -528,7 +528,7 @@ Set `detection_enabled` to `true` for at least one service or language model in 
 
 ### detect_language
 
-`detect_language(text, source_lang=None, total_timeout=30.0)`
+`detect_language(text, source_lang=None, total_timeout=30.0, target_lang=None)`
 
 Detect the language of a text with the first service that succeeds.
 
@@ -539,11 +539,12 @@ The order of the services, the timeouts and the retries come from the policy.
 | `text` | The text. | |
 | `source_lang` | Language that the text probably is. DeepL needs it. | `None` |
 | `total_timeout` | Seconds for all the services together. | `30.0` |
+| `target_lang` | Language that you want to compare with the text. A service that does not have it is not asked. | `None` |
 
 | Exception | Description |
 | --- | --- |
 | `ValueError` | The text is empty or is not a string. |
-| `RuntimeError` | No service is on, or all of them failed. |
+| `RuntimeError` | No service is on or has target_lang, or all of them failed. |
 
 ```python
 for result in detect_language("Hyvää huomenta"):

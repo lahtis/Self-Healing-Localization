@@ -257,6 +257,9 @@ SHL detects a language when a service returns a text unchanged, to find out if t
 same in both languages. A program can also call
 [`detect_language()`](../reference/api.md#language-detection).
 
+- A service that does not have the target language is not asked, so it does not use the limits in
+  vain. DetectLanguage and DeepL tell their languages. A language model has no list, so it is
+  always asked.
 - The model gives one language, or at most three if the same text is correct in all of them,
   such as "Menu". It gives no score.
 - The code is accepted only if [GLFM](https://github.com/lahtis/GLFM) has the language. Another
@@ -536,14 +539,16 @@ but the reasons and the suggestions of the model are saved as they are.
 SHL asks each service which languages it supports and saves the lists in `~/.cache/shl/`.
 The lists are checked when the program starts:
 
+- The lists for detecting a language are fetched when they are needed the first time, and only for
+  a service that is on.
 - A list that is missing is fetched at once. A service that needs a key is asked when the
   key has been set.
 - A list that is older than 7 days is fetched again.
 - If the service does not answer, the old list is used, and the service is asked again an
   hour later at the earliest.
 
-To fetch all lists again, delete `languages_cache.json` and
-`local_languages_cache.json`. The lists of Papago and MyMemory come
+To fetch all lists again, delete `languages_cache.json`, `language_detection_cache.json`
+and `local_languages_cache.json`. The lists of Papago and MyMemory come
 with SHL, because these services [do not tell their
 languages](../development/service_languages.md).
 
