@@ -1,6 +1,7 @@
 """shl text translates one text."""
 
 import io
+import json
 
 import pytest
 
@@ -29,7 +30,7 @@ def test_only_the_translation_is_in_the_output(asked, capsys):
     assert main(["text", "Save", *LANGUAGES]) == 0
     output = capsys.readouterr()
     assert output.out == "Tallenna\n"
-    assert "(local)" in output.err
+    assert not output.err
     assert asked == [
         {
             "text": "Save",
@@ -39,6 +40,30 @@ def test_only_the_translation_is_in_the_output(asked, capsys):
             "request": None,
         }
     ]
+
+
+def test_json_tells_also_the_service(asked, capsys):
+    assert main(["text", "Säästä", "--from", "fi", "--to", "en", "--json"]) == 0
+    output = capsys.readouterr().out
+    assert "Säästä" in output
+    assert json.loads(output) == {
+        "text": "Säästä",
+        "translation": "Tallenna",
+        "from": "fi",
+        "to": "en",
+        "context": None,
+        "service": "local",
+        "error": None,
+    }
+
+
+def test_error_is_also_json(asked, capsys):
+    assert main(["text", "Save", "--from", "en", "--to", "xx", "--json"]) == 2
+    output = capsys.readouterr()
+    report = json.loads(output.out)
+    assert report["translation"] is None
+    assert "Unknown language" in report["error"]
+    assert not output.err
 
 
 def test_options_are_given_to_the_router(asked):

@@ -1,6 +1,7 @@
 """Command shl text: translate one text."""
 
 import argparse
+import json
 import sqlite3
 import sys
 
@@ -42,6 +43,11 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="Do not use the saved translations of the cache",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print JSON, which tells also the service. For other programs and AI",
+    )
     args = parser.parse_args(argv)
     text = args.text
 
@@ -69,15 +75,37 @@ def main(argv: list[str]) -> int:
             use_cache=not args.no_cache,
             request=context_request(text, source_lang, target_lang, args.context),
         )
-    except TranslationError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
-    except (OSError, ValueError, sqlite3.Error) as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+    except (TranslationError, OSError, ValueError, sqlite3.Error) as error:
+        if args.json:
+            _print_json(args, text, error=str(error))
+        else:
+            print(f"error: {error}", file=sys.stderr)
 
-    print(result.translated_text, flush=True)
+        return 1 if isinstance(error, TranslationError) else 2
 
-    # Not a part of the translation, if it is read by another command.
-    print(f"({result.source})", file=sys.stderr)
+    if args.json:
+        _print_json(args, text, result.translated_text, result.source)
+    else:
+        print(result.translated_text)
+
     return 0
+
+
+def _print_json(
+    args: argparse.Namespace,
+    text: str,
+    translation: str | None = None,
+    service: str | None = None,
+    error: str | None = None,
+) -> None:
+    """Print the same fields every time, so that a program can rely on them."""
+    report = {
+        "text": text,
+        "translation": translation,
+        "from": args.source_lang,
+        "to": args.target_lang,
+        "context": args.context,
+        "service": service,
+        "error": error,
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=4))

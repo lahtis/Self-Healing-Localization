@@ -25,22 +25,43 @@ shl text "Save the file" --from en --to fi
 
 ```text
 Tallenna tiedosto
-(local)
 ```
 
-The last line tells which service made the translation. It can also be `cache`, `translation_memory`
-or `glossary`, when no service was needed.
+With `--json` the output is for another program, such as an AI assistant or a script:
+
+```bash
+shl text "Save the file" --from en --to fi --json
+```
+
+```json
+{
+    "text": "Save the file",
+    "translation": "Tallenna tiedosto",
+    "from": "en",
+    "to": "fi",
+    "context": null,
+    "service": "local",
+    "error": null
+}
+```
+
+- `service` tells which service made the translation. It can also be `cache`, `translation_memory`
+  or `glossary`, when no service was needed.
+- The fields are always the same. If the text was not translated, `translation` is `null` and `error`
+  tells why.
+- If the command itself is written wrong, such as without `--to`, there is no JSON but an ordinary
+  error.
 
 | Option | Meaning |
 | --- | --- |
 | `--from`, `--to` | Language of the text, and language of the translation. Both are required |
 | `--context` | Sentence that tells the [meaning of the text](usage.md#context-of-a-text) |
+| `--json` | Prints the translation and the service as JSON |
 | `--no-cache` | Does not use the translations in the cache, for example to try another service |
 
 - The text is sent to the [services that are on](configuration.md), in the same order as in a
   program. The usage limits and the glossary are used too.
-- Without the text the command reads it from another command. The name of the service is not
-  a part of the output, so only the translation goes to a file:
+- Without the text the command reads it from another command:
 
 ```bash
 echo "Save the file" | shl text --from en --to fi > translation.txt
