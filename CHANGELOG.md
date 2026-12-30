@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-30
+
 ### Added
 
 - Manual pages of `shl`, `shl-extract` and `shl-gui` in English and in Finnish. They are installed

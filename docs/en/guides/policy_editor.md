@@ -62,7 +62,7 @@ of SHL:
 | Settings | Version of SHL |
 | --- | --- |
 | Language models, the audit and the local engines | 0.7.0 or newer |
-| The Detection view, which uses [`language_detection`](configuration.md#detecting-the-language) | Newer than 0.7.0 |
+| The Detection view, which uses [`language_detection`](configuration.md#detecting-the-language) | 0.8.0 or newer |
 | The glossary and the usage limits | 0.6.0 or newer |
 
 ## Choosing the translation services
