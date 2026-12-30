@@ -17,6 +17,7 @@ shl/
 │       ├── cache.py             Saved translations
 │       ├── provider_cache.py    Languages that the services support
 │       ├── glossary.py          Words that are not translated, and own translations
+│       ├── glossary_file.py     The glossary as a file for others
 │       ├── usage_tracker.py     Counts the characters and stops at the limits
 │       ├── groups.py            Translates several texts at once in preloading
 │       ├── checks.py            Has a translation kept the placeholders and the tags

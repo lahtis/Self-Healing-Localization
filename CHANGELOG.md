@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl glossary export` writes the words of the glossary to a JSON file that can be given to
+  others, and `shl glossary import` adds the words of such a file. The import shows the new
+  words and asks first, checks every row, and does not change the user's own choices.
 - A language model gets the glossary translations of the words that are in a longer text, and
   inflects them. With "Vault" as "Holvi", "Move the file to the vault" becomes "Siirrä tiedosto
   holviin". In a measurement with Northern Sami this helped clearly. A new or changed word

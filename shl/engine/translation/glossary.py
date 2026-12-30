@@ -112,6 +112,20 @@ def find_words(text: str, words: Collection[str]) -> list[tuple[int, int]]:
     return spans
 
 
+def check_translation(text: str, translation: str) -> None:
+    """Raise ValueError if a translation could break the text."""
+    if not text or not translation:
+        raise ValueError("The text or the translation is empty")
+
+    if not same_placeholders(text, translation):
+        raise ValueError("The placeholders, such as {name}, must be the same")
+
+    try:
+        TranslationIntegrityValidator.validate_html(text, translation)
+    except HTMLIntegrityError:
+        raise ValueError("The HTML tags must be the same") from None
+
+
 class Glossary:
     """The database of the glossary. The languages are ISO 639-3 identities."""
 
@@ -235,23 +249,26 @@ class Glossary:
         """Add a translation, or replace the previous one."""
         text = text.strip()
         translation = translation.strip()
-
-        if not text or not translation:
-            raise ValueError("The text or the translation is empty")
-
-        if not same_placeholders(text, translation):
-            raise ValueError("The placeholders, such as {name}, must be the same")
-
-        try:
-            TranslationIntegrityValidator.validate_html(text, translation)
-        except HTMLIntegrityError:
-            raise ValueError("The HTML tags must be the same") from None
+        check_translation(text, translation)
 
         with self._database() as connection:
             connection.execute(
                 "INSERT OR REPLACE INTO translations "
                 "(source_lang, text, target_lang, translation) VALUES (?, ?, ?, ?)",
                 (source_lang, text, target_lang, translation),
+            )
+
+    def add_missing(self, content: GlossaryContent) -> None:
+        """Add all the rows at once. Those that exist do not change."""
+        with self._database() as connection:
+            connection.executemany(
+                "INSERT OR IGNORE INTO kept_words (word, target_lang) VALUES (?, ?)",
+                content.kept_words,
+            )
+            connection.executemany(
+                "INSERT OR IGNORE INTO translations "
+                "(source_lang, text, target_lang, translation) VALUES (?, ?, ?, ?)",
+                [(*key, value) for key, value in content.translations.items()],
             )
 
     def remove(self, text: str, target_lang: str | None = None) -> int:

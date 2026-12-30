@@ -148,6 +148,18 @@ shl glossary add "Branch" "Haara" fi
 - Varo nimiä, jotka ovat myös tavallisia sanoja. Jos lisäät sanan `Files`, myös painike
   "Files" jää kääntämättä.
 
+Sanaston voi antaa muille tiedostona:
+
+```bash
+shl glossary export sanasto-fi.json fi --author "Nimesi" --license CC0-1.0
+```
+
+```bash
+shl glossary import sanasto-fi.json
+```
+
+Tuonti näyttää uudet sanat ja kysyy, ennen kuin se lisää ne. Omat käännöksesi eivät muutu.
+
 `shl glossary` näyttää sanaston. Lisää [oppaassa](../en/guides/usage.md#glossary).
 
 ## SHL Policy Editor

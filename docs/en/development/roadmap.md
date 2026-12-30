@@ -125,3 +125,14 @@ Nothing here has been started or scheduled.
 - Asynchronous translation (`async`)
 - Integrations for Flask, FastAPI and Django
 - Prompt templates shared by the community
+
+**Sharing glossaries**
+
+`shl glossary export` and `import` already move the words as a file. Two ways could use the same file:
+
+- **With a program.** The developer adds a glossary to the program, and SHL uses it only in that
+  program. The user's own glossary is stronger. The terms of one program would then not
+  change the translations of the others
+- **A common collection.** A project of its own, like GLFM, that has glossaries of many languages.
+  It needs rules for the license, for checking the words and for words with several meanings.
+  Words cannot be copied from other projects, such as KDE, before their license has been checked

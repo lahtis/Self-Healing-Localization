@@ -5,7 +5,7 @@
 | `shl version` | Shows the version |
 | `shl audit` | A language model gives scores to the translations. See [shl audit](#shl-audit) |
 | `shl usage` | Shows how much each service has translated, and sets [limits](configuration.md#usage-limits) |
-| `shl glossary` | Words that are not translated, and your own translations. See [Glossary](usage.md#glossary) |
+| `shl glossary` | Words that are not translated, and your own translations. They can be [shared as a file](usage.md#sharing-a-glossary). See [Glossary](usage.md#glossary) |
 | `shl clean` | Finds language files that older versions have left, and [deletes](#shl-clean) them if you want |
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |

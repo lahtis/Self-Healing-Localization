@@ -803,7 +803,8 @@ def _counted(
 # GLOSSARY
 # ---------------------------------------------------------------------------
 
-def _glossary_language(language: str) -> str:
+def get_language_identity(language: str) -> str:
+    """Return the code of a language as it is in the glossary, such as fin."""
     try:
         return language_parser.get_text_id(language)
     except ValueError:
@@ -847,7 +848,7 @@ def keep_word(word: str, target_lang: str | None = None) -> None:
         target_lang: Language in which the word is kept. By default all
             languages.
     """
-    _glossary.keep_word(word, _glossary_language(target_lang) if target_lang else "")
+    _glossary.keep_word(word, get_language_identity(target_lang) if target_lang else "")
 
 
 def add_translation(
@@ -871,8 +872,8 @@ def add_translation(
     _glossary.add_translation(
         text,
         translation,
-        _glossary_language(target_lang),
-        _glossary_language(source_lang),
+        get_language_identity(target_lang),
+        get_language_identity(source_lang),
     )
 
 
@@ -885,7 +886,7 @@ def remove_from_glossary(text: str, target_lang: str | None = None) -> int:
             everything is removed.
     """
     return _glossary.remove(
-        text, _glossary_language(target_lang) if target_lang else None
+        text, get_language_identity(target_lang) if target_lang else None
     )
 
 
@@ -901,8 +902,8 @@ def get_own_translation(
     try:
         return _glossary.get_translation(
             text,
-            _glossary_language(target_lang),
-            _glossary_language(source_lang),
+            get_language_identity(target_lang),
+            get_language_identity(source_lang),
         )
     except ValueError:
         return None
@@ -914,7 +915,7 @@ def _with_kept_words(request: TranslationRequest) -> TranslationRequest:
         return request
 
     try:
-        language = _glossary_language(request.target_lang)
+        language = get_language_identity(request.target_lang)
     except ValueError:
         language = ""
 
@@ -942,8 +943,8 @@ def _with_own_translations(request: TranslationRequest) -> TranslationRequest:
     try:
         words = _glossary.find_translations(
             request.text,
-            _glossary_language(request.target_lang),
-            _glossary_language(request.source_lang),
+            get_language_identity(request.target_lang),
+            get_language_identity(request.source_lang),
         )
     except ValueError:
         return request

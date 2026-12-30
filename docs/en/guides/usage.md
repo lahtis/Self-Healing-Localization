@@ -276,6 +276,8 @@ next time they are needed.
 | `shl glossary` | Shows the glossary |
 | `shl glossary keep Signal fi` | Keeps the word only in Finnish |
 | `shl glossary add "Branch" "Haara" fi --from en` | Adds a translation. `--from` is the language of the text. It can be left out if `base_lang` is in the settings |
+| `shl glossary export words-fi.json fi` | Writes the words of a language [to a file](#sharing-a-glossary) |
+| `shl glossary import words-fi.json` | Adds the words of a file |
 | `shl glossary remove "Branch"` | Removes the word and its translations. Add a language to remove only that one |
 
 - Upper and lower case are different also in your own translations, but not in the words that a
@@ -287,6 +289,35 @@ next time they are needed.
   again, remove its key from the file.
 - In Python there are [functions](../reference/api.md#glossary) for the same things.
 - The glossary is in `~/.config/shl/glossary.sql`, a SQLite database.
+
+### Sharing a glossary
+
+Somebody who knows a language can translate the most important words and give them to others as
+a file:
+
+```bash
+shl glossary export words-fi.json fi --author "Your name" --license CC0-1.0
+```
+
+The file is JSON. It has the translations of the language, and the words that are kept in it or in all
+languages. Leave the language out to write everything. The author and the license are written only
+if you give them, and nothing else about you or your computer is written. The command shows the
+words, so check that others may see them. It does not replace an existing file.
+
+The other person adds the words to their own glossary:
+
+```bash
+shl glossary import words-fi.json
+```
+
+- SHL shows the new words and asks before it adds them. With `--yes` it does not ask.
+- Your own choices do not change. If you have translated a word in another way, or keep it as it
+  is, the word in the file is not added.
+- Every row is checked. A translation with the wrong placeholders or HTML tags, control
+  characters or an unknown language is not added, and the command tells why.
+- A word can have several meanings: "Order" is a purchase or a sequence. Share words that mean the
+  same in all programs, and read the list before you add the words of others.
+- Share only words that you have written yourself, or whose license allows it.
 
 ## Which service made a translation
 
