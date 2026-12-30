@@ -118,6 +118,8 @@ These belong to the editor and are only proposals:
   they need since 0.7.0, which is on PyPI
 - The language models in the Detection view, with a switch of their own. SHL has it in the
   next version
+- MyMemory out of the Detection view. It cannot detect languages, and SHL now has that in
+  `provider_capabilities`
 - A view for the [glossary](../guides/usage.md#glossary): show, add, remove, export and import
 - Setting the [usage limits](../guides/configuration.md#usage-limits). The view only shows them
 - The `general` section of `shl-config.json`: the language and whether machine translation is on.

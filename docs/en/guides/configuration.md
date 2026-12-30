@@ -176,6 +176,9 @@ the [SHL Policy Editor](policy_editor.md).
 | `requires_env` | The keys that the service needs. SHL skips the service if one is missing |
 | `allow`, `deny` | What the service may do. The router uses only `html`: if it is in `deny`, SHL sends the texts between the tags one by one |
 
+Of the services in `providers`, SHL can detect a language with DetectLanguage and DeepL.
+MyMemory has no detection.
+
 [Testing](../development/testing.md) tells which services have been checked, and the
 [guide](guide.md#which-provider-should-i-use) helps to choose one.
 

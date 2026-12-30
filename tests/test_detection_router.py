@@ -273,6 +273,21 @@ def test_only_the_list_that_is_needed_is_fetched(monkeypatch, tmp_path):
     assert asked == ["a"]
 
 
+def test_mymemory_does_not_detect_languages(monkeypatch, tmp_path):
+    """Its API needs both languages, also when an old file has the setting on."""
+    monkeypatch.setenv("MYMEMORY_EMAIL", "test")
+    path = tmp_path / "policy.json"
+
+    with ConfigManager(path, env_path=None) as policy:
+        assert policy.get_provider("MyMemory")["detection_priority"] is None
+
+    settings = {"detection_enabled": True, "detection_priority": 1}
+    path.write_text(json.dumps({"providers": {"MyMemory": settings}}))
+
+    with ConfigManager(path, env_path=None) as policy:
+        assert policy.get_available_detection_providers() == []
+
+
 def test_no_service_is_used_without_the_policy(monkeypatch):
     monkeypatch.setattr(detection_router, "_policy", None)
     monkeypatch.setattr(detection_router, "_USE_POLICY", False)

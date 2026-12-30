@@ -235,7 +235,7 @@ class ConfigManager:
                 "timeout": 10,
                 "requires_env": ["MYMEMORY_EMAIL"],
                 "priority": 1,
-                "detection_priority": 1,
+                "detection_priority": None,
                 "retry": 2,
                 "retry_delay": 2.0,
             },

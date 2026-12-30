@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- MyMemory is no longer listed as a service that detects languages, because its API needs both
+  languages. If `detection_enabled` is on for it, SHL skips it.
 - A detection service that does not have the target language is not asked, so it does not use the
   limits in vain. The lists of languages were fetched but not used for this.
 - A text is never sent for detecting its language to a service whose `detection_enabled` is off.

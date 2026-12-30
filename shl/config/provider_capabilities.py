@@ -104,7 +104,7 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
         "formality": False,
         "contextual_suggestions": False,
         "honorific": False,
-        "language_detection": True,
+        "language_detection": False,
         "document_translation": True,
         "website_translation": False,
         "batch_translation": True,
