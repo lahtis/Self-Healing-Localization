@@ -402,3 +402,7 @@ a window:
 ```bash
 shl-gui --cli my-app fin src/
 ```
+
+With `--cli` the exit code is the same as in [`shl translate`](#shl-translate): 0 when every text has a
+translation, 1 when some are missing, and 2 when an argument is wrong, no service is on or the
+services do not answer. `shl-gui --help` shows all the arguments.

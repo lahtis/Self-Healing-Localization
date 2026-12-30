@@ -8,6 +8,7 @@ import pytest
 from shl.cli import main
 from shl.extract.cli import main as extract_main
 from shl.extract.scanner import DEFAULT_FUNCTION_NAMES
+from shl.gui.arguments import parse_arguments
 
 ROOT = Path(__file__).parent.parent
 FOLDERS = [ROOT / "man", ROOT / "man" / "fi"]
@@ -82,6 +83,15 @@ def test_page_of_shl_extract_has_every_command_and_option(capsys, folder):
     for name in commands:
         options = find_options(get_help(capsys, name, command=extract_main))
         assert options <= find_options(sections[name]), name
+
+
+@pytest.mark.parametrize("folder", FOLDERS, ids=["en", "fi"])
+def test_page_of_shl_gui_has_every_option(capsys, folder):
+    with pytest.raises(SystemExit):
+        parse_arguments(["shl-gui", "--help"])
+
+    options = find_options(capsys.readouterr().out)
+    assert options and options <= find_options(read(folder, "shl-gui"))
 
 
 @pytest.mark.parametrize("folder", FOLDERS, ids=["en", "fi"])

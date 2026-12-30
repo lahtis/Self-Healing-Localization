@@ -11,6 +11,8 @@ shl\-gui \- translate a program and show the progress in a window
 .RI [ program
 .RI [ language
 .RI [ folder ]]]
+.br
+.B shl\-gui \-\-help
 .SH DESCRIPTION
 Finds the texts of a program in its source code, translates the missing ones
 and saves them in the language file of the user. The window shows the progress
@@ -34,7 +36,7 @@ The default is
 .I language
 Language of the translations, such as
 .BR fi .
-By default the window uses
+The default is
 .B language
 in
 .I config.json
@@ -56,17 +58,21 @@ of the current folder.
 .SH EXIT STATUS
 .TP
 .B 0
-The command came to the end. With
-.B \-\-cli
-this does not tell if every text was translated: read the last lines.
+With
+.BR \-\-cli :
+every text has a translation. The window does not tell about missing texts
+with its exit status.
 .TP
 .B 1
-GTK 4 or PyGObject is not installed.
+With
+.BR \-\-cli :
+some texts have no translation. Without it: GTK 4 or PyGObject is not installed.
 .TP
 .B 2
-With
-.BR \-\-cli ,
-the language is unknown, or the language of the original texts is not given.
+An argument is wrong. With
+.B \-\-cli
+also when the language is unknown, the language of the original texts is not
+given, no service is on or the services do not answer.
 .SH FILES
 .TP
 .I ~/.config/program/config.json

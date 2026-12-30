@@ -55,6 +55,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `shl-gui --help` shows the help. It used to start translating the current folder.
+- `shl-gui --cli` ends with an error code when texts are left without a translation, and tells how many.
+  It used to say "Done." every time.
+- `shl-gui` tells about an unknown option and a missing source folder. They used to be ignored.
 - The guide said that DeepL has no free plan. It has, with a quota.
 - The table of what each service can do, `provider_capabilities.py`, was checked against the official
   documentation, and 22 more values were corrected. For example, LibreTranslate has a glossary, and

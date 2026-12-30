@@ -1,13 +1,15 @@
 """SHL 2.0 GUI entry point (shl-gui command)."""
 import sys
 
+from shl.gui.arguments import parse_arguments
+
 
 def main(argv=None):
     if argv is None:
         argv = sys.argv
 
-    # Simple CLI fallback: shl-gui --cli <app_name> <lang> <source_path>
-    if "--cli" in argv:
+    # Before GTK, so that --help works without it.
+    if parse_arguments(argv).cli:
         from shl.gui.ui.cli import run_cli
         return run_cli(argv)
 

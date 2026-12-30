@@ -11,6 +11,8 @@ shl\-gui \- kääntää ohjelman ja näyttää edistymisen ikkunassa
 .RI [ ohjelma
 .RI [ kieli
 .RI [ kansio ]]]
+.br
+.B shl\-gui \-\-help
 .SH KUVAUS
 Etsii ohjelman tekstit sen lähdekoodista, kääntää puuttuvat ja tallentaa ne
 käyttäjän kielitiedostoon. Ikkuna näyttää edistymisen ja sen jälkeen tekstit
@@ -33,9 +35,9 @@ Oletus on
 .I kieli
 Käännösten kieli, kuten
 .BR fi .
-Oletuksena ikkuna käyttää ohjelman tiedoston
+Oletus on ohjelman tiedoston
 .I config.json
-asetusta
+asetus
 .BR language .
 .TP
 .I kansio
@@ -53,17 +55,21 @@ tai nykyisen kansion tiedostossa
 .SH PALUUARVOT
 .TP
 .B 0
-Komento pääsi loppuun. Valinnalla
-.B \-\-cli
-tämä ei kerro, käännettiinkö kaikki tekstit: lue viimeiset rivit.
-.TP
-.B 1
-GTK 4 tai PyGObject puuttuu.
-.TP
-.B 2
 Valinnalla
 .BR \-\-cli :
-kieli on tuntematon, tai alkuperäisten tekstien kieltä ei ole annettu.
+kaikilla teksteillä on käännös. Ikkuna ei kerro puuttuvista teksteistä
+paluuarvollaan.
+.TP
+.B 1
+Valinnalla
+.BR \-\-cli :
+osa teksteistä on kääntämättä. Ilman sitä: GTK 4 tai PyGObject puuttuu.
+.TP
+.B 2
+Komennossa on virhe. Valinnalla
+.B \-\-cli
+myös silloin, kun kieli on tuntematon, alkuperäisten tekstien kieltä ei ole
+annettu, mikään palvelu ei ole käytössä tai palvelut eivät vastaa.
 .SH TIEDOSTOT
 .TP
 .I ~/.config/ohjelma/config.json

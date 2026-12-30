@@ -6,8 +6,14 @@ import pytest
 
 import shl
 from shl.engine import Localizer
-from shl.engine.translation.exceptions import LanguageNotSupportedError
+from shl.engine.translation.exceptions import (
+    LanguageNotSupportedError,
+    NoServiceAnsweredError,
+    NoServiceEnabledError,
+)
+from shl.gui.app_config import AppConfig
 from shl.gui.localizer import GuiLocalizer
+from shl.gui.main import main
 from shl.gui.paths import Paths
 from shl.gui.ui.cli import run_cli
 
@@ -205,3 +211,78 @@ def test_language_of_the_texts_is_required(source, monkeypatch, capsys):
     (source / "config.conf").write_text("[SETTINGS]\nbase_lang = en\n")
     assert run_cli(["shl-gui", APP, "fi", str(source)]) == 0
     assert sorted(calls) == ["One", "Three", "Two"]
+
+
+@pytest.fixture
+def project(source, monkeypatch):
+    """The source folder with the language of its texts, as the current folder."""
+    monkeypatch.chdir(source)
+    (source / "config.conf").write_text("[SETTINGS]\nbase_lang = en\n")
+    return source
+
+
+@pytest.mark.parametrize("arguments", [["--help"], ["--cli", "--help"], ["-h"]])
+def test_help_is_shown_and_nothing_is_translated(
+    project, monkeypatch, capsys, arguments
+):
+    calls = _use_translator(monkeypatch, lambda text: f"fi:{text}")
+
+    with pytest.raises(SystemExit) as stopped:
+        main(["shl-gui", *arguments])
+
+    assert stopped.value.code == 0
+    assert "--cli" in capsys.readouterr().out
+    assert calls == []
+    assert not Paths.app_config_dir("shl-gui").exists()
+
+
+@pytest.mark.parametrize("arguments", [["--wrong"], [APP, "fi", "nowhere"]])
+def test_wrong_argument_is_told(project, capsys, arguments):
+    with pytest.raises(SystemExit) as stopped:
+        main(["shl-gui", "--cli", *arguments])
+
+    assert stopped.value.code == 2
+    assert arguments[-1] in capsys.readouterr().err
+
+
+def fail(error):
+    def translate(_):
+        raise error
+
+    return translate
+
+
+@pytest.mark.parametrize(
+    ("translate", "code", "missing"),
+    [
+        (lambda text: f"fi:{text}", 0, None),
+        (lambda text: None if text == "Two" else f"fi:{text}", 1, 1),
+        (fail(LanguageNotSupportedError("no")), 1, 3),
+        (fail(NoServiceEnabledError("off")), 2, 3),
+        (fail(NoServiceAnsweredError("down")), 2, 3),
+    ],
+)
+def test_exit_code_tells_if_texts_are_missing(
+    project, monkeypatch, capsys, translate, code, missing
+):
+    _use_translator(monkeypatch, translate)
+    assert main(["shl-gui", "--cli", APP, "fi"]) == code
+
+    output = capsys.readouterr().out
+    assert ("Done." in output) == (code == 0)
+
+    if missing:
+        assert f"Texts without a translation: {missing}" in output
+
+
+def test_exit_code_tells_if_the_file_cannot_be_saved(project, monkeypatch):
+    _use_translator(monkeypatch, lambda text: f"fi:{text}")
+    monkeypatch.setattr(gui_preload, "_save_json", lambda *_: False)
+    assert main(["shl-gui", "--cli", APP, "fi"]) == 1
+
+
+def test_language_comes_from_the_settings_of_the_program(project, monkeypatch):
+    _use_translator(monkeypatch, lambda text: f"sv:{text}")
+    AppConfig(APP)._save({"language": "sv"})
+    assert main(["shl-gui", "--cli", APP]) == 0
+    assert Paths.app_lang_file(APP, "sv").exists()

@@ -20,6 +20,8 @@ from shl.engine.preload import (
     KIND_READY,
     KIND_SCAN,
     KIND_TRANSLATE,
+    PROBLEM_LANGUAGE,
+    PROBLEM_MESSAGES,
     PreloadEvent,
     ServiceWatch,
 )
@@ -234,8 +236,12 @@ def preload(
     else:
         message = f"Failed to save {lang_file.name}"
 
-    if services.stopped:
-        message += " (the translation services do not answer)"
+    problem = PROBLEM_LANGUAGE if unsupported else services.problem
+
+    if problem and failed_count:
+        message += (
+            f" ({failed_count} translations failed. {PROBLEM_MESSAGES[problem]})"
+        )
     elif failed_count:
         message += f" ({failed_count} translations failed)"
 
@@ -245,5 +251,6 @@ def preload(
         total=1,
         message=message,
         translated=len(existing),
-        missing=total - added_count,
+        missing=total - added_count if saved else total,
+        problem=problem if failed_count else "",
     )
