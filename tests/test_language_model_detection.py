@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from shl.config.policy_manager import DEFAULT_MODELS_PATH, ConfigManager
+from shl.config.policy_manager import ConfigManager
 from shl.engine.language_detection import detection_router
 from shl.engine.language_detection.detection_router import detect_language
 from shl.engine.language_detection.providers.language_model import MAX_CHARACTERS
@@ -72,12 +72,12 @@ def use(tmp_path, monkeypatch, gemini):
     monkeypatch.setattr(detection_router.time, "sleep", lambda _: None)
     opened = []
 
-    def start(providers=None, **changes):
+    def start(others=None, **changes):
         path = tmp_path / "policy.json"
-        section = {"detection_enabled": True, "model": "small", **changes}
+        section = {"enabled": True, "model": "small", "priority": 5, **changes}
         path.write_text(
             json.dumps(
-                {"providers": providers or {}, "language_models": {"Gemini": section}}
+                {"language_detection": {**(others or {}), "Gemini": section}}
             )
         )
         policy = ConfigManager(path, env_path=None)
@@ -179,28 +179,18 @@ def test_only_the_beginning_of_a_long_text_is_sent(use, gemini):
 # ---------------------------------------------------------------------------
 
 
-def test_detection_is_off_by_default():
-    defaults = json.loads(DEFAULT_MODELS_PATH.read_text(encoding="utf-8"))
-    assert {values["detection_enabled"] for values in defaults.values()} == {False}
-    priorities = [values["detection_priority"] for values in defaults.values()]
-    assert len(set(priorities)) == len(priorities)
-
-
-def test_translation_and_detection_are_separate(use):
-    policy = use(enabled=True, detection_enabled=False)
-    assert policy.get_available_providers() == ["Gemini"]
-    assert policy.get_available_detection_providers() == []
-
-    policy = use(enabled=False)
+def test_translation_and_detection_are_separate(use, tmp_path):
+    policy = use()
     assert policy.get_available_providers() == []
     assert policy.get_available_detection_providers() == ["Gemini"]
 
+    path = tmp_path / "translation.json"
+    section = {"Gemini": {"enabled": True, "model": "small"}}
+    path.write_text(json.dumps({"language_models": section, "language_detection": {}}))
 
-def test_file_without_the_new_settings(use):
-    """A file from an older version has no detection settings."""
-    policy = use()
-    del policy._config["language_models"]["Gemini"]["detection_enabled"]
-    assert policy.get_available_detection_providers() == []
+    with ConfigManager(path, env_path=None) as policy:
+        assert policy.get_available_providers() == ["Gemini"]
+        assert policy.get_available_detection_providers() == []
 
 
 def test_model_needs_its_key(use, monkeypatch):
@@ -213,8 +203,8 @@ def test_model_needs_its_key(use, monkeypatch):
 def test_same_queue_with_the_services(use, monkeypatch, priority, first):
     monkeypatch.setenv("DETECTLANGUAGE_API_KEY", KEY)
     use(
-        {"DetectLanguage": {"detection_enabled": True, "detection_priority": 5}},
-        detection_priority=priority,
+        {"DetectLanguage": {"enabled": True, "priority": 5}},
+        priority=priority,
     )
     order = detection_router.get_provider_priority()
     assert sorted(order) == ["detectlanguage", "gemini"]
@@ -227,12 +217,12 @@ def test_missing_name_of_the_model_is_told(use, caplog):
     with pytest.raises(RuntimeError):
         detect_language("Avaa")
 
-    assert "language_models.Gemini.model must be the name" in caplog.text
+    assert "language_detection.Gemini.model must be the name" in caplog.text
 
 
 def test_unknown_model_service_is_told(use, tmp_path, caplog):
     path = tmp_path / "other.json"
-    path.write_text(json.dumps({"language_models": {"Gemni": {"detection_enabled": True}}}))
+    path.write_text(json.dumps({"language_detection": {"Gemni": {"enabled": True}}}))
 
     with caplog.at_level(logging.WARNING):
         ConfigManager(path, env_path=None).close()

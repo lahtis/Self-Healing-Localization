@@ -57,6 +57,10 @@ Language models, Audit and Usage statistics are not in version 0.6.1 of the edit
 version is in the PPA, install the editor from the source code to get them. The settings of the
 language models and the audit also need SHL 0.7.0 or newer.
 
+In a policy file made by a version of SHL after 0.7.0, the Detection view has no effect yet, because
+the settings are in a [section of their own](configuration.md#detecting-the-language). Edit them in
+the file until the editor has been updated.
+
 ## Choosing the translation services
 
 1. Open the Translation view and click a service.

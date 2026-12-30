@@ -8,8 +8,9 @@ License: MIT
 
 import logging
 import time
+from typing import Any
 
-from shl.config.policy_manager import ConfigManager
+from shl.config.policy_manager import ConfigManager, read_detection_defaults
 from shl.engine.errors import ErrorParser
 from shl.engine.errors.codes import (
     INVALID_RESPONSE,
@@ -44,8 +45,8 @@ logger = logging.getLogger(__name__)
 
 _language_parser = LanguageParser()
 
-# The names of the language models in the policy file.
-_LANGUAGE_MODEL_NAMES = {name.lower(): name for name in SERVICES}
+# The names in the policy file.
+_SERVICE_NAMES = {name.lower(): name for name in read_detection_defaults()}
 
 
 # ---------------------------------------------------------------------------
@@ -77,9 +78,9 @@ except Exception as error:
 def get_provider_priority() -> list[str]:
     """Return the services that the user has turned on, in order.
 
-    They have `detection_enabled` and a `detection_priority` in the policy. If
-    there are none, or the policy cannot be read, no service is used, because
-    the text would be sent to a service that the user has not chosen.
+    They are on in the `language_detection` section of the policy. If there are
+    none, or the policy cannot be read, no service is used, because the text
+    would be sent to a service that the user has not chosen.
     """
 
     if _USE_POLICY and _policy is not None:
@@ -89,71 +90,40 @@ def get_provider_priority() -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# POLICY PROVIDER NAME
+# SETTINGS OF A SERVICE
 # ---------------------------------------------------------------------------
 
-def _get_policy_provider_name(provider_name: str) -> str:
-    """Resolve a provider name to its canonical policy name."""
+def _get_settings(service: str) -> dict[str, Any]:
+    """Return the settings of a service in the policy."""
+    if not _USE_POLICY or _policy is None:
+        return {}
 
-    if provider_name.lower() in _LANGUAGE_MODEL_NAMES:
-        return _LANGUAGE_MODEL_NAMES[provider_name.lower()]
-
-    if _USE_POLICY and _policy is not None:
-        config = _policy.get()
-        providers = config.get("providers", {})
-
-        if not isinstance(providers, dict):
-            return provider_name
-
-        for name in providers:
-            if name.lower() == provider_name.lower():
-                return str(name)
-
-    return provider_name
+    return _policy.get_detection_service(_SERVICE_NAMES.get(service.lower(), service))
 
 
-# ---------------------------------------------------------------------------
-# PROVIDER TIMEOUT
-# ---------------------------------------------------------------------------
+def _get_number(service: str, name: str, default: float) -> float:
+    """Return a setting that must be a number, 0 or greater."""
+    value = _get_settings(service).get(name)
 
-def get_provider_timeout(provider_name: str) -> float:
-    """Get provider timeout (seconds) from policy or default."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return default
 
-    if _USE_POLICY and _policy is not None:
-        policy_name = _get_policy_provider_name(provider_name)
-        return _policy.get_timeout(policy_name, default=10.0)
-
-    return 10.0
+    return float(value)
 
 
-# ---------------------------------------------------------------------------
-# PROVIDER RETRY
-# ---------------------------------------------------------------------------
-
-def get_provider_retry(provider_name: str) -> int:
-    """Get provider retry count from policy or default."""
-
-    if _USE_POLICY and _policy is not None:
-        policy_name = _get_policy_provider_name(provider_name)
-        value = _policy.get_retry(policy_name, default=0)
-        if isinstance(value, int) and value >= 0:
-            return value
-        return 0
-
-    return 0
+def get_provider_timeout(service: str) -> float:
+    """Return how many seconds to wait for an answer."""
+    return _get_number(service, "timeout", 10.0)
 
 
-def get_provider_retry_delay(provider_name: str) -> float:
-    """Get provider retry delay (seconds) from policy or default."""
+def get_provider_retry(service: str) -> int:
+    """Return how many times to try again."""
+    return int(_get_number(service, "retry", 0))
 
-    if _USE_POLICY and _policy is not None:
-        policy_name = _get_policy_provider_name(provider_name)
-        value = _policy.get_retry_delay(policy_name, default=0.0)
-        if isinstance(value, (int, float)) and value >= 0:
-            return float(value)
-        return 0.0
 
-    return 0.0
+def get_provider_retry_delay(service: str) -> float:
+    """Return the seconds between the tries."""
+    return _get_number(service, "retry_delay", 0.0)
 
 
 # ---------------------------------------------------------------------------
@@ -215,11 +185,10 @@ def _create_provider(provider_name: str) -> LanguageDetectionProvider:
     if provider_name == "deepl":
         return DeepLDetectionAdapter()
 
-    if provider_name in _LANGUAGE_MODEL_NAMES:
-        name = _LANGUAGE_MODEL_NAMES[provider_name]
-        return LanguageModelDetector(
-            name, _policy.get_provider(name) if _policy is not None else {}
-        )
+    name = _SERVICE_NAMES.get(provider_name)
+
+    if name in SERVICES:
+        return LanguageModelDetector(name, _get_settings(provider_name))
 
     raise ValueError(
         f"Unsupported language detection provider: {provider_name}"
@@ -300,8 +269,8 @@ def detect_language(
     if not order:
         raise RuntimeError(
             "No language detection providers are enabled. "
-            "Set `detection_enabled: true` on at least one provider "
-            "or language model in shl-policy-config.json."
+            "Set `enabled: true` on at least one service in "
+            "`language_detection` of shl-policy-config.json."
         )
 
     if target_lang:

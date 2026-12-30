@@ -524,7 +524,7 @@ Saved translations, also on the disk.
 from shl.engine.language_detection.detection_router import detect_language
 ```
 
-Set `detection_enabled` to `true` for at least one service or language model in the policy.
+Turn on at least one service in the `language_detection` section of the policy.
 
 ### detect_language
 
@@ -774,7 +774,8 @@ It can be used from several threads.
 | `start_watcher()` | Start the background thread that watches for file changes. |
 | `stop_watcher()` | Stop the background watcher thread. |
 | `close()` | Stop the watcher and release resources. |
-| `get_available_detection_providers()` | Return the services that can detect a language, in order. They have detection_enabled, a detection_priority and the keys that they require. |
+| `get_detection_service(name)` | Return the settings of a detection service, or an empty dictionary. A setting that is not given has its default value. |
+| `get_available_detection_providers()` | Return the services that can detect a language, in order. They are on, and they have a priority and the keys that they require. |
 | `validate_config()` | Return warnings about the current configuration. Empty list means the config looks usable. Callers can log these at startup to give the user a head start, before any runtime error appears. |
 | `get_memory_settings(backend)` | Return configuration settings for a memory backend. |
 | `set_memory_setting(backend, key, value)` | Set and persist a memory backend configuration value. Writes atomically via a temporary file. Returns True on success, False if the write failed (previous config is kept). |

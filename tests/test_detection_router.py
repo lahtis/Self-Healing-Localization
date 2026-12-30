@@ -13,47 +13,47 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from shl.config.policy_manager import ConfigManager
+from shl.config.policy_manager import ConfigManager, read_detection_defaults
+from shl.config.provider_capabilities import PROVIDER_CAPABILITIES
 from shl.engine.language_detection import detection_router, provider_cache
-from shl.engine.language_detection.detection_router import (
-    _get_error_parser,
-    get_provider_retry,
-)
+from shl.engine.language_detection.detection_router import _get_error_parser
 from shl.engine.translation import router
+from shl.engine.translation.language_models.services import SERVICES
 from shl.utils.language_lists import ListSource
 
 
-def test_detectlanguage_policy_retry_is_resolved():
-    """DetectLanguage retry count must be read from policy."""
+@pytest.fixture
+def use_policy(monkeypatch, tmp_path):
+    """Put settings in use as the policy file."""
+    opened = []
 
-    with patch(
-        "shl.engine.language_detection.detection_router._USE_POLICY",
-        True,
-    ), patch(
-        "shl.engine.language_detection.detection_router._policy"
-    ) as policy:
+    def start(settings):
+        path = tmp_path / "policy.json"
+        path.write_text(json.dumps(settings))
+        policy = ConfigManager(path, env_path=None)
+        opened.append(policy)
+        monkeypatch.setattr(detection_router, "_policy", policy)
+        monkeypatch.setattr(detection_router, "_USE_POLICY", True)
+        return policy
 
-        policy.get.return_value = {
-            "providers": {
-                "DetectLanguage": {
-                    "enabled": True,
-                    "retry": 2,
-                }
-            }
-        }
+    yield start
 
-        policy.get_retry.return_value = 2
+    for policy in opened:
+        policy.close()
 
-        retry_count = get_provider_retry(
-            "detectlanguage",
-        )
 
-        assert retry_count == 2
+def test_settings_come_from_the_policy(use_policy):
+    use_policy({"language_detection": {"DetectLanguage": {"retry": 4, "timeout": 7}}})
+    assert detection_router.get_provider_retry("detectlanguage") == 4
+    assert detection_router.get_provider_timeout("detectlanguage") == 7
+    # The default value.
+    assert detection_router.get_provider_retry_delay("detectlanguage") == 2
 
-        policy.get_retry.assert_called_once_with(
-            "DetectLanguage",
-            default=0,
-        )
+
+def test_wrong_number_is_not_used(use_policy):
+    use_policy({"language_detection": {"DetectLanguage": {"retry": -1, "timeout": "x"}}})
+    assert detection_router.get_provider_retry("detectlanguage") == 0
+    assert detection_router.get_provider_timeout("detectlanguage") == 10
 
 
 def test_detectlanguage_uses_central_error_definition():
@@ -138,17 +138,7 @@ def test_detectlanguage_retry_loop_retries_retryable_error():
         "shl.engine.language_detection.detection_router._get_error_parser"
     ) as get_parser:
 
-        policy.get.return_value = {
-            "providers": {
-                "DetectLanguage": {
-                    "enabled": True,
-                    "retry": 2,
-                }
-            }
-        }
-
-        policy.get_retry.return_value = 2
-        policy.get_timeout.return_value = 10.0
+        policy.get_detection_service.return_value = {"retry": 2, "timeout": 10}
 
         parser = Mock()
 
@@ -173,26 +163,98 @@ def test_detectlanguage_retry_loop_retries_retryable_error():
     parser.parse.assert_called_once()
 
 
-def test_service_that_is_off_gets_no_text(monkeypatch, tmp_path):
+OFF = {"DeepL": {"enabled": False}, "DetectLanguage": {"enabled": False}}
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"language_detection": OFF},
+        # A service that only translates is not used for detecting.
+        {"language_detection": {}, "providers": {"DeepL": {"enabled": True}}},
+        {"providers": {"DeepL": {"enabled": True, "detection_enabled": False}}},
+        {},
+    ],
+)
+def test_service_that_is_off_gets_no_text(use_policy, monkeypatch, settings):
     """A key alone must not be enough to send texts to a service."""
-    path = tmp_path / "policy.json"
-    names = ("DeepL", "DetectLanguage")
-    path.write_text(
-        json.dumps({"providers": {name: {"detection_enabled": False} for name in names}})
-    )
     monkeypatch.setenv("DEEPL_API_KEY", "test")
     monkeypatch.setenv("DETECTLANGUAGE_API_KEY", "test")
     create = Mock()
     monkeypatch.setattr(detection_router, "_create_provider", create)
+    use_policy(settings)
 
-    with ConfigManager(path, env_path=None) as policy:
-        monkeypatch.setattr(detection_router, "_policy", policy)
-        monkeypatch.setattr(detection_router, "_USE_POLICY", True)
-
-        with pytest.raises(RuntimeError, match="No language detection providers"):
-            detection_router.detect_language("Menu", source_lang="en")
+    with pytest.raises(RuntimeError, match="No language detection providers"):
+        detection_router.detect_language("Menu", source_lang="en")
 
     create.assert_not_called()
+
+
+# The settings of version 0.7.0.
+OLD = {
+    "MyMemory": {"enabled": True, "detection_enabled": True, "detection_priority": 1},
+    "DeepL": {"enabled": True, "detection_enabled": True, "detection_priority": 9},
+    "DetectLanguage": {
+        "enabled": False,
+        "priority": None,
+        "detection_enabled": True,
+        "detection_priority": 2,
+        "timeout": 4,
+    },
+    "Google": {"enabled": True, "detection_enabled": False, "detection_priority": 3},
+}
+
+
+def test_old_file_still_works(use_policy, monkeypatch, caplog):
+    """MyMemory cannot detect languages, whatever the old file has."""
+    monkeypatch.setenv("DEEPL_API_KEY", "test")
+    monkeypatch.setenv("DETECTLANGUAGE_API_KEY", "test")
+    policy = use_policy({"providers": OLD})
+
+    assert policy.get_available_detection_providers() == ["DetectLanguage", "DeepL"]
+    assert detection_router.get_provider_timeout("detectlanguage") == 4
+    assert "MyMemory" not in caplog.text
+
+
+def test_new_section_replaces_the_old_settings(use_policy, monkeypatch):
+    monkeypatch.setenv("DEEPL_API_KEY", "test")
+    monkeypatch.setenv("DETECTLANGUAGE_API_KEY", "test")
+    policy = use_policy(
+        {"providers": OLD, "language_detection": {"DeepL": {"enabled": True}}}
+    )
+    assert policy.get_available_detection_providers() == ["DeepL"]
+
+
+def test_new_file_has_detection_in_its_own_section(tmp_path):
+    with ConfigManager(tmp_path / "policy.json", env_path=None) as policy:
+        settings = policy.get()
+
+    detection = settings["language_detection"]
+    assert detection == read_detection_defaults()
+    assert {"DetectLanguage", "DeepL", *SERVICES} == set(detection)
+    assert {values["enabled"] for values in detection.values()} == {False}
+    priorities = [values["priority"] for values in detection.values()]
+    assert len(set(priorities)) == len(priorities)
+
+    # DetectLanguage does not translate.
+    assert "DetectLanguage" not in settings["providers"]
+
+    for section in ("providers", "language_models"):
+        assert "detection" not in json.dumps(settings[section])
+
+
+def test_every_service_of_the_section_can_be_made(use_policy, monkeypatch):
+    services = read_detection_defaults()
+
+    for key in (key for values in services.values() for key in values["requires_env"]):
+        monkeypatch.setenv(key, "test")
+
+    use_policy({"language_detection": {name: {"model": "m"} for name in services}})
+
+    for name in services:
+        adapter = detection_router._create_provider(name.lower())
+        assert adapter.name == name.lower()
+        assert PROVIDER_CAPABILITIES.get(name, {}).get("language_detection", True)
 
 
 @pytest.fixture
@@ -271,24 +333,6 @@ def test_only_the_list_that_is_needed_is_fetched(monkeypatch, tmp_path):
     assert provider_cache.get_languages("a") == ["fi"]
     assert provider_cache.get_languages("model") == []
     assert asked == ["a"]
-
-
-def test_mymemory_does_not_detect_languages(monkeypatch, tmp_path):
-    """Its API needs both languages, also when an old file has the setting on."""
-    monkeypatch.setenv("MYMEMORY_EMAIL", "test")
-    path = tmp_path / "policy.json"
-
-    with ConfigManager(path, env_path=None) as policy:
-        settings = policy.get_provider("MyMemory")
-        assert settings["enabled"] is False
-        assert not [name for name in settings if name.startswith("detection")]
-        assert policy.get_available_detection_providers() == []
-
-    settings = {"detection_enabled": True, "detection_priority": 1}
-    path.write_text(json.dumps({"providers": {"MyMemory": settings}}))
-
-    with ConfigManager(path, env_path=None) as policy:
-        assert policy.get_available_detection_providers() == []
 
 
 def test_no_service_is_used_without_the_policy(monkeypatch):

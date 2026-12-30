@@ -104,8 +104,7 @@ the language models and `shl-config.json` were the same in both.
 Nothing at the moment.
 
 **Detecting the language.** Done: a [language model](../guides/configuration.md#detecting-the-language)
-detects the language of a text, with `detection_enabled` and `detection_priority` in
-`language_models`.
+detects the language of a text. The settings are in `language_detection`, a section of its own.
 
 **Local engines.** Done: SHL has the same engines as the editor, with the same names and addresses.
 They are only [data](../guides/configuration.md#local-engines), and one class asks them all. Only
@@ -117,8 +116,10 @@ These belong to the editor and are only proposals:
 
 - A new release. The Language models and Audit views are not in its version 0.6.1. SHL has what
   they need since 0.7.0, which is on PyPI
-- The language models in the Detection view, with a switch of their own. SHL has it in the
-  next version
+- **The Detection view has to use the `language_detection` section.** The view saves
+  `detection_enabled` and `detection_priority` in `providers`. In a file from version 0.7.0 or older
+  SHL still reads them, but in a new file they have no effect. The language models can then be
+  in the same view
 - The corrected [features of the services](service_features.md) in its own copy of
   `provider_capabilities`. For example, MyMemory cannot detect languages
 - A view for the [glossary](../guides/usage.md#glossary): show, add, remove, export and import
@@ -132,7 +133,7 @@ These belong to the editor and are only proposals:
 
 The editor reads these from SHL. If one of them changes, the editor must be changed too:
 
-- `default_language_models.json` and `default_audit.json` in `shl/data/`. The editor reads from
+- `default_language_models.json`, `default_audit.json` and `default_language_detection.json` in `shl/data/`. The editor reads from
   them which engines SHL has
 - `shl.config.provider_capabilities` and `shl.utils.safe_local_http`
 - The tables of `~/.config/shl/usages.sql`

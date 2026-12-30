@@ -9,12 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A language model can detect the language of a text. It is turned on with `detection_enabled` in
-  `language_models`, separately from translating, and `detection_priority` tells its place in the
-  same queue with the other services. All the services of the language models can be used.
+- A language model can detect the language of a text. All the services of the language models can be
+  used, in the same queue with DetectLanguage and DeepL.
 
 ### Changed
 
+- The services that detect a language have a section of their own in `shl-policy-config.json`,
+  `language_detection`. It has only the services that SHL can use for it. A file without the section
+  works as before, with `detection_enabled` and `detection_priority` in `providers`. The Detection
+  view of the Policy Editor does not know the new section yet.
 - The language lists of the detection services are fetched when they are needed the first time, and
   only for a service that is on. They used to be fetched when a program started.
 - The time for detecting a language is counted again for every try, so the tries stay
@@ -31,11 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   documentation, and 22 more values were corrected. For example, LibreTranslate has a glossary, and
   the Basic interface of Google has no formality. The sources are in `service_features.md`.
 - MyMemory is no longer listed as a service that detects languages, because its API needs both
-  languages. A new policy file has no detection settings for it, and in an old file they have no
-  effect.
+  languages. The detection settings that an old file has for it have no effect.
 - A detection service that does not have the target language is not asked, so it does not use the
   limits in vain. The lists of languages were fetched but not used for this.
-- A text is never sent for detecting its language to a service whose `detection_enabled` is off.
+- A text is never sent for detecting its language to a service that is off.
   When all of them were off, SHL used the ones that had a key, such as DeepL.
 - The tests stop the threads that watch the settings before they end. Otherwise a logging error
   could be shown after the results.

@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING, Any
 from shl.config.config_check import similar_name
 from shl.config.provider_capabilities import (
     PROVIDER_ALLOW,
-    PROVIDER_CAPABILITIES,
     PROVIDER_DENY,
 )
 from shl.json_file import write_json
@@ -35,6 +34,7 @@ __all__ = ["ConfigManager"]
 DEFAULT_POLICY_PATH = Path.home() / ".config" / "shl" / "shl-policy-config.json"
 DEFAULT_AUDIT_PATH = Path(__file__).resolve().parents[1] / "data" / "default_audit.json"
 DEFAULT_MODELS_PATH = DEFAULT_AUDIT_PATH.with_name("default_language_models.json")
+DEFAULT_DETECTION_PATH = DEFAULT_AUDIT_PATH.with_name("default_language_detection.json")
 DEFAULT_ENV_PATH = Path.home() / ".config" / "shl" / ".env"
 
 logger = logging.getLogger(__name__)
@@ -44,6 +44,14 @@ def read_model_defaults() -> dict[str, Any]:
     """Return the default settings of the language models, by the service."""
     defaults: dict[str, Any] = json.loads(
         DEFAULT_MODELS_PATH.read_text(encoding="utf-8")
+    )
+    return defaults
+
+
+def read_detection_defaults() -> dict[str, Any]:
+    """Return the default settings of the services that detect a language."""
+    defaults: dict[str, Any] = json.loads(
+        DEFAULT_DETECTION_PATH.read_text(encoding="utf-8")
     )
     return defaults
 
@@ -72,6 +80,7 @@ class ConfigManager:
         self._lock = threading.RLock()
         self._config: dict[str, Any] = {}
         self._model_defaults = read_model_defaults()
+        self._detection_defaults = read_detection_defaults()
 
         self._last_mtime: float = 0.0
         self._last_env_mtime: float = 0.0
@@ -186,7 +195,16 @@ class ConfigManager:
                 self._last_mtime = mtime
                 callback_config = deepcopy(self._config)
 
-            self._check_model_names(callback_config)
+            self._check_names(
+                callback_config.get("language_models"),
+                self._model_defaults,
+                "language model service",
+            )
+            self._check_names(
+                callback_config.get("language_detection"),
+                self._detection_defaults,
+                "language detection service",
+            )
 
             for callback in list(self._callbacks):
                 try:
@@ -204,28 +222,26 @@ class ConfigManager:
             )
             return False
 
-    def _check_model_names(self, config: dict[str, Any]) -> None:
-        """Tell about a language model that is on but that SHL does not have."""
-        models = config.get("language_models")
-
-        if not isinstance(models, dict):
+    def _check_names(
+        self, services: object, defaults: dict[str, Any], kind: str
+    ) -> None:
+        """Tell about a service that is on but that SHL does not have."""
+        if not isinstance(services, dict):
             return
 
-        known = sorted(self._model_defaults)
+        known = sorted(defaults)
 
-        for name, given in models.items():
+        for name, given in services.items():
             if (
-                name in self._model_defaults
+                name in defaults
                 or not isinstance(given, dict)
-                or not (given.get("enabled") or given.get("detection_enabled"))
+                or given.get("enabled") is not True
             ):
                 continue
 
             meant = similar_name(name, known)
             hint = f"Did you mean '{meant}'?" if meant else f"It has: {', '.join(known)}"
-            logger.warning(
-                "%s: SHL has no language model service '%s'. %s", self.path, name, hint
-            )
+            logger.warning("%s: SHL has no %s '%s'. %s", self.path, kind, name, hint)
 
     def _create_default_config(self) -> None:
         provider_defaults = {
@@ -239,94 +255,68 @@ class ConfigManager:
             },
             "LibreTranslate": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 8,
                 "requires_env": ["LIBRETRANSLATE_API_KEY"],
                 "priority": 2,
-                "detection_priority": 2,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "LibreTranslateCommunity": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 15,
                 "requires_env": [],
                 "priority": 9,
-                "detection_priority": 7,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "DeepL": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 5,
                 "requires_env": ["DEEPL_API_KEY"],
                 "priority": 3,
-                "detection_priority": 8,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "Google": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 5,
                 "requires_env": ["GOOGLE_API_KEY"],
                 "priority": 4,
-                "detection_priority": 3,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "MicrosoftTranslator": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 5,
                 "requires_env": ["MICROSOFT_TRANSLATOR_KEY"],
                 "priority": 5,
-                "detection_priority": 4,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "Papago": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 5,
                 "requires_env": [
                     "NAVER_CLIENT_ID",
                     "NAVER_CLIENT_SECRET",
                 ],
                 "priority": 6,
-                "detection_priority": 5,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "Yandex": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 5,
                 "requires_env": ["YANDEX_API_KEY"],
                 "priority": 7,
-                "detection_priority": 6,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
             "Local": {
                 "enabled": False,
-                "detection_enabled": False,
                 "timeout": 5,
                 "requires_env": [],
                 "priority": 8,
-                "detection_priority": None,
-                "retry": 2,
-                "retry_delay": 2.0,
-            },
-            "DetectLanguage": {
-                "enabled": False,
-                "detection_enabled": False,
-                "timeout": 10,
-                "requires_env": ["DETECTLANGUAGE_API_KEY"],
-                "priority": None,
-                "detection_priority": 7,
                 "retry": 2,
                 "retry_delay": 2.0,
             },
@@ -378,6 +368,7 @@ class ConfigManager:
                 },
             },
             "language_models": read_model_defaults(),
+            "language_detection": read_detection_defaults(),
             "audit": json.loads(DEFAULT_AUDIT_PATH.read_text(encoding="utf-8")),
         }
 
@@ -669,54 +660,64 @@ class ConfigManager:
     ) -> None:
         self.close()
 
+    def _get_detection_services(self) -> dict[str, dict[str, Any]]:
+        """Return the settings of the services that detect a language.
+
+        They are in the "language_detection" section. A file from version 0.7.0
+        or older has no such section, and its settings are in "providers".
+        """
+        given: Any = self._config.get("language_detection")
+
+        if given is None:
+            providers: Any = self._config.get("providers", {})
+            given = {
+                name: {
+                    **values,
+                    "enabled": values.get("detection_enabled", False),
+                    "priority": values.get("detection_priority", 999),
+                }
+                for name, values in (
+                    providers.items() if isinstance(providers, dict) else ()
+                )
+                if isinstance(values, dict)
+            }
+
+        if not isinstance(given, dict):
+            return {}
+
+        return {
+            name: {**self._detection_defaults[name], **values}
+            for name, values in given.items()
+            if name in self._detection_defaults and isinstance(values, dict)
+        }
+
+    def get_detection_service(self, name: str) -> dict[str, Any]:
+        """Return the settings of a detection service, or an empty dictionary.
+
+        A setting that is not given has its default value.
+        """
+        with self._lock:
+            return deepcopy(self._get_detection_services().get(name, {}))
+
     def get_available_detection_providers(self) -> list[str]:
         """Return the services that can detect a language, in order.
 
-        They have detection_enabled, a detection_priority and the keys that they
-        require.
+        They are on, and they have a priority and the keys that they require.
         """
         with self._lock:
-            providers_config = self._get_services()
-            providers = []
+            services = self._get_detection_services()
 
-            for name, config in providers_config.items():
-                if not isinstance(config, dict):
-                    continue
-
-                if not config.get("detection_enabled", False):
-                    continue
-
-                capabilities = PROVIDER_CAPABILITIES.get(name, {})
-
-                # Every language model can detect a language.
-                if name not in self._model_defaults and not capabilities.get(
-                    "language_detection", False
-                ):
-                    continue
-
-                requires = config.get("requires_env", [])
-
-                if (
-                    isinstance(requires, list)
-                    and requires
-                    and not all(self.get_env(key) for key in requires)
-                ):
-                    continue
-
-                detection_priority = config.get(
-                    "detection_priority",
-                    999,
-                )
-
-                if detection_priority is None:
-                    continue
-
-                providers.append((detection_priority, name))
-
-            providers.sort(key=lambda item: item[0])
-
-            return [name for _, name in providers]
-
+        found = [
+            (values["priority"], name)
+            for name, values in services.items()
+            if values["enabled"] is True
+            and isinstance(values["priority"], (int, float))
+            and (
+                not isinstance(values["requires_env"], list)
+                or all(self.get_env(key) for key in values["requires_env"])
+            )
+        ]
+        return [name for _, name in sorted(found, key=lambda item: item[0])]
 
     def validate_config(self) -> list[str]:
         """Return warnings about the current configuration.
@@ -728,7 +729,7 @@ class ConfigManager:
         warnings: list[str] = []
         with self._lock:
             providers = deepcopy(self._get_services())
-
+            detection = self._get_detection_services()
 
         enabled_translation = [
             name for name, cfg in providers.items()
@@ -736,8 +737,7 @@ class ConfigManager:
         ]
 
         enabled_detection = [
-            name for name, cfg in providers.items()
-            if isinstance(cfg, dict) and cfg.get("detection_enabled", False)
+            name for name, cfg in detection.items() if cfg["enabled"] is True
         ]
 
         if not enabled_translation:
@@ -750,8 +750,8 @@ class ConfigManager:
         if not enabled_detection:
             warnings.append(
                 "No language detection providers are enabled. "
-                "Set `detection_enabled: true` on at least one provider "
-                "or language model if you want automatic language detection."
+                "Set `enabled: true` on at least one service in "
+                "`language_detection` if you want automatic language detection."
             )
 
         return warnings

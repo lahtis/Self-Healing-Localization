@@ -3,8 +3,8 @@ File: language_model.py — Detects the language of a text with a language model
 Author: Tuomas Lähteenmäki
 License: MIT
 Description:
-    The services and their settings are the ones of the "language_models"
-    section. The code that the model gives is accepted only if GLFM has the
+    The services are the ones that translate, but the settings are in the
+    "language_detection" section. The code that the model gives is accepted only if GLFM has the
     language.
 """
 
@@ -30,6 +30,8 @@ from shl.language_validator import LanguageValidator
 from .base import LanguageDetectionProvider, LanguageDetectionResult
 
 logger = logging.getLogger(__name__)
+
+SECTION = "language_detection"
 
 # The beginning of a long text is enough, and the user may pay for the rest.
 MAX_CHARACTERS = 1000
@@ -83,7 +85,7 @@ class LanguageModelDetector(LanguageDetectionProvider):
     """
 
     def __init__(self, service: str, values: dict[str, Any]) -> None:
-        self.settings = read_model_settings(service, values)
+        self.settings = read_model_settings(service, values, SECTION)
         self._parser = LanguageParser()
         self._scripts = {
             language.get("default_script")

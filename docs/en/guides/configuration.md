@@ -153,8 +153,6 @@ the [SHL Policy Editor](policy_editor.md).
         "Local": {
             "enabled": true,
             "priority": 1,
-            "detection_enabled": false,
-            "detection_priority": null,
             "timeout": 5,
             "retry": 2,
             "retry_delay": 2.0,
@@ -170,14 +168,10 @@ the [SHL Policy Editor](policy_editor.md).
 |---------|-------------|
 | `enabled` | Use the service for translation |
 | `priority` | Order, the smallest number first |
-| `detection_enabled`, `detection_priority` | The same for detecting the language of a text. A service that is off gets no texts, even if it has a key |
 | `timeout` | A text is not tried again after this many seconds |
 | `retry`, `retry_delay` | How many times a text is tried at most, and the seconds between the tries |
 | `requires_env` | The keys that the service needs. SHL skips the service if one is missing |
 | `allow`, `deny` | What the service may do. The router uses only `html`: if it is in `deny`, SHL sends the texts between the tags one by one |
-
-Of the services in `providers`, SHL can detect a language with DetectLanguage and DeepL.
-MyMemory has no detection.
 
 [Testing](../development/testing.md) tells which services have been checked, and the
 [guide](guide.md#which-provider-should-i-use) helps to choose one.
@@ -207,17 +201,15 @@ models have a section of their own, `language_models`, beside `providers`:
 | `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
 | `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
 
-Each one is turned on and off separately, and all are off by default. This section is for
-translating and for [detecting the language](#detecting-the-language) of a text. The
-[audit](#audit) has its own, so one can be on without the other.
+Each one is turned on and off separately, and all are off by default. This section is only
+for translating. [Detecting the language](#detecting-the-language) and the [audit](#audit) have
+their own, so one can be on without the others.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Use the model for translation |
 | `model` | none | Name of the model, or a pattern. See [Choosing the model](#choosing-the-model) |
 | `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13, local engines from 14 on | Order together with the services in `providers`, the smallest number first |
-| `detection_enabled` | `false` | Use the model for [detecting the language](#detecting-the-language) |
-| `detection_priority` | The same as `priority` | Order in detecting, together with the services in `providers` |
 | `group_size` | 20 | How many texts are translated at once when a program is preloaded |
 | `timeout` | Ollama and local engines 300, others 60 | Seconds to wait for an answer. `ui_text()` waits at most 30 |
 | `retry`, `retry_delay` | 3, 10.0 | How many times a question is asked at most, and the seconds between |
@@ -239,41 +231,6 @@ translating and for [detecting the language](#detecting-the-language) of a text.
 - It may address the user formally in one text and informally in another. The
   `formality` of a `TranslationRequest` is told to the model.
 - See also [Costs](#costs) and [Privacy](#privacy). They are the same as in the audit.
-
-### Detecting the language
-
-A language model can also tell in which language a text is. It has a switch of its own, so
-a model can detect languages without translating, or the other way round:
-
-```json
-"language_models": {
-    "Gemini": {
-        "enabled": false,
-        "detection_enabled": true,
-        "model": "gemini-flash-lite-latest",
-        "detection_priority": 1
-    }
-}
-```
-
-SHL detects a language when a service returns a text unchanged, to find out if the word is the
-same in both languages. A program can also call
-[`detect_language()`](../reference/api.md#language-detection).
-
-- A service that does not have the target language is not asked, so it does not use the limits in
-  vain. DetectLanguage and DeepL tell their languages. A language model has no list, so it is
-  always asked.
-- The model gives one language, or at most three if the same text is correct in all of them,
-  such as "Menu". It gives no score.
-- The code is accepted only if [GLFM](https://github.com/lahtis/GLFM) has the language. Another
-  script than the default one is added to it, such as in `zh-Hant`.
-- Only the first 1,000 characters of a text are sent.
-- All the services together have 30 seconds, also when `timeout` is longer. A large model on
-  your own computer may need more than that when it starts. A program can give
-  `detect_language()` a longer `total_timeout`.
-- The tokens of the paid services are counted in the [usage limits](#usage-limits).
-- A small model makes mistakes. See the
-  [measurement](../development/testing.md#how-well-a-language-model-detects-the-language).
 
 ### Local engines
 
@@ -331,6 +288,62 @@ The `memory` section of the same file is for MyMemory.dev, which is optional and
 default. Set `enabled` of `private_mymemory` to `true` and put
 `MYMEMORY_DEV_API_KEY` in `.env`. SHL creates the space on first use. See
 [Usage](usage.md#translation-memory).
+
+## Detecting the language
+
+SHL detects a language when a service returns a text unchanged, to find out if the word is the
+same in both languages. A program can also call
+[`detect_language()`](../reference/api.md#language-detection). The services have a section of
+their own, `language_detection`, in `shl-policy-config.json`:
+
+```json
+"language_detection": {
+    "DetectLanguage": {
+        "enabled": true,
+        "priority": 1
+    },
+    "Gemini": {
+        "enabled": true,
+        "priority": 2,
+        "model": "gemini-flash-lite-latest"
+    }
+}
+```
+
+It has only the services with which SHL can detect a language: `DetectLanguage`, `DeepL` and the same
+[language models](#language-models) as in translating. MyMemory, for example, has no detection. A
+service can detect languages without translating, or the other way round.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `false` | Use the service. One that is off gets no texts, even if it has a key |
+| `priority` | DetectLanguage 1, DeepL 2, language models from 3 on | Order, the smallest number first |
+| `model` | none | For a language model: its name, or a pattern. See [Choosing the model](#choosing-the-model) |
+| `timeout` | DetectLanguage 10, DeepL 15, Ollama and local engines 300, others 60 | Seconds to wait for an answer |
+| `retry`, `retry_delay` | 2, 2.0 | How many times to try again, and the seconds between |
+| `requires_env` | the key of the service | SHL skips the service if a key is missing |
+
+- A service that does not have the target language is not asked, so it does not use the limits in
+  vain. DetectLanguage and DeepL tell their languages. A language model has no list, so it is
+  always asked.
+- All the services together have 30 seconds, also when `timeout` is longer. A large model on
+  your own computer may need more than that when it starts. A program can give
+  `detect_language()` a longer `total_timeout`.
+
+**Files from version 0.7.0 or older** have no `language_detection` section. SHL then reads
+`detection_enabled` and `detection_priority` of DetectLanguage and DeepL in `providers`, so the file
+does not have to be changed. When the section exists, the old settings have no effect.
+
+A language model:
+
+- It gives one language, or at most three if the same text is correct in all of them, such as
+  "Menu". It gives no score.
+- The code is accepted only if [GLFM](https://github.com/lahtis/GLFM) has the language. Another
+  script than the default one is added to it, such as in `zh-Hant`.
+- Only the first 1,000 characters of a text are sent.
+- The tokens of the paid services are counted in the [usage limits](#usage-limits).
+- A small model makes mistakes. See the
+  [measurement](../development/testing.md#how-well-a-language-model-detects-the-language).
 
 ## Usage limits
 
@@ -415,8 +428,8 @@ shl usage limit deepl month 1000000
   differently.
 - A text that the service did not translate is not counted. Texts from the cache and the
   translation memory are not counted either, because they are not sent to a service.
-- Only the translations of SHL are counted. If you use the same key elsewhere, or a
-  service in `providers` for detecting languages, the real use is larger. A paid language model
+- Only the translations of SHL are counted. If you use the same key elsewhere, or
+  DetectLanguage or DeepL for detecting languages, the real use is larger. A paid language model
   is counted in both.
 - `shl usage reset` starts the count from zero. The limits stay.
 

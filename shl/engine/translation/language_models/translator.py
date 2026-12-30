@@ -95,20 +95,22 @@ _newest: dict[tuple[str, str], str] = {}
 _newest_lock = threading.Lock()
 
 
-def read_model_settings(service: str, values: dict[str, Any]) -> ModelSettings:
-    """Return the settings of a service in the "language_models" section.
+def read_model_settings(
+    service: str, values: dict[str, Any], section: str = SECTION
+) -> ModelSettings:
+    """Return the settings of a service in a section of the policy file.
 
     Raises:
         ProviderAccessError: The name of the model is missing, or a setting is
             wrong.
     """
-    place = f"{SECTION}.{service}"
+    place = f"{section}.{service}"
 
     try:
         settings = ModelSettings(
             service=service,
             model=read_model_name(place, service, values),
-            section=SECTION,
+            section=section,
             timeout=read_number(place, values, "timeout"),
             requires_env=read_required_keys(place, values),
         )

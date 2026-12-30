@@ -29,9 +29,10 @@ such as language detection in MyMemory.
 
 ## What SHL uses
 
-SHL reads only `language_detection` from this table. Whether HTML is sent to a service comes from
-`allow` and `deny` in the policy. The other values are shown in the
+SHL itself does not read this table. The values are shown in the
 [SHL Policy Editor](../guides/policy_editor.md), and they do not mean that SHL uses the feature.
+Whether HTML is sent to a service comes from `allow` and `deny` in the policy, and the services that
+detect a language are in its `language_detection` section.
 
 SHL can detect a language with DetectLanguage, DeepL and the
 [language models](../guides/configuration.md#detecting-the-language). The other services that have
