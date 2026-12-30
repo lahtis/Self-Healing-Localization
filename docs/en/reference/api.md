@@ -393,7 +393,7 @@ Tells more about a text. A service ignores what it does not support.
 | `domain` | Where the text is used, such as "desktop_ui" or "web". | `None` |
 | `formality` | "formal" or "informal". | `None` |
 | `honorific` | Polite style of Papago. | `None` |
-| `glossary` | Terms and their translations. | `None` |
+| `glossary` | Terms and their translations. The language models also get the words of the text that are in the glossary of SHL. | `None` |
 | `glossary_id` | Glossary saved in DeepL. | `None` |
 | `keep_words` | Words that are not translated, in addition to those in the glossary of SHL. | `()` |
 | `style` | Free description of the style. No service uses it yet. | `None` |

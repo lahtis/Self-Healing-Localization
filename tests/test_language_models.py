@@ -7,6 +7,7 @@ import pytest
 from shl.config.policy_manager import DEFAULT_MODELS_PATH, ConfigManager
 from shl.engine import LocalizationEngine, core
 from shl.engine.translation import (
+    add_translation,
     keep_word,
     router,
     set_usage_limit,
@@ -251,6 +252,95 @@ def test_word_of_the_glossary_is_kept(use, gemini):
         translate("Open Nimbus")
 
     assert gemini.questions[0]["texts"][0]["keep"] == ["Nimbus"]
+
+
+def add_branch(translation="Haara"):
+    add_translation("Branch", translation, "fi", "en")
+
+
+def test_model_gets_the_translated_words_of_the_text(use, gemini):
+    use()
+    add_branch()
+    add_translation("Save", "Tallenna", "fi", "en")
+    add_translation("Branch", "Gren", "sv", "en")
+    translate("Create a new branch")
+
+    assert gemini.questions[0]["texts"][0]["glossary"] == {"Branch": "Haara"}
+
+
+def test_words_of_the_request_are_stronger_than_the_glossary(use, gemini):
+    use()
+    add_branch()
+    text = "Create a new branch"
+    words = {"Branch": "Oksa", "New": "Uusi"}
+    translate(text, request=TranslationRequest(text, "en", "fi", glossary=words))
+
+    assert gemini.questions[0]["texts"][0]["glossary"] == words
+
+
+def test_new_translated_word_replaces_the_saved_translation_of_a_model(use, gemini):
+    use()
+    text = "Create a new branch"
+    translate(text)
+    assert translate(text).source == "cache"
+
+    add_branch()
+    assert translate(text).source == "gemini"
+    assert translate(text).source == "cache"
+
+    add_branch("Oksa")
+    assert translate(text).source == "gemini"
+    assert len(gemini.questions) == 3
+
+
+def test_translated_words_do_not_concern_the_other_services(use, gemini, monkeypatch):
+    use(providers={"LibreTranslate": {"enabled": True, "priority": 1}}, priority=2)
+    sent = []
+
+    class Adapter:
+        def __init__(self, **_):
+            pass
+
+        def translate(self, request):
+            sent.append(request.glossary)
+            return "Luo uusi oksa"
+
+    monkeypatch.setattr(router, "LibreTranslateAdapter", Adapter)
+    monkeypatch.setattr(
+        router, "_require_provider_codes", lambda request, *_: ("en", "fi")
+    )
+    text = "Create a new branch"
+    assert translate(text).source == "libretranslate"
+    add_branch()
+
+    # The service would give the same answer, so it is not asked again.
+    assert translate(text).source == "cache"
+
+    translate("Delete the branch")
+    assert sent == [None, None]
+    assert not gemini.questions
+
+
+def test_group_gets_the_translated_words(use, gemini, tmp_path):
+    use()
+    translate("Delete the branch")
+    add_branch()
+    engine, source = make_program(tmp_path, ["Open", "Delete the branch"])
+    [*engine.translate_to("fi", source)]
+    words = [text.get("glossary") for text in gemini.questions[-1]["texts"]]
+
+    assert words == [None, {"Branch": "Haara"}]
+
+
+def test_corrected_translation_is_used_with_the_translated_words(use, gemini):
+    use()
+    add_branch()
+    text = "Create a new branch"
+    old = translate(text).translated_text
+    router.replace_translation(text, old, "Luo uusi haara", "fi", "en")
+
+    assert translate(text).translated_text == "Luo uusi haara"
+    assert len(gemini.questions) == 1
 
 
 def test_same_word_is_accepted_when_no_other_service_is_on(use, gemini):

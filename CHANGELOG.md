@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A language model gets the glossary translations of the words that are in a longer text, and
+  inflects them. With "Vault" as "Holvi", "Move the file to the vault" becomes "Siirrä tiedosto
+  holviin". In a measurement with Northern Sami this helped clearly. A new or changed word
+  replaces the saved translations that a model made without it. The other translation services
+  work as before.
 - The testing guide tells whether words that people have translated help a language model to
   translate into Northern Sami. They helped clearly more than related languages. The
   measurement with Inari and Skolt Sami now has 702 texts.

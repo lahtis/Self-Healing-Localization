@@ -143,6 +143,8 @@ shl glossary add "Branch" "Haara" fi
 - SHL ei tunnista ohjelmien nimiä itse. Lisää jokainen nimi kerran ja täsmälleen samassa
   muodossa kuin teksteissä. Moniosainen nimi kirjoitetaan lainausmerkkeihin:
   `shl glossary keep "Visual Studio Code"`.
+- Kielimalli saa oman käännöksen avuksi myös pidempään tekstiin ja taivuttaa sanan. Muut palvelut
+  käyttävät sitä vain, kun koko teksti on sama.
 - Varo nimiä, jotka ovat myös tavallisia sanoja. Jos lisäät sanan `Files`, myös painike
   "Files" jää kääntämättä.
 

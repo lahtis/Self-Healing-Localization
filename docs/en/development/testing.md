@@ -230,8 +230,15 @@ help, it also got as many human translations that have nothing to do with the te
 - The words and the texts to compare with are from the same program, so a part of the change is
   that the model chose the same word as KDE. That is the purpose of a glossary, but the score does
   not tell whether the grammar is right. Nobody who knows the language has read the answers.
-- Only one model and one language were measured. SHL does not do this yet. See the
-  [roadmap](roadmap.md#ideas-for-later).
+- Only one model and one language were measured.
+
+SHL now gives the words of the [glossary](../guides/usage.md#glossary) to a language model. The
+same 300 texts were translated with the finished feature, with 655 KDE words in the glossary.
+The score was 58.8, which is 10.1 better than without help (8.0 to 12.3).
+
+It was also tried with 15 Finnish texts and three words. The model inflected the words correctly in
+all the texts that had them in the same form. The plurals "branches" and "snippets" were not
+found, so the model chose the word itself.
 
 ## Before a service is called verified
 

@@ -27,7 +27,8 @@ class TranslationRequest:
         domain: Where the text is used, such as "desktop_ui" or "web".
         formality: "formal" or "informal".
         honorific: Polite style of Papago.
-        glossary: Terms and their translations.
+        glossary: Terms and their translations. The language models also get
+            the words of the text that are in the glossary of SHL.
         glossary_id: Glossary saved in DeepL.
         keep_words: Words that are not translated, in addition to those in
             the glossary of SHL.

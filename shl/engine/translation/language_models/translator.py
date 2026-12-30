@@ -74,7 +74,8 @@ The fields of a text:
 - text: the text to translate
 - context: what the text is used for, if it is known. It is not translated
 - formality: how the user is addressed, if it matters
-- glossary: words and the translations to use for them, if there are any
+- glossary: words that are in the text and the translations that the user has chosen for \
+them, if there are any. Use the same words, and inflect them as the grammar needs
 - keep: words that must stay as they are, if there are any
 
 Answer with JSON: results is a list with one item for each text. An item has the number \

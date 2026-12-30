@@ -156,6 +156,26 @@ def test_wrong_translation_is_refused(text, translation):
         shl.add_translation(text, translation, "fi", "en")
 
 
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("Create a new branch", ["Branch"]),
+        ("Branches", []),
+        ("Delete {branch}", []),
+        ("Branch name of the file", ["Branch name", "File"]),
+        ("<b>File</b>", ["File"]),
+        ("Open", []),
+    ],
+)
+def test_finds_the_translated_words_of_a_text(text, found):
+    for word in ("Branch", "Branch name", "File"):
+        shl.add_translation(word, f"fi {word}", "fi", "en")
+
+    words = router._glossary.find_translations(text, "fin", "eng")
+    assert words == {word: f"fi {word}" for word in found}
+    assert not router._glossary.find_translations(text, "swe", "eng")
+
+
 def test_unknown_language_is_refused_when_adding():
     with pytest.raises(ValueError, match="klingon"):
         shl.keep_word("Slack", "klingon")

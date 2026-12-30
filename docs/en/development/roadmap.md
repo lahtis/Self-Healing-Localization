@@ -105,12 +105,9 @@ Nothing here has been started or scheduled.
 - Giving a language model the finished translations of the program in other languages. In a
   [measurement](testing.md#do-related-languages-help-with-a-small-language) it helped Northern
   Sami only a little, also when the other languages were Inari and Skolt Sami
-- Giving a language model the words that a person has translated, when they are in a longer text.
-  Now a translation in the glossary is used only when it is for the whole text. Somebody who
-  knows a small language could then translate the most important words, and the model would use
-  them in the sentences. In a [measurement](testing.md#do-translated-words-help-with-a-small-language)
-  this helped Northern Sami clearly more than related languages. The model did not always
-  inflect the words
+- Finding the inflected forms of a glossary word in a text, such as "branches" when the glossary
+  has "Branch". Now a language model gets only the words that are in the text in the same form.
+  GLFM has no rules for inflection, so another way is needed
 - One way to address the user, formal or informal, in all the texts of a language model
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value

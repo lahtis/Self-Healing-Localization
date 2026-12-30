@@ -12,7 +12,7 @@ from dataclasses import replace
 from functools import partial
 from typing import Any
 
-from shl.audit import save_translation_service
+from shl.audit import get_translation_service, save_translation_service
 from shl.config import get_config_value
 from shl.config.policy_manager import ConfigManager
 from shl.engine.language_detection.detection_router import detect_language
@@ -922,6 +922,38 @@ def _with_kept_words(request: TranslationRequest) -> TranslationRequest:
     return replace(request, keep_words=(*request.keep_words, *words))
 
 
+def _uses_language_models() -> bool:
+    return (
+        _USE_POLICY
+        and _policy is not None
+        and any(map(_policy.is_available, LANGUAGE_MODELS))
+    )
+
+
+def _with_own_translations(request: TranslationRequest) -> TranslationRequest:
+    """Add the translated words of the glossary that are in the text.
+
+    Only the language models get this request. The other services cannot
+    inflect the words.
+    """
+    if not _glossary.read().translations or not _uses_language_models():
+        return request
+
+    try:
+        words = _glossary.find_translations(
+            request.text,
+            _glossary_language(request.target_lang),
+            _glossary_language(request.source_lang),
+        )
+    except ValueError:
+        return request
+
+    if not words:
+        return request
+
+    return replace(request, glossary={**words, **(request.glossary or {})})
+
+
 def replace_translation(
     text: str,
     old: str,
@@ -951,15 +983,25 @@ def replace_translation(
             context=context or None,
         )
     )
+    _replace_saved_translation(request, old, new)
+    assisted = _with_own_translations(request)
+
+    if assisted is not request:
+        _replace_saved_translation(assisted, old, new)
+
+
+def _replace_saved_translation(
+    request: TranslationRequest, old: str, new: str
+) -> None:
     glossary = request.glossary_signature
 
     # The cache has the codes as the program gave them, such as fi or fin.
-    for source in _code_forms(source_lang):
-        for target in _code_forms(target_lang):
+    for source in _code_forms(request.source_lang):
+        for target in _code_forms(request.target_lang):
             _translation_cache.replace(
                 old,
                 new,
-                text,
+                request.text,
                 source,
                 target,
                 None,
@@ -970,9 +1012,9 @@ def replace_translation(
             )
 
     options = {
-        "source_text": text,
-        "source_lang": source_lang,
-        "target_lang": target_lang,
+        "source_text": request.text,
+        "source_lang": request.source_lang,
+        "target_lang": request.target_lang,
         "glossary": glossary,
         "context": request.full_context,
     }
@@ -1071,23 +1113,56 @@ def _find_saved_translation(
     request: TranslationRequest,
     use_cache: bool = True,
 ) -> tuple[str, str] | None:
-    """Return a saved translation and where it was, or None."""
+    """Return a saved translation and where it was, or None.
+
+    When the glossary has words of the text, a translation that a language model
+    made without them is not used.
+    """
+    assisted = _with_own_translations(request)
+    places = [("translation_memory", _find_in_memory)]
+
     if use_cache:
-        cached = _translation_cache.get(
-            request.text,
-            request.source_lang,
-            request.target_lang,
-            request.formality,
-            request.context_type,
-            request.style_id,
-            request.glossary_signature,
-            request.full_context,
-        )
+        places.insert(0, ("cache", _find_in_cache))
 
-        if cached is not None:
-            return cached, "cache"
+    for place, find in places:
+        if assisted is not request:
+            translation = find(assisted)
 
-    remembered = _memory_manager.search_translation(
+            if translation is not None:
+                return translation, place
+
+        translation = find(request)
+
+        if translation is not None and (
+            assisted is request or not _is_made_by_language_model(request, translation)
+        ):
+            return translation, place
+
+    return None
+
+
+def _is_made_by_language_model(request: TranslationRequest, translation: str) -> bool:
+    service = get_translation_service(
+        request.text, translation, request.target_lang, request.source_lang
+    )
+    return service in _LANGUAGE_MODEL_NAMES
+
+
+def _find_in_cache(request: TranslationRequest) -> str | None:
+    return _translation_cache.get(
+        request.text,
+        request.source_lang,
+        request.target_lang,
+        request.formality,
+        request.context_type,
+        request.style_id,
+        request.glossary_signature,
+        request.full_context,
+    )
+
+
+def _find_in_memory(request: TranslationRequest) -> str | None:
+    return _memory_manager.search_translation(
         source_text=request.text,
         source_lang=request.source_lang,
         target_lang=request.target_lang,
@@ -1096,8 +1171,6 @@ def _find_saved_translation(
         context=request.full_context,
         placeholder_pattern=request.placeholder_pattern,
     )
-
-    return None if remembered is None else (remembered, "translation_memory")
 
 
 def _save_translation(
@@ -1195,7 +1268,9 @@ def translate_next_group(
 
     for number, plain_request in enumerate(requests):
         request = _with_kept_words(plain_request)
+        assisted = _with_own_translations(request)
         length += len(request.text) + len(request.full_context)
+        length += len(assisted.glossary_signature)
 
         if waiting and (
             len(waiting) >= translator.group_size or length > MAX_GROUP_CHARACTERS
@@ -1206,7 +1281,7 @@ def translate_next_group(
         answers.append(saved[0] if saved else None)
 
         if saved is None and not _has_only_kept_words(request):
-            waiting[number] = request
+            waiting[number] = assisted
 
     if not waiting:
         return answers
@@ -1358,6 +1433,7 @@ def translate_text_with_metadata(
             "No translation service is on, or its key is missing."
         )
 
+    assisted_key = _with_own_translations(key)
     unsupported_services = set()
     answered = False
 
@@ -1670,7 +1746,7 @@ def translate_text_with_metadata(
 
                 elif service in _LANGUAGE_MODEL_NAMES:
                     translated = _get_language_model(service).translate(
-                        request,
+                        replace(request, glossary=assisted_key.glossary),
                         timeout=max(1.0, start_time + total_timeout - time.time()),
                     )
 
@@ -1694,7 +1770,12 @@ def translate_text_with_metadata(
                         target_lang,
                     )
 
-                    _save_translation(key, translated, service, use_cache)
+                    _save_translation(
+                        assisted_key if service in _LANGUAGE_MODEL_NAMES else key,
+                        translated,
+                        service,
+                        use_cache,
+                    )
 
                     return TranslationResult(
                         translated_text=translated,

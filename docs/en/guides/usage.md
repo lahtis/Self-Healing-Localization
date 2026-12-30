@@ -255,8 +255,21 @@ A **translation of your own**, used when the whole text is the same:
 shl glossary add "Branch" "Haara" fi --from en
 ```
 
-No service is called for such a text. The word is not replaced inside a longer text such as
-"Create a new branch", because it would not be inflected correctly.
+No service is called for such a text. In a longer text, such as "Create a new branch", SHL does
+not replace the word, because it would not be inflected correctly. What happens depends on who
+translates the text:
+
+- A **language model** gets the words of the glossary that are in the text, and it inflects
+  them. With "Vault" as "Holvi", the text "Move the file to the vault" becomes "Siirrä tiedosto
+  holviin". This is meant especially for small languages: somebody who knows the language
+  can translate the most important words. See the
+  [measurement](../development/testing.md#do-translated-words-help-with-a-small-language).
+- The other translation services do not get the words.
+
+The model gets only the words that are in the text in the same form. "Branch" is found in "Create
+a new branch" but not in "Delete the branches", so add also "Branches" if you need it. When you
+add or change a word, the texts that a model has translated without it are translated again the
+next time they are needed.
 
 | Command | What it does |
 | --- | --- |
@@ -265,7 +278,8 @@ No service is called for such a text. The word is not replaced inside a longer t
 | `shl glossary add "Branch" "Haara" fi --from en` | Adds a translation. `--from` is the language of the text. It can be left out if `base_lang` is in the settings |
 | `shl glossary remove "Branch"` | Removes the word and its translations. Add a language to remove only that one |
 
-- Upper and lower case are different also in your own translations.
+- Upper and lower case are different also in your own translations, but not in the words that a
+  language model gets.
 - The glossary is used when a text is translated. In `ui_text()` and `preload()` machine
   translation must be on (`m_translation_enabled`), also for your own translations.
   `translate_text()` always uses the glossary. The prompt templates do not use it.

@@ -5,7 +5,7 @@ License: MIT
 Description:
     Two lists: words that are never translated, such as the names of
     programs, and translations that are used instead of a service when the
-    whole text is the same.
+    whole text is the same. In a longer text they help the language models.
 
     They are in the SQLite database ~/.config/shl/glossary.sql, which all
     programs that use SHL share. It is empty until the user adds something.
@@ -13,6 +13,7 @@ Description:
 
 import contextlib
 import logging
+import re
 import sqlite3
 import threading
 from collections.abc import Collection, Iterator
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from .html import HTMLIntegrityError, TranslationIntegrityValidator
-from .placeholder import same_placeholders
+from .placeholder import DEFAULT_PLACEHOLDER_PATTERN, same_placeholders
 
 logger = logging.getLogger(__name__)
 
@@ -288,6 +289,33 @@ class Glossary:
 
         # The spaces around the text stay.
         return translation and text.replace(words, translation, 1)
+
+    def find_translations(
+        self,
+        text: str,
+        target_lang: str,
+        source_lang: str,
+    ) -> dict[str, str]:
+        """Return the words that are in a text, with their translations.
+
+        Upper and lower case are the same here, because "Branch" also helps
+        with "Create a new branch".
+        """
+        # The name of a placeholder is not a word of the text.
+        content = re.sub(DEFAULT_PLACEHOLDER_PATTERN, " ", text).casefold()
+        translations = {
+            word: translation
+            for (source, word, target), translation in self.read().translations.items()
+            if (source, target) == (source_lang, target_lang)
+        }
+        spans = find_words(content, {word.casefold() for word in translations})
+        found = {content[start:end] for start, end in spans}
+
+        return {
+            word: translation
+            for word, translation in sorted(translations.items())
+            if word.casefold() in found
+        }
 
     def get_kept_words(self, text: str, target_lang: str) -> tuple[str, ...]:
         """Return the words of a text that are not translated."""
