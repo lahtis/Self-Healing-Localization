@@ -80,6 +80,11 @@ shl = [
     "py.typed",
 ]
 
+# "man shl" finds the pages when the command shl is in PATH.
+[tool.setuptools.data-files]
+"share/man/man1" = ["man/shl.1"]
+"share/man/fi/man1" = ["man/fi/shl.1"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]

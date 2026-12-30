@@ -187,6 +187,27 @@ Kun käännöspalvelu alkaa tukea kieltä, SHL löytää sen palvelun kielilista
 muutoksia. Papagon ja MyMemoryn listat ovat poikkeus, koska ne tulevat SHL:n mukana. Lisää
 [oppaassa](../en/guides/usage.md#a-language-that-no-service-supports).
 
+## Komentorivi
+
+Ohjelman tai yksittäisen tekstin voi kääntää myös komentoriviltä:
+
+```bash
+shl translate locales/ fi --source src/ --base-lang en
+```
+
+```bash
+shl text "Save the file" --from en --to fi
+```
+
+Kaikki komennot ovat suomeksi ohjesivulla:
+
+```bash
+man shl
+```
+
+Sivu asentuu kirjaston mukana. Jos SHL on asennettu lähdekoodista valinnalla `-e`, sivun saa auki
+lähdekoodin kansiossa komennolla `man ./man/fi/shl.1`.
+
 ## SHL Policy Editor
 
 Käännöspalvelut ja kielimallit voi valita myös graafisella ohjelmalla. Siinä on kahdeksan

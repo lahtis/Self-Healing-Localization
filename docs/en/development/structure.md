@@ -73,6 +73,7 @@ shl/
 ├── text_cli.py                  shl text
 ├── translate_cli.py             shl translate and shl sync
 └── usage_cli.py                 shl usage
+man/                             Manual page of shl, in English and in fi/ in Finnish
 tests/                           pytest
 docs/                            Documentation
 ```

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A manual page, `man shl`, in English and in Finnish. It is installed with the library.
 - `shl text` translates one text from the command line. With `--json` it also tells which service made
   the translation, for scripts and AI assistants. All errors and warnings are then JSON too.
 - `shl translate` translates a program into one or more languages from the command line, and

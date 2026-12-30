@@ -1,0 +1,240 @@
+'\" -*- coding: UTF-8 -*-
+.\" Finnish: man/fi/shl.1. Keep the two pages the same.
+.\" No hyphenation: it would break the names of the files and the Finnish words.
+.nr HY 0
+.TH SHL 1 2026-12-30 "Self-Healing Localization" "User Commands"
+.SH NAME
+shl \- translate programs and texts from the command line
+.SH SYNOPSIS
+.B shl
+.I command
+.RI [ options ]
+.br
+.B shl
+.I command
+.B \-\-help
+.br
+.B shl version
+.SH DESCRIPTION
+SHL (Self-Healing Localization) is a Python library that translates the texts
+of a program and saves them in language files. This page is about its command
+line. The texts are translated by the services that you have turned on in
+.IR ~/.config/shl/shl\-policy\-config.json .
+No service is on at first.
+.PP
+A language is given by its code, such as
+.BR fi ,
+.B fin
+or
+.BR pt\-BR ,
+or by its English name, such as
+.BR Finnish .
+Machine translation makes mistakes, so check the result.
+.SH COMMANDS
+.SS "shl text [\fItext\fP] \-\-from \fIlanguage\fP \-\-to \fIlanguage\fP"
+Translate one text. Without
+.I text
+it is read from the standard input. Both languages are required.
+.TP
+.BI \-\-context " sentence"
+Tell the meaning of the text. Not every service uses it.
+.TP
+.B \-\-no\-cache
+Do not use the translations in the cache.
+.TP
+.B \-\-json
+Print the translation, the service, the errors and the warnings as JSON.
+.SS "shl translate \fIfolder language\fP..."
+Translate the texts of a program into one or more languages.
+.I folder
+is the folder of the language files. It is made if it does not exist. Texts
+that somebody has translated or corrected are kept.
+.TP
+.BI \-\-source " folder"
+Folder of the source code. New texts and their contexts are found there.
+.TP
+.BI \-\-base\-lang " language"
+Language of the original texts. By default
+.B base_lang
+in
+.I config.conf
+of the current folder.
+.TP
+.B \-\-json
+Print the result, the errors and the warnings as JSON.
+.SS "shl sync \fIfolder\fP"
+Translate the texts that are missing from the language files of the folder.
+Texts that are already in the files are not changed. The options are the same
+as in
+.BR "shl translate" .
+.SS "shl audit [\fIfolder\fP]"
+Give scores to the finished translations with a language model. Nothing is
+changed without
+.BR \-\-accept .
+The audit is off until you turn it on in the settings.
+.TP
+.BI \-\-language " language"
+Audit only this language.
+.TP
+.BI \-\-base\-lang " language"
+Language of the original texts.
+.TP
+.BI \-\-source " folder"
+Folder of the source code. The contexts of the texts are found there.
+.TP
+.B \-\-accept
+Ask for corrections, and choose one by one which of them are saved.
+.TP
+.BI \-\-service " name"
+Use this service, if several are on.
+.TP
+\fB\-\-models\fP [\fIservice\fP]
+Only show the models of a service.
+.TP
+.B \-\-json
+Print the scores as JSON.
+.SS "shl glossary"
+Show the words that are not translated, and your own translations. The words
+are changed with these commands:
+.TP
+\fBkeep\fP \fIword\fP [\fIlanguage\fP]
+Do not translate a word, such as the name of a program.
+.TP
+\fBadd\fP \fItext translation language\fP [\fB\-\-from\fP \fIlanguage\fP]
+Add a translation of your own.
+.TP
+\fBremove\fP \fItext\fP [\fIlanguage\fP]
+Remove a word or a translation.
+.TP
+\fBexport\fP \fIfile\fP [\fIlanguage\fP] [\fB\-\-author\fP \fIname\fP] [\fB\-\-license\fP \fIlicense\fP]
+Write the words to a new file.
+.TP
+\fBimport\fP \fIfile\fP [\fB\-\-yes\fP]
+Add the words of a file. With
+.B \-\-yes
+it does not ask.
+.TP
+\fBfetch\fP \fIUUID\fP [\fB\-\-yes\fP]
+Add the words that somebody shares in a public space of mymemory.dev.
+.SS "shl languages \fItext\fP"
+Find the code of a language by its English name or its code.
+.SS "shl usage"
+Show how much each service has translated.
+.TP
+\fBlimit\fP \fIservice period amount\fP
+Set a limit.
+.I period
+is
+.BR day ,
+.BR month ,
+.B total
+or
+.BR text ,
+and
+.I amount
+is a number of characters, or of tokens for a language model.
+.B none
+removes the limit.
+.TP
+\fBreset\fP [\fIservice\fP]
+Start the count from zero.
+.SS "shl clean \fIfolder\fP"
+Find the language files that older versions of SHL have left.
+.TP
+.B \-\-delete
+Delete the files whose texts are all in the new file.
+.SS "shl extract \fIfolder\fP"
+Find the texts in the source code. It only reads the code.
+.TP
+\fB\-o\fP, \fB\-\-output\fP \fIfile\fP
+Write the texts to a language file.
+.TP
+\fB\-f\fP, \fB\-\-format\fP \fIformat\fP
+.BR report ,
+.BR json ,
+.B list
+or
+.BR paths ,
+when there is no
+.BR \-\-output .
+.TP
+.BI \-\-functions " names"
+Names of the functions that have the texts, separated by commas.
+.TP
+.B \-\-check
+Exit with the code 1 if some calls could not be read.
+.SH EXIT STATUS
+.TP
+.B 0
+The command succeeded.
+.TP
+.B 1
+Some texts were not translated, or the command found something to correct.
+.TP
+.B 2
+An argument is wrong, or the command stopped before the end.
+.SH FILES
+.TP
+.I ~/.config/shl/shl\-policy\-config.json
+The services that are on, and their order.
+.TP
+.I ~/.config/shl/shl\-config.json
+The other settings, such as the addresses of your own servers.
+.TP
+.I ~/.config/shl/.env
+The API keys of the services.
+.TP
+.I ~/.config/shl/glossary.sql
+The glossary.
+.TP
+.I ~/.config/shl/usages.sql
+The use of the services and the limits.
+.TP
+.I ~/.config/shl/audits.sql
+The scores of the audit, and the services that made the translations.
+.TP
+.I config.conf
+The settings of one program, in the folder where the command is started.
+.SH EXAMPLES
+Translate one text:
+.PP
+.in +4n
+.EX
+shl text "Save the file" \-\-from en \-\-to fi
+.EE
+.in
+.PP
+Translate a program into Finnish and Swedish:
+.PP
+.in +4n
+.EX
+shl translate locales/ fi sv \-\-source src/ \-\-base\-lang en
+.EE
+.in
+.PP
+Add the new texts of the program to all of its languages:
+.PP
+.in +4n
+.EX
+shl sync locales/ \-\-source src/ \-\-base\-lang en
+.EE
+.in
+.PP
+Keep the name of a program as it is:
+.PP
+.in +4n
+.EX
+shl glossary keep Signal
+.EE
+.in
+.SH SEE ALSO
+The commands
+.B shl\-extract
+and
+.BR shl\-gui .
+.PP
+The whole documentation:
+.UR https://codeberg.org/lahtis/Self_Healing_Localization
+.UE
+.SH AUTHOR
+Tuomas Lähteenmäki. SHL is free software under the MIT license.

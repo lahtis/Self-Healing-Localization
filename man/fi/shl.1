@@ -1,0 +1,248 @@
+'\" -*- coding: UTF-8 -*-
+.\" English: man/shl.1. Keep the two pages the same.
+.\" No hyphenation: it would break the names of the files and the Finnish words.
+.nr HY 0
+.TH SHL 1 2026-12-30 "Self-Healing Localization" "Käyttäjän komennot"
+.SH NIMI
+shl \- kääntää ohjelmia ja tekstejä komentoriviltä
+.SH YLEISKATSAUS
+.B shl
+.I komento
+.RI [ valinnat ]
+.br
+.B shl
+.I komento
+.B \-\-help
+.br
+.B shl version
+.SH KUVAUS
+SHL (Self-Healing Localization) on Python-kirjasto, joka kääntää ohjelman
+tekstit ja tallentaa ne kielitiedostoihin. Tämä sivu kertoo sen
+komentorivistä. Tekstit kääntävät ne palvelut, jotka olet ottanut käyttöön
+tiedostossa
+.IR ~/.config/shl/shl\-policy\-config.json .
+Aluksi mikään palvelu ei ole käytössä.
+.PP
+Kieli annetaan koodina, kuten
+.BR fi ,
+.B fin
+tai
+.BR pt\-BR ,
+tai englanninkielisenä nimenä, kuten
+.BR Finnish .
+Konekäännös tekee virheitä, joten tarkista tulos.
+.SH KOMENNOT
+.SS "shl text [\fIteksti\fP] \-\-from \fIkieli\fP \-\-to \fIkieli\fP"
+Kääntää yhden tekstin. Jos
+.I teksti
+puuttuu, se luetaan vakiosyötteestä. Molemmat kielet ovat pakollisia:
+.B \-\-from
+on tekstin kieli ja
+.B \-\-to
+käännöksen kieli.
+.TP
+.BI \-\-context " lause"
+Kertoo, mitä teksti tarkoittaa. Kaikki palvelut eivät käytä sitä.
+.TP
+.B \-\-no\-cache
+Ei käytä välimuistissa olevia käännöksiä.
+.TP
+.B \-\-json
+Tulostaa käännöksen, palvelun, virheet ja varoitukset JSON-muodossa.
+.SS "shl translate \fIkansio kieli\fP..."
+Kääntää ohjelman tekstit yhdelle tai useammalle kielelle.
+.I kansio
+on kielitiedostojen kansio. Se luodaan, jos sitä ei ole. Tekstit, jotka joku
+on kääntänyt tai korjannut, säilyvät.
+.TP
+.BI \-\-source " kansio"
+Lähdekoodin kansio. Sieltä löytyvät uudet tekstit ja niiden kontekstit.
+.TP
+.BI \-\-base\-lang " kieli"
+Alkuperäisten tekstien kieli. Oletus on
+.B base_lang
+nykyisen kansion tiedostossa
+.IR config.conf .
+.TP
+.B \-\-json
+Tulostaa tuloksen, virheet ja varoitukset JSON-muodossa.
+.SS "shl sync \fIkansio\fP"
+Kääntää tekstit, jotka puuttuvat kansion kielitiedostoista. Tiedostoissa jo
+olevia tekstejä ei muuteta. Valinnat ovat samat kuin komennossa
+.BR "shl translate" .
+.SS "shl audit [\fIkansio\fP]"
+Antaa valmiille käännöksille pisteet kielimallin avulla. Mitään ei muuteta
+ilman valintaa
+.BR \-\-accept .
+Auditointi on pois päältä, kunnes otat sen käyttöön asetuksissa.
+.TP
+.BI \-\-language " kieli"
+Auditoi vain tämän kielen.
+.TP
+.BI \-\-base\-lang " kieli"
+Alkuperäisten tekstien kieli.
+.TP
+.BI \-\-source " kansio"
+Lähdekoodin kansio. Sieltä löytyvät tekstien kontekstit.
+.TP
+.B \-\-accept
+Pyytää korjauksia, ja valitset yksitellen, mitkä niistä tallennetaan.
+.TP
+.BI \-\-service " nimi"
+Käyttää tätä palvelua, jos käytössä on useita.
+.TP
+\fB\-\-models\fP [\fIpalvelu\fP]
+Näyttää vain palvelun mallit.
+.TP
+.B \-\-json
+Tulostaa pisteet JSON-muodossa.
+.SS "shl glossary"
+Näyttää sanat, joita ei käännetä, ja omat käännöksesi. Sanoja muutetaan
+näillä komennoilla:
+.TP
+\fBkeep\fP \fIsana\fP [\fIkieli\fP]
+Jättää sanan kääntämättä, esimerkiksi ohjelman nimen.
+.TP
+\fBadd\fP \fIteksti käännös kieli\fP [\fB\-\-from\fP \fIkieli\fP]
+Lisää oman käännöksen.
+.B \-\-from
+on tekstin kieli.
+.TP
+\fBremove\fP \fIteksti\fP [\fIkieli\fP]
+Poistaa sanan tai käännöksen.
+.TP
+\fBexport\fP \fItiedosto\fP [\fIkieli\fP] [\fB\-\-author\fP \fInimi\fP] [\fB\-\-license\fP \fIlisenssi\fP]
+Kirjoittaa sanat uuteen tiedostoon.
+.TP
+\fBimport\fP \fItiedosto\fP [\fB\-\-yes\fP]
+Lisää tiedoston sanat. Valinnalla
+.B \-\-yes
+komento ei kysy lupaa.
+.TP
+\fBfetch\fP \fIUUID\fP [\fB\-\-yes\fP]
+Lisää sanat, jotka joku jakaa mymemory.dev-palvelun julkisessa tilassa.
+.SS "shl languages \fIteksti\fP"
+Etsii kielen koodin englanninkielisen nimen tai koodin perusteella.
+.SS "shl usage"
+Näyttää, paljonko kukin palvelu on kääntänyt.
+.TP
+\fBlimit\fP \fIpalvelu jakso määrä\fP
+Asettaa rajan.
+.I jakso
+on
+.B day
+(päivä),
+.B month
+(kuukausi),
+.B total
+(yhteensä) tai
+.B text
+(yksi teksti), ja
+.I määrä
+on merkkien määrä tai kielimallilla tokenien määrä.
+.B none
+poistaa rajan.
+.TP
+\fBreset\fP [\fIpalvelu\fP]
+Aloittaa laskennan nollasta.
+.SS "shl clean \fIkansio\fP"
+Etsii kielitiedostot, jotka SHL:n vanhat versiot ovat jättäneet.
+.TP
+.B \-\-delete
+Poistaa tiedostot, joiden kaikki tekstit ovat uudessa tiedostossa.
+.SS "shl extract \fIkansio\fP"
+Etsii tekstit lähdekoodista. Komento vain lukee koodia.
+.TP
+\fB\-o\fP, \fB\-\-output\fP \fItiedosto\fP
+Kirjoittaa tekstit kielitiedostoon.
+.TP
+\fB\-f\fP, \fB\-\-format\fP \fImuoto\fP
+.BR report ,
+.BR json ,
+.B list
+tai
+.BR paths ,
+kun valintaa
+.B \-\-output
+ei ole annettu.
+.TP
+.BI \-\-functions " nimet"
+Niiden funktioiden nimet, joissa tekstit ovat, pilkuilla erotettuina.
+.TP
+.B \-\-check
+Antaa paluuarvon 1, jos joitakin kutsuja ei voitu lukea.
+.SH PALUUARVOT
+.TP
+.B 0
+Komento onnistui.
+.TP
+.B 1
+Osa teksteistä jäi kääntämättä, tai komento löysi korjattavaa.
+.TP
+.B 2
+Komennossa on virhe, tai se pysähtyi ennen loppua.
+.SH TIEDOSTOT
+.TP
+.I ~/.config/shl/shl\-policy\-config.json
+Käytössä olevat palvelut ja niiden järjestys.
+.TP
+.I ~/.config/shl/shl\-config.json
+Muut asetukset, kuten omien palvelimiesi osoitteet.
+.TP
+.I ~/.config/shl/.env
+Palveluiden API-avaimet.
+.TP
+.I ~/.config/shl/glossary.sql
+Sanasto.
+.TP
+.I ~/.config/shl/usages.sql
+Palveluiden käyttö ja rajat.
+.TP
+.I ~/.config/shl/audits.sql
+Auditoinnin pisteet ja käännökset tehneet palvelut.
+.TP
+.I config.conf
+Yhden ohjelman asetukset kansiossa, jossa komento käynnistetään.
+.SH ESIMERKIT
+Käännä yksi teksti:
+.PP
+.in +4n
+.EX
+shl text "Save the file" \-\-from en \-\-to fi
+.EE
+.in
+.PP
+Käännä ohjelma suomeksi ja ruotsiksi:
+.PP
+.in +4n
+.EX
+shl translate locales/ fi sv \-\-source src/ \-\-base\-lang en
+.EE
+.in
+.PP
+Lisää ohjelman uudet tekstit kaikkiin sen kieliin:
+.PP
+.in +4n
+.EX
+shl sync locales/ \-\-source src/ \-\-base\-lang en
+.EE
+.in
+.PP
+Jätä ohjelman nimi kääntämättä:
+.PP
+.in +4n
+.EX
+shl glossary keep Signal
+.EE
+.in
+.SH KATSO MYÖS
+Komennot
+.B shl\-extract
+ja
+.BR shl\-gui .
+.PP
+Koko dokumentaatio:
+.UR https://codeberg.org/lahtis/Self_Healing_Localization
+.UE
+.SH TEKIJÄ
+Tuomas Lähteenmäki. SHL on vapaa ohjelma, jonka lisenssi on MIT.

@@ -21,6 +21,9 @@ recursive-include docs *.py
 recursive-include docs *.yml
 recursive-include docs *.yaml
 
+# Manual pages
+recursive-include man *.1
+
 # Example data (optional - for users to see structure)
 recursive-include examples *.py
 recursive-include examples *.json

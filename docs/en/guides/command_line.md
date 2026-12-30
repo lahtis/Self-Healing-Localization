@@ -15,6 +15,17 @@
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
 
+The same in short is in the manual page, in English and in Finnish:
+
+```bash
+man shl
+```
+
+It is installed with the library on Linux and other systems that have `man`, and shown in the language
+of the system. `man -L en shl` shows it in English. In a virtual environment it is found when the environment is active. An editable
+installation (`pip install -e`) does not install it, so open the file in the source code:
+`man ./man/shl.1`, or `man ./man/fi/shl.1` in Finnish.
+
 ## shl text
 
 Translates one text. It is a quick way to try the settings or to look up a word:
