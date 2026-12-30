@@ -1,0 +1,127 @@
+'\" -*- coding: UTF-8 -*-
+.\" Finnish: man/fi/shl-extract.1. Keep the two pages the same.
+.\" No hyphenation: it would break the names of the files and the Finnish words.
+.nr HY 0
+.TH SHL-EXTRACT 1 2026-12-30 "Self-Healing Localization" "User Commands"
+.SH NAME
+shl\-extract \- find the texts to translate in Python source code
+.SH SYNOPSIS
+.B shl\-extract
+.I command folder
+.RI [ options ]
+.br
+.B shl\-extract
+.RB [ \-\-help | \-\-version ]
+.SH DESCRIPTION
+Finds the texts of a program in its source code, and compares them with the
+language files. The code is only read and never run. All
+.I .py
+files of the folder and its subfolders are read.
+.PP
+The key of a text must be written out in the call. A call such as
+.B ui_text(name)
+cannot be read, and it is reported as a dynamic call.
+.SH COMMANDS
+.SS "shl\-extract extract \fIfolder\fP"
+Show a report of the texts, or write them to a file.
+.B shl extract
+is the same command.
+.TP
+\fB\-o\fP, \fB\-\-output\fP \fIfile\fP
+Write the texts to a language file, such as
+.IR locales/eng.json .
+.TP
+\fB\-f\fP, \fB\-\-format\fP \fIformat\fP
+What is printed when there is no
+.BR \-\-output :
+.B report
+(the default),
+.B json
+(the keys and the texts),
+.B list
+(the keys) or
+.B paths
+(the keys and their places).
+.TP
+.BI \-\-functions " names"
+See below.
+.TP
+.B \-\-check
+Exit with the code 1 if there are dynamic calls or files that cannot be read.
+.SS "shl\-extract check \fIfolder\fP \-\-locales \fIfolder\fP"
+Compare the texts of the code with the language files, and show how complete
+each language is.
+.TP
+.BI \-\-locales " folder"
+Folder of the language files. This is required.
+.TP
+.BI \-\-base " language"
+Language of the original texts. The default is English.
+.TP
+.BI \-\-functions " names"
+See below.
+.TP
+.B \-\-json
+Print the result as JSON.
+.TP
+.B \-\-strict
+Exit with the code 1 also when a file has keys that the code no longer uses,
+or a key has two different default texts.
+.SS "shl\-extract list \fIfolder\fP"
+Print the keys, one on each line.
+.TP
+.BI \-\-functions " names"
+See below.
+.SH FUNCTIONS
+With
+.B \-\-functions
+you give the names of the functions whose calls are read, separated by commas.
+They replace the usual ones:
+.BR ui_text ,
+.BR L ,
+.BR template ,
+.BR ensure_ui_key ,
+.BR ensure_template_key ,
+.BR _ ,
+.BR gettext ,
+.BR ngettext ,
+.B pgettext
+and
+.BR npgettext .
+.SH EXIT STATUS
+.TP
+.B 0
+Everything is in order.
+.TP
+.B 1
+.B check
+found texts that are missing from the original language, or an option found
+something else to correct.
+.TP
+.B 2
+An argument is wrong, or a language file is missing or cannot be read.
+.SH EXAMPLES
+Write the texts of a program to a file:
+.PP
+.in +4n
+.EX
+shl\-extract extract src/ \-\-output locales/eng.json
+.EE
+.in
+.PP
+Check that no text is missing, for example before a release:
+.PP
+.in +4n
+.EX
+shl\-extract check src/ \-\-locales locales/ \-\-base eng
+.EE
+.in
+.SH SEE ALSO
+.BR shl (1),
+.BR shl\-gui (1)
+.PP
+The whole documentation:
+.UR https://codeberg.org/lahtis/Self_Healing_Localization
+.UE
+.SH AUTHOR
+Tuomas Lähteenmäki. SHL is free software under the MIT license.

@@ -1,0 +1,113 @@
+'\" -*- coding: UTF-8 -*-
+.\" English: man/shl-gui.1. Keep the two pages the same.
+.\" No hyphenation: it would break the names of the files and the Finnish words.
+.nr HY 0
+.TH SHL-GUI 1 2026-12-30 "Self-Healing Localization" "Käyttäjän komennot"
+.SH NIMI
+shl\-gui \- kääntää ohjelman ja näyttää edistymisen ikkunassa
+.SH YLEISKATSAUS
+.B shl\-gui
+.RB [ \-\-cli ]
+.RI [ ohjelma
+.RI [ kieli
+.RI [ kansio ]]]
+.SH KUVAUS
+Etsii ohjelman tekstit sen lähdekoodista, kääntää puuttuvat ja tallentaa ne
+käyttäjän kielitiedostoon. Ikkuna näyttää edistymisen ja sen jälkeen tekstit
+luettelona. Luettelo on testi: siinä ei voi muokata tekstejä.
+.PP
+Tekstit kääntävät ne palvelut, jotka olet ottanut käyttöön tiedostossa
+.IR ~/.config/shl/shl\-policy\-config.json .
+.PP
+Jos haluat kääntää ohjelman usealle kielelle tai ohjelman omaan kansioon, käytä
+komentoa
+.BR "shl translate" .
+.SH ARGUMENTIT
+.TP
+.I ohjelma
+Ohjelman nimi. Tiedostot tallennetaan kansioon
+.IR ~/.config/ohjelma .
+Oletus on
+.BR shl\-gui .
+.TP
+.I kieli
+Käännösten kieli, kuten
+.BR fi .
+Oletuksena ikkuna käyttää ohjelman tiedoston
+.I config.json
+asetusta
+.BR language .
+.TP
+.I kansio
+Lähdekoodin kansio. Oletus on nykyinen kansio.
+.TP
+.B \-\-cli
+Tekee saman ilman ikkunaa ja tulostaa edistymisen. GTK:ta ei tarvita.
+.PP
+Alkuperäisten tekstien kielen pitää olla tiedossa. Se on asetus
+.B base_lang
+ohjelman tiedostossa
+.I config.json
+tai nykyisen kansion tiedostossa
+.IR config.conf .
+.SH PALUUARVOT
+.TP
+.B 0
+Komento pääsi loppuun. Valinnalla
+.B \-\-cli
+tämä ei kerro, käännettiinkö kaikki tekstit: lue viimeiset rivit.
+.TP
+.B 1
+GTK 4 tai PyGObject puuttuu.
+.TP
+.B 2
+Valinnalla
+.BR \-\-cli :
+kieli on tuntematon, tai alkuperäisten tekstien kieltä ei ole annettu.
+.SH TIEDOSTOT
+.TP
+.I ~/.config/ohjelma/config.json
+Ohjelman asetukset
+.B language
+ja
+.BR base_lang .
+.TP
+.I ~/.config/ohjelma/locales/
+Kielitiedostot, kuten
+.IR fin.json .
+.TP
+.I config.conf
+Projektin asetukset kansiossa, jossa komento käynnistetään.
+.SH ESIMERKIT
+Käännä ohjelma suomeksi ikkunassa:
+.PP
+.in +4n
+.EX
+shl\-gui my\-app fi src/
+.EE
+.in
+.PP
+Sama ilman ikkunaa:
+.PP
+.in +4n
+.EX
+shl\-gui \-\-cli my\-app fi src/
+.EE
+.in
+.SH HUOMAUTUKSET
+Ikkuna tarvitsee GTK 4:n ja PyGObjectin. Debianissa ja Ubuntussa ne ovat
+paketeissa
+.B python3\-gi
+ja
+.BR gir1.2\-gtk\-4.0 .
+Luo virtuaaliympäristö valinnalla
+.BR \-\-system\-site\-packages .
+.SH KATSO MYÖS
+.BR shl (1),
+.BR shl\-extract (1)
+.PP
+Koko dokumentaatio:
+.UR https://codeberg.org/lahtis/Self_Healing_Localization
+.UE
+.SH TEKIJÄ
+Tuomas Lähteenmäki. SHL on vapaa ohjelma, jonka lisenssi on MIT.

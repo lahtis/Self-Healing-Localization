@@ -1,0 +1,129 @@
+'\" -*- coding: UTF-8 -*-
+.\" English: man/shl-extract.1. Keep the two pages the same.
+.\" No hyphenation: it would break the names of the files and the Finnish words.
+.nr HY 0
+.TH SHL-EXTRACT 1 2026-12-30 "Self-Healing Localization" "Käyttäjän komennot"
+.SH NIMI
+shl\-extract \- etsii käännettävät tekstit Python-lähdekoodista
+.SH YLEISKATSAUS
+.B shl\-extract
+.I komento kansio
+.RI [ valinnat ]
+.br
+.B shl\-extract
+.RB [ \-\-help | \-\-version ]
+.SH KUVAUS
+Etsii ohjelman tekstit sen lähdekoodista ja vertaa niitä kielitiedostoihin.
+Koodi vain luetaan, sitä ei koskaan ajeta. Komento lukee kaikki kansion ja sen
+alikansioiden
+.IR .py \-tiedostot.
+.PP
+Tekstin avaimen pitää olla kirjoitettuna kutsuun. Kutsua, kuten
+.BR ui_text(name) ,
+ei voi lukea, ja se ilmoitetaan dynaamisena kutsuna.
+.SH KOMENNOT
+.SS "shl\-extract extract \fIkansio\fP"
+Näyttää raportin teksteistä tai kirjoittaa ne tiedostoon.
+.B shl extract
+on sama komento.
+.TP
+\fB\-o\fP, \fB\-\-output\fP \fItiedosto\fP
+Kirjoittaa tekstit kielitiedostoon, kuten
+.IR locales/eng.json .
+.TP
+\fB\-f\fP, \fB\-\-format\fP \fImuoto\fP
+Mitä tulostetaan, kun valintaa
+.B \-\-output
+ei ole annettu:
+.B report
+(raportti, oletus),
+.B json
+(avaimet ja tekstit),
+.B list
+(avaimet) tai
+.B paths
+(avaimet ja niiden paikat).
+.TP
+.BI \-\-functions " nimet"
+Katso alempaa.
+.TP
+.B \-\-check
+Antaa paluuarvon 1, jos koodissa on dynaamisia kutsuja tai tiedostoja, joita
+ei voi lukea.
+.SS "shl\-extract check \fIkansio\fP \-\-locales \fIkansio\fP"
+Vertaa koodin tekstejä kielitiedostoihin ja näyttää, kuinka valmis kukin kieli
+on.
+.TP
+.BI \-\-locales " kansio"
+Kielitiedostojen kansio. Tämä on pakollinen.
+.TP
+.BI \-\-base " kieli"
+Alkuperäisten tekstien kieli. Oletus on englanti.
+.TP
+.BI \-\-functions " nimet"
+Katso alempaa.
+.TP
+.B \-\-json
+Tulostaa tuloksen JSON-muodossa.
+.TP
+.B \-\-strict
+Antaa paluuarvon 1 myös silloin, kun tiedostossa on avaimia, joita koodi ei
+enää käytä, tai kun avaimella on kaksi erilaista oletustekstiä.
+.SS "shl\-extract list \fIkansio\fP"
+Tulostaa avaimet, yhden kullekin riville.
+.TP
+.BI \-\-functions " nimet"
+Katso alempaa.
+.SH FUNKTIOT
+Valinnalla
+.B \-\-functions
+annetaan niiden funktioiden nimet, joiden kutsut luetaan, pilkuilla erotettuina.
+Ne korvaavat tavalliset:
+.BR ui_text ,
+.BR L ,
+.BR template ,
+.BR ensure_ui_key ,
+.BR ensure_template_key ,
+.BR _ ,
+.BR gettext ,
+.BR ngettext ,
+.B pgettext
+ja
+.BR npgettext .
+.SH PALUUARVOT
+.TP
+.B 0
+Kaikki on kunnossa.
+.TP
+.B 1
+.B check
+löysi tekstejä, jotka puuttuvat alkuperäisestä kielestä, tai jokin valinta löysi
+muuta korjattavaa.
+.TP
+.B 2
+Komennossa on virhe, tai kielitiedosto puuttuu tai sitä ei voi lukea.
+.SH ESIMERKIT
+Kirjoita ohjelman tekstit tiedostoon:
+.PP
+.in +4n
+.EX
+shl\-extract extract src/ \-\-output locales/eng.json
+.EE
+.in
+.PP
+Tarkista, ettei mitään tekstiä puutu, esimerkiksi ennen julkaisua:
+.PP
+.in +4n
+.EX
+shl\-extract check src/ \-\-locales locales/ \-\-base eng
+.EE
+.in
+.SH KATSO MYÖS
+.BR shl (1),
+.BR shl\-gui (1)
+.PP
+Koko dokumentaatio:
+.UR https://codeberg.org/lahtis/Self_Healing_Localization
+.UE
+.SH TEKIJÄ
+Tuomas Lähteenmäki. SHL on vapaa ohjelma, jonka lisenssi on MIT.

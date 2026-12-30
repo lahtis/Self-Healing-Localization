@@ -1,0 +1,116 @@
+'\" -*- coding: UTF-8 -*-
+.\" Finnish: man/fi/shl-gui.1. Keep the two pages the same.
+.\" No hyphenation: it would break the names of the files and the Finnish words.
+.nr HY 0
+.TH SHL-GUI 1 2026-12-30 "Self-Healing Localization" "User Commands"
+.SH NAME
+shl\-gui \- translate a program and show the progress in a window
+.SH SYNOPSIS
+.B shl\-gui
+.RB [ \-\-cli ]
+.RI [ program
+.RI [ language
+.RI [ folder ]]]
+.SH DESCRIPTION
+Finds the texts of a program in its source code, translates the missing ones
+and saves them in the language file of the user. The window shows the progress
+and then the texts in a list. The list is a test: the texts cannot be edited
+in it.
+.PP
+The texts are translated by the services that you have turned on in
+.IR ~/.config/shl/shl\-policy\-config.json .
+.PP
+To translate a program into several languages, or into the folder of the program
+itself, use
+.BR "shl translate" .
+.SH ARGUMENTS
+.TP
+.I program
+Name of the program. The files are saved in the folder
+.IR ~/.config/program .
+The default is
+.BR shl\-gui .
+.TP
+.I language
+Language of the translations, such as
+.BR fi .
+By default the window uses
+.B language
+in
+.I config.json
+of the program.
+.TP
+.I folder
+Folder of the source code. The default is the current folder.
+.TP
+.B \-\-cli
+Do the same without a window, and print the progress. GTK is not needed.
+.PP
+The language of the original texts must be known. It is
+.B base_lang
+in
+.I config.json
+of the program, or in
+.I config.conf
+of the current folder.
+.SH EXIT STATUS
+.TP
+.B 0
+The command came to the end. With
+.B \-\-cli
+this does not tell if every text was translated: read the last lines.
+.TP
+.B 1
+GTK 4 or PyGObject is not installed.
+.TP
+.B 2
+With
+.BR \-\-cli ,
+the language is unknown, or the language of the original texts is not given.
+.SH FILES
+.TP
+.I ~/.config/program/config.json
+The settings of the program:
+.B language
+and
+.BR base_lang .
+.TP
+.I ~/.config/program/locales/
+The language files, such as
+.IR fin.json .
+.TP
+.I config.conf
+The settings of a project, in the folder where the command is started.
+.SH EXAMPLES
+Translate a program into Finnish in a window:
+.PP
+.in +4n
+.EX
+shl\-gui my\-app fi src/
+.EE
+.in
+.PP
+The same without a window:
+.PP
+.in +4n
+.EX
+shl\-gui \-\-cli my\-app fi src/
+.EE
+.in
+.SH NOTES
+The window needs GTK 4 and PyGObject. On Debian and Ubuntu they are in the
+packages
+.B python3\-gi
+and
+.BR gir1.2\-gtk\-4.0 .
+In a virtual environment, create it with
+.BR \-\-system\-site\-packages .
+.SH SEE ALSO
+.BR shl (1),
+.BR shl\-extract (1)
+.PP
+The whole documentation:
+.UR https://codeberg.org/lahtis/Self_Healing_Localization
+.UE
+.SH AUTHOR
+Tuomas Lähteenmäki. SHL is free software under the MIT license.

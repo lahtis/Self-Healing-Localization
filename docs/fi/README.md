@@ -199,13 +199,13 @@ shl translate locales/ fi --source src/ --base-lang en
 shl text "Save the file" --from en --to fi
 ```
 
-Kaikki komennot ovat suomeksi ohjesivulla:
+Kaikki `shl`-komennot ovat suomeksi ohjesivulla:
 
 ```bash
 man shl
 ```
 
-Sivu asentuu kirjaston mukana. Jos SHL on asennettu lähdekoodista valinnalla `-e`, sivun saa auki
+Myös komennoilla `shl-extract` ja `shl-gui` on omat ohjesivut. Sivut asentuvat kirjaston mukana. Jos SHL on asennettu lähdekoodista valinnalla `-e`, sivun saa auki
 lähdekoodin kansiossa komennolla `man ./man/fi/shl.1`.
 
 ## SHL Policy Editor

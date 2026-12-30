@@ -12,7 +12,7 @@ application, translates them and saves them to JSON files. The
 | [Full guide](guides/guide.md) | Everything in one place: use, services, gettext and troubleshooting |
 | [Usage](guides/usage.md) | Preloading, direct translation, scripts, the nearest language and the translation memory |
 | [Configuration](guides/configuration.md) | All settings files, API keys and server addresses |
-| [Command line](guides/command_line.md) | All commands: `shl`, `shl-extract` and `shl-gui`. Also `man shl` |
+| [Command line](guides/command_line.md) | All commands: `shl`, `shl-extract` and `shl-gui`. Also `man shl`, `man shl-extract` and `man shl-gui` |
 | [SHL Policy Editor](guides/policy_editor.md) | Choosing the translation services in a window |
 
 ## Reference
