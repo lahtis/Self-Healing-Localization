@@ -73,6 +73,8 @@ shl/
 ├── text_cli.py                  shl text
 ├── translate_cli.py             shl translate and shl sync
 └── usage_cli.py                 shl usage
+debian/                          Debian package python3-shl
+scripts/                         Building the Debian package and sending it to the PPA
 man/                             Manual pages of the commands, in English and in fi/ in Finnish
 tests/                           pytest
 docs/                            Documentation

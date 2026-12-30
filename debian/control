@@ -1,0 +1,33 @@
+Source: python3-shl
+Section: python
+Priority: optional
+Maintainer: Tuomas Lähteenmäki <lahtis@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               pybuild-plugin-pyproject,
+               python3-all,
+               python3-setuptools (>= 61),
+               python3-wheel,
+               python3-pytest <!nocheck>
+Standards-Version: 4.6.2
+Homepage: https://codeberg.org/lahtis/Self_Healing_Localization
+Vcs-Browser: https://codeberg.org/lahtis/Self_Healing_Localization
+Vcs-Git: https://codeberg.org/lahtis/Self_Healing_Localization.git
+Rules-Requires-Root: no
+
+Package: python3-shl
+Architecture: all
+Depends: ${misc:Depends},
+         ${python3:Depends}
+Suggests: gir1.2-gtk-4.0,
+          python3-gi,
+          shl-policy-editor
+Description: self-healing localization for Python programs
+ SHL (Self-Healing Localization) finds the missing texts of a program,
+ translates them with the services that the user has turned on and saves them
+ in JSON files. A program can then be used in a language that its developer has
+ not translated it into.
+ .
+ The package has the Python library shl and the commands shl, shl-extract and
+ shl-gui. The window of shl-gui needs GTK 4 and PyGObject. The services are
+ chosen in the package shl-policy-editor or in a JSON file.

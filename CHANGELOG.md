@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Debian package, `python3-shl`. `scripts/build-deb.sh` builds it, and `scripts/publish-ppa.sh`
+  makes the source packages of four Ubuntu series and sends them to the same PPA as the SHL Policy
+  Editor.
+
 ## [0.8.0] - 2026-12-30
 
 ### Added

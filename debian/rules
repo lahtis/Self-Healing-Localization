@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+
+export PYBUILD_NAME=shl
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+# The tests also read the documentation and the manual pages, so they are run
+# in the source folder and not in the build folder of pybuild.
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	set -e; for python in $$(py3versions -s); do \
+		$$python -B -m pytest -q -p no:cacheprovider; \
+	done
+endif

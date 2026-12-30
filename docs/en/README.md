@@ -24,6 +24,7 @@ application, translates them and saves them to JSON files. The
 
 - [Structure](development/structure.md)
 - [Testing](development/testing.md)
+- [Debian package and PPA](development/packaging.md)
 - [Roadmap](development/roadmap.md): all plans, known gaps and decisions
 - [MyMemory.dev notes](development/mymemory_dev.md)
 - [Contributing](../../CONTRIBUTING.md)
