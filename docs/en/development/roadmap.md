@@ -39,7 +39,7 @@ These are settled. Do not plan against them.
 Status on 2026-12-29: steps 1, 2, 3 and 5 are done, and step 4 is made, but only Gemini has been tested with a real key. SHL saves
 [which service made each translation](../guides/usage.md#which-service-made-a-translation),
 and [`shl audit`](../guides/command_line.md#shl-audit) gives scores with a model in Ollama.
-The help of the [SHL Policy Editor](../guides/policy_editor.md) already tells about the audit.
+The [SHL Policy Editor](../guides/policy_editor.md) has a view for the settings of the audit.
 
 A large language model, such as ChatGPT, Gemini, Claude or a model in Ollama, reads the
 finished translations and gives them scores. It finds wrong meanings that the present
@@ -81,7 +81,7 @@ Each step is useful alone and can be released alone.
 4. **ChatGPT, Gemini and Claude.** Made from the documentation of the services on 2026-12-29.
    Gemini has been tested and measured with a real key. ChatGPT and Claude have not
 5. Done: suggestions, and `shl audit --accept`
-6. **The Audit view of the Policy Editor.** It is a separate project. The settings are in the
+6. Done: the Audit view of the Policy Editor. The settings are also in the
    [configuration guide](../guides/configuration.md#audit)
 
 ### Not decided
@@ -90,6 +90,59 @@ Each step is useful alone and can be released alone.
   with the texts of the interface
 - Whether a model may audit translations in languages it knows badly. Only Finnish, Swedish,
   German and Spanish have been measured
+
+## SHL Policy Editor
+
+The [editor](../guides/policy_editor.md) is a separate project with a roadmap of its own. Its
+documentation and code were compared with SHL on 2026-12-30. The default settings of the audit,
+the language models and `shl-config.json` were the same in both.
+
+### What SHL has to do
+
+| What | Why |
+| --- | --- |
+| Update the [guide of the editor](../guides/policy_editor.md) and its picture | It tells about three views. The editor now has also Language models, Audit and Usage statistics, and the window for adding a local engine |
+| Release a version newer than 0.6.0 | The Language models and Audit views have no effect with 0.6.0 |
+| Support more local engines | See below |
+| Detect the language with a language model | The editor waits for it. SHL reads the detection services only from `providers`. It needs a question that is answered with the code of the language, `detection_enabled` and `detection_priority` in `language_models`, and detection that reads them |
+
+**Local engines.** The editor can add llama.cpp, LM Studio, vLLM, LocalAI, KoboldCpp, llamafile,
+SGLang and TabbyAPI, but SHL has only Ollama. If the editor does not see SHL, it offers all of them
+with a warning. Tried with vLLM: the audit stops in an error that tells the services SHL has. In
+translating the engine is skipped, and the message only tells that no service is on. SHL needs:
+
+- One service for the engines that have the interface of OpenAI, `/v1/models` and
+  `/v1/chat/completions`. It has to be checked for each engine that the answer follows a JSON
+  schema
+- The engines as data and not in the code, with the same names as in the editor, such as `vLLM`, and
+  the address in the same place, such as `providers.vllm.url`
+- The default settings of the engines in `default_language_models.json` and
+  `default_audit.json`. The editor reads from them which engines SHL supports
+- The usual ports of llama.cpp (9931), LM Studio (1234), KoboldCpp (5001) and SGLang (30000).
+  SHL does not allow them now
+- The key of TabbyAPI, `TABBY_API_KEY`. Its usual port 5000 is the same as that of LibreTranslate
+- Until then, a clear message in translating when `language_models` has a service that SHL does
+  not know
+
+### What the editor could do
+
+These belong to the editor and are only proposals:
+
+- A view for the [glossary](../guides/usage.md#glossary): show, add, remove, export and import
+- Setting the [usage limits](../guides/configuration.md#usage-limits). The view only shows them
+- The `general` section of `shl-config.json`: the language and whether machine translation is on.
+  The help of the editor does not mention the section
+- Telling in the help that a language model gets the words of the glossary, and that
+  `shl languages` finds the code of a language
+
+### What must stay the same
+
+The editor reads these from SHL. If one of them changes, the editor must be changed too:
+
+- `default_language_models.json` and `default_audit.json` in `shl/data/`
+- `shl.config.provider_capabilities` and `shl.utils.safe_local_http`
+- The tables of `~/.config/shl/usages.sql`
+- The names of the files and settings in `~/.config/shl/`
 
 ## MyMemory.dev
 

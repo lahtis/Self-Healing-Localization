@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap tells what SHL and the SHL Policy Editor still need from each other, such as
+  support for more local engines.
 - The roadmap has an idea for small languages: a language model gets the words that a person has
   translated.
 - The connections to the language models moved from `shl.audit` to
