@@ -2,9 +2,11 @@
 Shared pytest fixtures for all SHL tests.
 """
 
+import atexit
 import json
 import logging
 import os
+import shutil
 import tempfile
 
 import pytest
@@ -19,21 +21,50 @@ def pytest_addoption(parser):
     parser.addoption(
         "--live",
         action="store_true",
-        help="run the tests that call real services",
+        help="run only the tests that call real services",
     )
     parser.addoption(
         "--live-write",
         action="store_true",
-        help="run the tests that change a real account",
+        help="run only the tests that change a real account",
     )
 
 
-def pytest_collection_modifyitems(config, items):
-    """Skip the tests of real services unless they are asked for."""
-    for marker, option in (("live", "--live"), ("live_write", "--live-write")):
-        if config.getoption(option):
-            continue
+LIVE_OPTIONS = (("live", "--live"), ("live_write", "--live-write"))
 
+
+def pytest_configure(config):
+    """Keep the settings, keys and saved translations of the user out of the tests.
+
+    The library finds its files when it is imported, so the home folder is
+    changed before that. The tests of real services need the real one.
+    """
+    if any(config.getoption(option) for _, option in LIVE_OPTIONS):
+        return
+
+    folder = tempfile.mkdtemp(prefix="shl-tests-")
+    environment = pytest.MonkeyPatch()
+    environment.setenv("HOME", folder)
+    environment.delenv("SHL_LANGUAGE", raising=False)
+
+    config.add_cleanup(environment.undo)
+    # Not earlier, because the watcher of the policy file would write a new one.
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+
+
+def pytest_collection_modifyitems(config, items):
+    """Run either the tests of real services or all the others."""
+    asked = {marker for marker, option in LIVE_OPTIONS if config.getoption(option)}
+
+    if asked:
+        chosen = [item for item in items if any(map(item.get_closest_marker, asked))]
+        config.hook.pytest_deselected(
+            items=[item for item in items if item not in chosen]
+        )
+        items[:] = chosen
+        return
+
+    for marker, option in LIVE_OPTIONS:
         skip = pytest.mark.skip(reason=f"needs {option}")
 
         for item in items:

@@ -175,7 +175,10 @@ def run_with_splash(
 
         elapsed = time.monotonic() - start
         delay = max(0, int((MIN_SPLASH_SECONDS - elapsed) * 1000))
-        GLib.timeout_add(delay, end, result, event)
+        # The same priority as in idle_add, so that the last events are shown first.
+        GLib.timeout_add(
+            delay, end, result, event, priority=GLib.PRIORITY_DEFAULT_IDLE
+        )
 
     splash.connect("close-request", close)
     splash.present()

@@ -4,7 +4,10 @@
 pytest
 ```
 
-A plain `pytest` does not call real services. Two options allow it:
+A plain `pytest` does not call real services. It uses an empty home folder of its own, so your
+settings, keys and saved translations do not affect the tests, and the tests do not change them.
+
+Two options run the tests of real services, and only them. They use your own settings and keys:
 
 | Option | What it runs |
 | --- | --- |
