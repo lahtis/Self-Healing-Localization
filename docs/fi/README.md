@@ -88,7 +88,7 @@ sen. Lisätietoja on [oppaassa](../en/guides/usage.md#context-of-a-text).
 ## Kielimallit
 
 Myös kielimalli voi kääntää ohjelman tekstit. Siitä on hyötyä, kun käännöspalvelu ei tue
-kieltäsi. Valittavana ovat omalla koneella toimivat Ollama ja llama.cpp sekä ChatGPT, Gemini ja Claude,
+kieltäsi. Valittavana ovat omalla koneella toimiva Ollama sekä ChatGPT, Gemini ja Claude,
 joille tekstit lähetetään. Esimerkiksi Gemini otetaan käyttöön tiedostossa
 `~/.config/shl/shl-policy-config.json`, `providers`-osion rinnalla:
 
@@ -111,7 +111,7 @@ shl audit locales/ --base-lang en --language fi --source src/
 ```
 
 Valinnalla `--accept` malli ehdottaa myös korjauksia, ja hyväksyt ne yksi kerrallaan. Ilman sitä
-mikään ei muutu. Auditoijaksi voi valita omalla koneella toimivan Ollaman tai llama.cpp:n tai maksullisen
+mikään ei muutu. Auditoijaksi voi valita omalla koneella toimivan Ollaman tai maksullisen
 ChatGPT:n, Geminin tai Clauden, joille tekstit lähetetään. Ota haluamasi ensin
 käyttöön [asetuksissa](../en/guides/configuration.md#audit). Esimerkiksi Gemini, jonka
 avain `GEMINI_API_KEY` on `.env`-tiedostossa, otetaan käyttöön näin tiedostossa

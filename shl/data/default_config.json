@@ -37,9 +37,6 @@
         "ollama": {
             "url": "http://localhost:11434"
         },
-        "llama_cpp": {
-            "url": "http://localhost:9931"
-        },
         "yandex": {
             "folder_id": null
         }

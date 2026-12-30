@@ -51,8 +51,7 @@ _ALLOWED_LOCAL_HOSTS = {
     "libretranslate.internal",
 }
 
-# 9931 is the default port of llama.cpp, and 11434 the one of Ollama.
-_ALLOWED_LOCAL_PORTS = {80, 443, 5000, 8000, 8080, 9931, 11434}
+_ALLOWED_LOCAL_PORTS = {80, 443, 8000, 8080, 11434, 5000}
 
 # Numeric loopback addresses do not require DNS resolution.
 _LOOPBACK_LITERALS = {"127.0.0.1", "::1"}

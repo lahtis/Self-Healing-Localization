@@ -56,18 +56,5 @@
         "requires_env": [
             "ANTHROPIC_API_KEY"
         ]
-    },
-    "llama.cpp": {
-        "enabled": false,
-        "priority": 5,
-        "model": "",
-        "min_score": 80,
-        "group_size": 20,
-        "sample_rate": 1.0,
-        "suggest": false,
-        "timeout": 300,
-        "retry": 2,
-        "retry_delay": 2.0,
-        "requires_env": []
     }
 }

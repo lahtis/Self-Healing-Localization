@@ -28,7 +28,7 @@ them to a JSON file.
 - **You stay in control** — translations are plain JSON files. SHL never
   overwrites the texts you edit.
 - **Resilient** — if one translation service fails, the next one takes over.
-- **Works offline** — with LibreTranslate or a language model of Ollama or llama.cpp on your own computer.
+- **Works offline** — with LibreTranslate or a language model of Ollama on your own computer.
 - **No dependencies** — the library needs only Python.
 
 ---
