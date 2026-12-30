@@ -24,7 +24,18 @@ minutes. `DEB_BUILD_OPTIONS=nocheck` before the command leaves the tests out.
 Every version gets a folder of its own in `dist/DEBIAN/`, and the source packages of the PPA in
 `dist/PPA/`. Git ignores them. An existing package is never replaced.
 
-The packages of PyPI are in `dist/` itself. Send only them, and not `dist/*`:
+The packages of PyPI are in `dist/` itself. Before building them, remove only the old ones. Removing the
+whole folder `dist/` would also remove the Debian packages:
+
+```bash
+rm -f dist/*.whl dist/*.tar.gz
+```
+
+```bash
+python3 -m build
+```
+
+Send only them, and not `dist/*`:
 
 ```bash
 twine upload dist/*.whl dist/*.tar.gz
