@@ -1,5 +1,5 @@
 """
-File: local.py — The language models of Ollama and llama.cpp on this computer.
+File: ollama.py — The language models of Ollama and llama.cpp on this computer.
 Author: Tuomas Lähteenmäki
 License: MIT
 """

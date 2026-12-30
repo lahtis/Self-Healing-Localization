@@ -6,7 +6,7 @@ import json
 import pytest
 
 from shl.config import config_check
-from shl.engine.translation.language_models import local
+from shl.engine.translation.language_models import ollama
 from shl.engine.translation.language_models.services import SERVICES, list_models
 from shl.engine.translation.language_models.settings import (
     ModelError,
@@ -25,7 +25,7 @@ SETTINGS = ModelSettings(
 @pytest.fixture
 def service(monkeypatch):
     addresses = {"providers.llama_cpp.url": "http://localhost:9931/"}
-    monkeypatch.setattr(local, "get_config_value", addresses.get)
+    monkeypatch.setattr(ollama, "get_config_value", addresses.get)
     return SERVICES["llama.cpp"](SETTINGS)
 
 
@@ -38,7 +38,7 @@ def reply_with(monkeypatch, reply):
             raise reply
         return reply
 
-    monkeypatch.setattr(local, "safe_local_http_post", post)
+    monkeypatch.setattr(ollama, "safe_local_http_post", post)
     return questions
 
 
@@ -113,15 +113,15 @@ def test_models(service, monkeypatch):
         opened.append(url)
         return io.BytesIO(body)
 
-    monkeypatch.setattr(local, "safe_local_urlopen", urlopen)
-    monkeypatch.setattr(local, "read_limited_response", lambda reply: reply.read())
+    monkeypatch.setattr(ollama, "safe_local_urlopen", urlopen)
+    monkeypatch.setattr(ollama, "read_limited_response", lambda reply: reply.read())
 
     assert [model.name for model in list_models(SETTINGS)] == ["../models/a.gguf"]
     assert opened == ["http://localhost:9931/v1/models"]
 
 
 def test_address_must_be_local(monkeypatch):
-    monkeypatch.setattr(local, "get_config_value", lambda _: "https://example.com")
+    monkeypatch.setattr(ollama, "get_config_value", lambda _: "https://example.com")
 
     with pytest.raises(ModelSettingsError, match="providers.llama_cpp.url"):
         SERVICES["llama.cpp"](SETTINGS)
@@ -137,5 +137,5 @@ def test_old_settings_file_gets_the_default_address():
     config, problems = config_check.check_config({}, defaults)
 
     assert config["providers"]["llama_cpp"]["url"] == "http://localhost:9931"
-    assert local.is_allowed_local_url(config["providers"]["llama_cpp"]["url"])
+    assert ollama.is_allowed_local_url(config["providers"]["llama_cpp"]["url"])
     assert problems == []

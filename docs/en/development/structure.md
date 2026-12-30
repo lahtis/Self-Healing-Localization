@@ -24,7 +24,7 @@ shl/
 │       ├── language_models/     Used for translating and for the audit
 │       │   ├── translator.py    The question to the model, and its answer
 │       │   ├── services.py      The services, and asking about a group of texts
-│       │   ├── local.py         Asks a model in Ollama or llama.cpp
+│       │   ├── ollama.py        Asks a model in Ollama or llama.cpp
 │       │   ├── cloud.py         Asks ChatGPT, Gemini or Claude, and counts the tokens
 │       │   ├── models.py        Finds the newest model that matches a pattern
 │       │   └── settings.py      The settings that every service needs
