@@ -47,7 +47,7 @@ the `.env` file in your project root:
 # Free tier — good for small projects
 MYMEMORY_EMAIL=your@email.com
 
-# Or: best quality (paid)
+# Or: best quality (a free plan has a quota)
 # DEEPL_API_KEY=your-api-key
 
 # Or: self-hosted LibreTranslate at http://localhost:5000, no key needed.
@@ -334,7 +334,7 @@ needs them.
 | Provider | Free tier | API key | Notes |
 | --- | --- | --- | --- |
 | MyMemory | ✅ | email | Rate-limited, good for small projects |
-| DeepL | ❌ | ✅ | Best quality, paid |
+| DeepL | ✅ | ✅ | Best quality. The free plans have a [quota](configuration.md#limits-of-deepl), and the paid ones have more |
 | Local | ✅ | optional | LibreTranslate on your own computer |
 | LibreTranslate | ❌ | ✅ | Uses libretranslate.com, which requires a key. Tested only on a local server |
 | LibreTranslate Community | ✅ | optional | Tested on a local server. Give the servers in `~/.config/shl/libretranslate_endpoints.json`. The file is empty at first |

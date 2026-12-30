@@ -296,6 +296,15 @@ Do this by hand, with a test account or a staging server:
 3. For LibreTranslate, use a remote server that requires a key.
 4. Update the table and its date.
 
+## Detection settings saved by the editor
+
+Tried on 2026-12-30 with the [SHL Policy Editor](../guides/policy_editor.md) 0.7.0 and SHL after 0.7.0. The code of
+the editor opened a policy file in the old form and saved it. The detection settings moved from
+`providers` to `language_detection`. Then Ollama was turned on for detection, with `gemma3:4b`:
+
+- SHL detected Finnish, Swedish and English correctly, one text of each.
+- When the service was turned off in the file, an SHL that was already running noticed it at once.
+
 ## Fetching a shared glossary
 
 Tried on 2026-12-30 with the real mymemory.dev. The [SHL Policy Editor](../guides/policy_editor.md#glossary)

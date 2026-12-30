@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   better within `total_timeout`.
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
   SHL is used in the folder, and 0.7.0 had an empty `prompts/fi.json`.
+- The `language_detection` section was tried with a file saved by the SHL Policy Editor 0.7.0. The
+  result is in the testing guide.
 - The roadmap no longer has proposals for the SHL Policy Editor, because they have been done.
 - The guide of the SHL Policy Editor was compared with the documentation of its version 0.7.0. It has
   the present views and pictures, and tells correctly what the timeout and retry of a service mean.
@@ -38,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The guide said that DeepL has no free plan. It has, with a quota.
 - The table of what each service can do, `provider_capabilities.py`, was checked against the official
   documentation, and 22 more values were corrected. For example, LibreTranslate has a glossary, and
   the Basic interface of Google has no formality. The sources are in `service_features.md`.
