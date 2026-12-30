@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap was checked against the code. It tells what is done and what is not in sharing glossaries,
+  and no longer lists a release as a gap.
 - The services that detect a language have a section of their own in `shl-policy-config.json`,
   `language_detection`. It has only the services that SHL can use for it. A file without the section
   works as before, with `detection_enabled` and `detection_priority` in `providers`.

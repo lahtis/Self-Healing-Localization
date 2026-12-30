@@ -1,8 +1,8 @@
 # Roadmap
 
 All plans and known gaps of SHL are in this file. When something is done, remove it
-from here and add it to the [changelog](../../../CHANGELOG.md). Every open item was
-checked against the code on 2026-12-29.
+from here and add it to the [changelog](../../../CHANGELOG.md). Something is done when it is in the
+source code, also before it is released. Every open item was checked against the code on 2026-12-30.
 
 ## Decisions
 
@@ -25,7 +25,7 @@ These are settled. Do not plan against them.
 
 | What | Why |
 | --- | --- |
-| Test ChatGPT and Claude as translators | Only Gemini and Ollama have [translated](testing.md#how-well-a-language-model-translates) real texts |
+| Test ChatGPT and Claude as translators and in the audit | Only Gemini and Ollama have [translated](testing.md#how-well-a-language-model-translates) and audited real texts |
 | Try LM Studio, vLLM, LocalAI, KoboldCpp, llamafile, SGLang and TabbyAPI | They have been made from their documentation and code. See [Testing](testing.md#local-engines) |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 
@@ -126,8 +126,8 @@ the settings of SHL. Its policy file works in SHL. A glossary shared from it was
 
 ### What SHL has to do
 
-- **A new release.** The editor 0.7.0 has been released, and its Detection view needs
-  `language_detection`, which is not in SHL 0.7.0
+Nothing at the moment. SHL reads `language_detection`, which the Detection view of the editor 0.7.0
+saves.
 
 **Detecting the language.** Done: a [language model](../guides/configuration.md#detecting-the-language)
 detects the language of a text. The settings are in `language_detection`, a section of its own.
@@ -167,7 +167,9 @@ Nothing here has been started or scheduled.
 - Finding the inflected forms of a glossary word in a text, such as "branches" when the glossary
   has "Branch". Now a language model gets only the words that are in the text in the same form.
   GLFM has no rules for inflection, so another way is needed
-- One way to address the user, formal or informal, in all the texts of a language model
+- One way to address the user, formal or informal, in all the texts of a language model. A request can
+  have `formality`, and the language models get it, but there is no setting that gives it to all
+  the texts of a program
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value
 - Choosing the service by the language pair and the distance of the languages in GLFM
@@ -176,6 +178,8 @@ Nothing here has been started or scheduled.
 
 - Managing translations in `shl-gui`: search, edit, add and delete. It now shows only the
   progress and a simple list of the texts, which is a test
+- Telling in the window of `shl-gui`, and with its exit code, how many texts have no translation. Now
+  only `shl-gui --cli` does it
 - Comparing the versions of a translation side by side
 
 **Use in applications**
@@ -186,14 +190,20 @@ Nothing here has been started or scheduled.
 
 **Sharing glossaries**
 
-`shl glossary export` and `import` move the words as a file. The
-[SHL Policy Editor](../guides/policy_editor.md#glossary) shares them in a public space of mymemory.dev,
-and [`shl glossary fetch`](../guides/usage.md#fetching-a-shared-glossary) adds them from there. Two more
-ways:
+Done:
+
+- `shl glossary export` and `import` move the words as a file
+- The [SHL Policy Editor](../guides/policy_editor.md#glossary) shares them in a public space of
+  mymemory.dev, and [`shl glossary fetch`](../guides/usage.md#fetching-a-shared-glossary) adds them from
+  there
+
+Not done:
 
 - **With a program.** The developer adds a glossary to the program, and SHL uses it only in that
-  program. The user's own glossary is stronger. The terms of one program would then not
-  change the translations of the others
+  program. The user's own glossary is stronger. Now SHL reads only the user's glossary, which is the
+  same for all programs, so the user must import the words, and they change the translations of
+  every program
 - **A common collection.** A project of its own, like GLFM, that has glossaries of many languages.
+  The public spaces of mymemory.dev already do a part of this, so there is no hurry.
   It needs rules for the license, for checking the words and for words with several meanings.
   Words cannot be copied from other projects, such as KDE, before their license has been checked
