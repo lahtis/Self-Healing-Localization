@@ -10,7 +10,7 @@ separate program: SHL works without it.
 ## Installation
 
 The editor needs Linux, GTK 4.10 or newer and Python 3.11 or newer. It is available only as a Debian
-package, and not on PyPI.
+package or from the PPA, and not on PyPI.
 
 ### From the PPA
 

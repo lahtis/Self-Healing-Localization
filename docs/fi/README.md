@@ -246,9 +246,9 @@ näkymää: konekäännös, kielimallit, tunnistus, auditointi, muisti, sanasto,
 asetukset. Osa niistä puuttuu editorin versiosta 0.6.1 ja sitä vanhemmista. Lisää
 [oppaassa](../en/guides/policy_editor.md).
 
-Editori on saatavilla vain Debian-pakettina `shl-policy-editor`. Se ei ole PyPI:ssä, joten sitä ei voi
-asentaa pipillä, eikä se tule SHL:n mukana. Ubuntu 24.04:ään, Linux Mint 22:een ja uudempiin sen saa
-näin:
+Editorin saa vain Debian-pakettina `shl-policy-editor` tai PPA:sta. Se ei ole PyPI:ssä, joten sitä ei
+voi asentaa pipillä, eikä se tule SHL:n mukana. Ubuntu 24.04:ään, Linux Mint 22:een ja uudempiin sen
+saa PPA:sta näin:
 
 ```bash
 sudo add-apt-repository ppa:lahtis/shl-policy-editor
