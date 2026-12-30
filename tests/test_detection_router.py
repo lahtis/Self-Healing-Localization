@@ -279,7 +279,10 @@ def test_mymemory_does_not_detect_languages(monkeypatch, tmp_path):
     path = tmp_path / "policy.json"
 
     with ConfigManager(path, env_path=None) as policy:
-        assert policy.get_provider("MyMemory")["detection_priority"] is None
+        settings = policy.get_provider("MyMemory")
+        assert settings["enabled"] is False
+        assert not [name for name in settings if name.startswith("detection")]
+        assert policy.get_available_detection_providers() == []
 
     settings = {"detection_enabled": True, "detection_priority": 1}
     path.write_text(json.dumps({"providers": {"MyMemory": settings}}))
