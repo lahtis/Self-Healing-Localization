@@ -69,7 +69,6 @@ def use(tmp_path, monkeypatch, gemini):
     """Put settings in use as the policy file."""
     monkeypatch.setenv("GEMINI_API_KEY", KEY)
     monkeypatch.setattr(translator, "_newest", {})
-    monkeypatch.setattr(detection_router, "_PROVIDER_CACHE", {"providers": {}})
     monkeypatch.setattr(detection_router.time, "sleep", lambda _: None)
     opened = []
 

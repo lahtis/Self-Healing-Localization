@@ -17,15 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The time for detecting a language is counted again for every try, so the tries stay
   better within `total_timeout`.
-
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
   SHL is used in the folder, and 0.7.0 had an empty `prompts/fi.json`.
 - The roadmap no longer lists the release of 0.7.0, because it is on PyPI.
 - The window that a test opens with an error tells that the error is part of the test.
 - `pytest --live` and `pytest --live-write` run only the tests of real services.
 
+### Removed
+
+- The language lists of the detection services, `shl/engine/language_detection/provider_cache.py`.
+  Nothing uses them any more, so they are not fetched when a program starts.
+  `~/.cache/shl/language_detection_cache.json` can be deleted.
+
 ### Fixed
 
+- A text is never sent for detecting its language to a service whose `detection_enabled` is off.
+  When all of them were off, SHL used the ones that had a key, such as DeepL.
 - The tests stop the threads that watch the settings before they end. Otherwise a logging error
   could be shown after the results.
 - The tests read the settings and the saved translations of the user, so eight of them failed if

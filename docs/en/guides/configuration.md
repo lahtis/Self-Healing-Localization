@@ -170,7 +170,7 @@ the [SHL Policy Editor](policy_editor.md).
 |---------|-------------|
 | `enabled` | Use the service for translation |
 | `priority` | Order, the smallest number first |
-| `detection_enabled`, `detection_priority` | The same for detecting the language of a text |
+| `detection_enabled`, `detection_priority` | The same for detecting the language of a text. A service that is off gets no texts, even if it has a key |
 | `timeout` | A text is not tried again after this many seconds |
 | `retry`, `retry_delay` | How many times a text is tried at most, and the seconds between the tries |
 | `requires_env` | The keys that the service needs. SHL skips the service if one is missing |
@@ -542,8 +542,8 @@ The lists are checked when the program starts:
 - If the service does not answer, the old list is used, and the service is asked again an
   hour later at the earliest.
 
-To fetch all lists again, delete `languages_cache.json`, `language_detection_cache.json`
-and `local_languages_cache.json`. The lists of Papago and MyMemory come
+To fetch all lists again, delete `languages_cache.json` and
+`local_languages_cache.json`. The lists of Papago and MyMemory come
 with SHL, because these services [do not tell their
 languages](../development/service_languages.md).
 

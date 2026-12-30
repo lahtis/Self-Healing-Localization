@@ -8,10 +8,13 @@ Description:
     error parsing, and retry behavior.
 """
 
+import json
 from unittest.mock import Mock, patch
 
 import pytest
 
+from shl.config.policy_manager import ConfigManager
+from shl.engine.language_detection import detection_router
 from shl.engine.language_detection.detection_router import (
     _get_error_parser,
     get_provider_retry,
@@ -108,8 +111,6 @@ def test_non_retryable_detectlanguage_error_is_not_retryable():
 def test_detectlanguage_retry_loop_retries_retryable_error():
     """Router must retry a retryable provider error according to policy."""
 
-    from shl.engine.language_detection import detection_router
-
     adapter = Mock()
 
     adapter.detect.side_effect = [
@@ -168,6 +169,34 @@ def test_detectlanguage_retry_loop_retries_retryable_error():
     assert results
     assert adapter.detect.call_count == 2
     parser.parse.assert_called_once()
+
+
+def test_service_that_is_off_gets_no_text(monkeypatch, tmp_path):
+    """A key alone must not be enough to send texts to a service."""
+    path = tmp_path / "policy.json"
+    names = ("DeepL", "DetectLanguage")
+    path.write_text(
+        json.dumps({"providers": {name: {"detection_enabled": False} for name in names}})
+    )
+    monkeypatch.setenv("DEEPL_API_KEY", "test")
+    monkeypatch.setenv("DETECTLANGUAGE_API_KEY", "test")
+    create = Mock()
+    monkeypatch.setattr(detection_router, "_create_provider", create)
+
+    with ConfigManager(path, env_path=None) as policy:
+        monkeypatch.setattr(detection_router, "_policy", policy)
+        monkeypatch.setattr(detection_router, "_USE_POLICY", True)
+
+        with pytest.raises(RuntimeError, match="No language detection providers"):
+            detection_router.detect_language("Menu", source_lang="en")
+
+    create.assert_not_called()
+
+
+def test_no_service_is_used_without_the_policy(monkeypatch):
+    monkeypatch.setattr(detection_router, "_policy", None)
+    monkeypatch.setattr(detection_router, "_USE_POLICY", False)
+    assert detection_router.get_provider_priority() == []
 
 
 if __name__ == "__main__":

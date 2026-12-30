@@ -26,7 +26,6 @@ from shl.engine.translation.language_models.settings import (
     ModelServiceError,
 )
 
-from .provider_cache import load_cache
 from .providers.base import (
     LanguageDetectionProvider,
     LanguageDetectionResult,
@@ -68,63 +67,21 @@ except Exception as error:
 
 
 # ---------------------------------------------------------------------------
-# PROVIDER CACHE
-# ---------------------------------------------------------------------------
-
-_PROVIDER_CACHE = load_cache()
-
-
-# ---------------------------------------------------------------------------
 # PROVIDER PRIORITY
 # ---------------------------------------------------------------------------
 
-def get_provider_priority(
-    source_lang: str | None = None,
-) -> list[str]:
-    """Return language detection providers in priority order.
+def get_provider_priority() -> list[str]:
+    """Return the services that the user has turned on, in order.
 
-    Policy takes precedence. Providers are expected to be filtered by
-    `detection_enabled` and ordered by `detection_priority` inside
-    PolicyManager. Providers whose `detection_priority` is null are
-    excluded.
+    They have `detection_enabled` and a `detection_priority` in the policy. If
+    there are none, or the policy cannot be read, no service is used, because
+    the text would be sent to a service that the user has not chosen.
     """
 
     if _USE_POLICY and _policy is not None:
-        available = _policy.get_available_detection_providers()
+        return [name.lower() for name in _policy.get_available_detection_providers()]
 
-        if available:
-            return [name.lower() for name in available]
-
-    # Fallback: infer from the static provider cache when policy
-    # is unavailable.
-    providers_cache = _PROVIDER_CACHE.get("providers", {})
-
-    providers = []
-
-    for provider_name, languages in providers_cache.items():
-        if not languages:
-            continue
-
-        if source_lang:
-            normalized_source = source_lang.lower()
-
-            if isinstance(languages, dict):
-                if normalized_source not in {
-                    code.lower() for code in languages
-                }:
-                    continue
-
-            elif isinstance(languages, list):
-                supported = {
-                    str(code).lower() for code in languages
-                }
-
-                if normalized_source not in supported:
-                    continue
-
-        providers.append(provider_name.lower())
-
-    return providers
+    return []
 
 
 # ---------------------------------------------------------------------------
@@ -296,7 +253,7 @@ def detect_language(
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Text must be a non-empty string.")
 
-    order = get_provider_priority(source_lang=source_lang)
+    order = get_provider_priority()
 
     # Distinguish "no providers configured" from "all providers
     # failed". The generic error at the end is misleading when the
