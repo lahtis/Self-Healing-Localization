@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Local, LibreTranslate and LibreTranslateCommunity can detect the language of a text. They are off by
+  default, and use the same addresses and keys as in translating. An uncertain answer, with a
+  score below `min_score`, is not used, and the next service is asked.
 - `shl glossary fetch` adds the words of a glossary that somebody shares in a public space of
   mymemory.dev, such as the first Sami words of the author. It asks first, checks the words and
   does not change your own translations. It needs a key of your own.

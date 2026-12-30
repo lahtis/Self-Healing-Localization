@@ -17,6 +17,7 @@ from shl.config.policy_manager import ConfigManager, read_detection_defaults
 from shl.config.provider_capabilities import PROVIDER_CAPABILITIES
 from shl.engine.language_detection import detection_router, provider_cache
 from shl.engine.language_detection.detection_router import _get_error_parser
+from shl.engine.language_detection.providers.libretranslate import SERVERS
 from shl.engine.translation import router
 from shl.engine.translation.language_models.services import SERVICES
 from shl.utils.language_lists import ListSource
@@ -231,7 +232,7 @@ def test_new_file_has_detection_in_its_own_section(tmp_path):
 
     detection = settings["language_detection"]
     assert detection == read_detection_defaults()
-    assert {"DetectLanguage", "DeepL", *SERVICES} == set(detection)
+    assert {"DetectLanguage", "DeepL", *SERVICES, *SERVERS} == set(detection)
     assert {values["enabled"] for values in detection.values()} == {False}
     priorities = [values["priority"] for values in detection.values()]
     assert len(set(priorities)) == len(priorities)
@@ -245,6 +246,12 @@ def test_new_file_has_detection_in_its_own_section(tmp_path):
 
 def test_every_service_of_the_section_can_be_made(use_policy, monkeypatch):
     services = read_detection_defaults()
+    community = SERVERS["LibreTranslateCommunity"]
+    monkeypatch.setitem(
+        SERVERS,
+        "LibreTranslateCommunity",
+        community._replace(get_addresses=lambda: ["https://one.example"]),
+    )
 
     for key in (key for values in services.values() for key in values["requires_env"]):
         monkeypatch.setenv(key, "test")

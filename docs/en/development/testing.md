@@ -296,6 +296,35 @@ Do this by hand, with a test account or a staging server:
 3. For LibreTranslate, use a remote server that requires a key.
 4. Update the table and its date.
 
+## How well LibreTranslate detects the language
+
+Measured on 2026-12-30 with LibreTranslate 1.11.0 on the author's computer. The texts were 11 usual
+texts of a program in each of eight languages: Finnish, Swedish, English, German, Spanish, Norwegian,
+Estonian and Chinese.
+
+| Text | Correct |
+| --- | --- |
+| One word | 29 of 40 |
+| Two or three words | 22 of 24 |
+| A sentence | 23 of 24 |
+
+| Score | Correct | Wrong |
+| --- | --- | --- |
+| Below 20 | 1 | 5 |
+| 20 to 49 | 15 | 3 |
+| 50 to 79 | 1 | 3 |
+| 80 to 100 | 57 | 3 |
+
+- That is why `min_score` is 20. It stops five of the 14 wrong answers and one correct one. With 50 it
+  would stop eight wrong answers, but also 16 correct ones.
+- A large score is not always right: "Lagre" became Catalan with the score 100.
+- The server says "en" with the score 0 when it does not know the language, such as for "12345". SHL
+  does not use that answer.
+- The whole chain was tried with `Local`: settings made with the code of the SHL Policy Editor,
+  the language list of the server, and detecting. One answer took less than 0.1 seconds.
+- LibreTranslate with a key and LibreTranslateCommunity have been tested only with mock servers. They
+  use the same code.
+
 ## Detection settings saved by the editor
 
 Tried on 2026-12-30 with the [SHL Policy Editor](../guides/policy_editor.md) 0.7.0 and SHL after 0.7.0. The code of

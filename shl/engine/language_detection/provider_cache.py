@@ -24,6 +24,7 @@ import shutil
 import threading
 from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any, TypeGuard
 
@@ -42,6 +43,8 @@ from shl.utils.safe_http_common import (
     SafeHTTPError,
     read_limited_response,
 )
+
+from .providers.libretranslate import SERVERS, fetch_languages
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +162,11 @@ def _has_key(name: str) -> Callable[[], bool]:
     return lambda: bool(get_env_value(name))
 
 
+def _has_address(service: str) -> bool:
+    """Return True if the user has given an address for a LibreTranslate service."""
+    return bool(SERVERS[service].get_addresses())
+
+
 def _sources() -> dict[str, ListSource]:
     """Return the services that are asked for their languages.
 
@@ -171,6 +179,11 @@ def _sources() -> dict[str, ListSource]:
         ),
         "yandex": ListSource(fetch_yandex, _has_key("YANDEX_API_KEY")),
         "deepl": ListSource(fetch_deepl, _has_key("DEEPL_API_KEY")),
+    } | {
+        name.lower(): ListSource(
+            partial(fetch_languages, name), partial(_has_address, name)
+        )
+        for name in SERVERS
     }
 
 

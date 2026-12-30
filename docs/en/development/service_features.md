@@ -34,8 +34,8 @@ SHL itself does not read this table. The values are shown in the
 Whether HTML is sent to a service comes from `allow` and `deny` in the policy, and the services that
 detect a language are in its `language_detection` section.
 
-SHL can detect a language with DetectLanguage, DeepL and the
-[language models](../guides/configuration.md#detecting-the-language). The other services that have
+SHL can detect a language with DetectLanguage, DeepL, Local, LibreTranslate,
+LibreTranslateCommunity and the [language models](../guides/configuration.md#detecting-the-language). The other services that have
 `language_detection` have no detection in SHL yet.
 
 ## Sources and notes

@@ -19,7 +19,7 @@ from shl.engine.errors.codes import (
     UNKNOWN_ERROR,
 )
 from shl.engine.errors.models import NormalizedError
-from shl.engine.errors.providers import DEEPL, DETECTLANGUAGE
+from shl.engine.errors.providers import DEEPL, DETECTLANGUAGE, LIBRETRANSLATE, LOCAL
 from shl.engine.translation.language_models.services import SERVICES
 from shl.engine.translation.language_models.settings import (
     ModelError,
@@ -40,6 +40,7 @@ from .providers.detect_language import (
     DetectLanguageAdapter,
 )
 from .providers.language_model import LanguageModelDetector
+from .providers.libretranslate import SERVERS, LibreTranslateDetector
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +148,12 @@ def _get_error_parser(provider_name: str) -> ErrorParser:
             config=DEEPL,
         )
 
+    if _SERVICE_NAMES.get(provider_name) in SERVERS:
+        return ErrorParser(
+            provider=provider_name,
+            config=LOCAL if provider_name == "local" else LIBRETRANSLATE,
+        )
+
     return ErrorParser(provider=provider_name)
 
 
@@ -186,6 +193,9 @@ def _create_provider(provider_name: str) -> LanguageDetectionProvider:
         return DeepLDetectionAdapter()
 
     name = _SERVICE_NAMES.get(provider_name)
+
+    if name in SERVERS:
+        return LibreTranslateDetector(name, _get_number(provider_name, "min_score", 0))
 
     if name in SERVICES:
         return LanguageModelDetector(name, _get_settings(provider_name))

@@ -134,5 +134,34 @@
         "requires_env": [
             "TABBY_API_KEY"
         ]
+    },
+    "Local": {
+        "enabled": false,
+        "priority": 15,
+        "min_score": 20,
+        "timeout": 10,
+        "retry": 2,
+        "retry_delay": 2.0,
+        "requires_env": []
+    },
+    "LibreTranslate": {
+        "enabled": false,
+        "priority": 16,
+        "min_score": 20,
+        "timeout": 10,
+        "retry": 2,
+        "retry_delay": 2.0,
+        "requires_env": [
+            "LIBRETRANSLATE_API_KEY"
+        ]
+    },
+    "LibreTranslateCommunity": {
+        "enabled": false,
+        "priority": 17,
+        "min_score": 20,
+        "timeout": 10,
+        "retry": 2,
+        "retry_delay": 2.0,
+        "requires_env": []
     }
 }

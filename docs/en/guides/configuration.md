@@ -310,21 +310,22 @@ their own, `language_detection`, in `shl-policy-config.json`:
 }
 ```
 
-It has only the services with which SHL can detect a language: `DetectLanguage`, `DeepL` and the same
-[language models](#language-models) as in translating. MyMemory, for example, has no detection. A
-service can detect languages without translating, or the other way round.
+It has only the services with which SHL can detect a language: `DetectLanguage`, `DeepL`, the same
+[language models](#language-models) as in translating, and `Local`, `LibreTranslate` and
+`LibreTranslateCommunity`. MyMemory, for example, has no detection. A service can detect languages without translating, or the other way round.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `false` | Use the service. One that is off gets no texts, even if it has a key |
-| `priority` | DetectLanguage 1, DeepL 2, language models from 3 on | Order, the smallest number first |
+| `priority` | DetectLanguage 1, DeepL 2, language models from 3 on, then Local, LibreTranslate and LibreTranslateCommunity | Order, the smallest number first |
 | `model` | none | For a language model: its name, or a pattern. See [Choosing the model](#choosing-the-model) |
-| `timeout` | DetectLanguage 10, DeepL 15, Ollama and local engines 300, others 60 | Seconds to wait for an answer |
+| `min_score` | 20 | For Local, LibreTranslate and LibreTranslateCommunity: an answer with a lower score is not used. From 0 to 100 |
+| `timeout` | DetectLanguage, Local and the LibreTranslate services 10, DeepL 15, Ollama and local engines 300, others 60 | Seconds to wait for an answer |
 | `retry`, `retry_delay` | 2, 2.0 | How many times to try again, and the seconds between |
 | `requires_env` | the key of the service | SHL skips the service if a key is missing |
 
 - A service that does not have the target language is not asked, so it does not use the limits in
-  vain. DetectLanguage and DeepL tell their languages. A language model has no list, so it is
+  vain. DetectLanguage, DeepL, Local and the LibreTranslate services tell their languages. A language model has no list, so it is
   always asked.
 - All the services together have 30 seconds, also when `timeout` is longer. A large model on
   your own computer may need more than that when it starts. A program can give
@@ -333,6 +334,19 @@ service can detect languages without translating, or the other way round.
 **Files from version 0.7.0 or older** have no `language_detection` section. SHL then reads
 `detection_enabled` and `detection_priority` of DetectLanguage and DeepL in `providers`, so the file
 does not have to be changed. When the section exists, the old settings have no effect.
+
+Local, LibreTranslate and LibreTranslateCommunity:
+
+- They are the same program, and use the same addresses and keys as in translating. With `Local`
+  detecting is free and has no limits, and the texts stay on your own computer.
+- The server guesses a single word often wrong, and then usually gives it a small score. If the
+  score is below `min_score`, SHL asks the next service. A larger `min_score` stops more
+  wrong answers, but also correct ones. See the
+  [measurement](../development/testing.md#how-well-libretranslate-detects-the-language).
+- It gives some language even for a text in a language that it does not have. North Sami became
+  Estonian with the score 100.
+- LibreTranslateCommunity asks the next server only if one does not answer.
+- Only the first 1,000 characters of a text are sent.
 
 A language model:
 
@@ -429,8 +443,8 @@ shl usage limit deepl month 1000000
 - A text that the service did not translate is not counted. Texts from the cache and the
   translation memory are not counted either, because they are not sent to a service.
 - Only the translations of SHL are counted. If you use the same key elsewhere, or
-  DetectLanguage or DeepL for detecting languages, the real use is larger. A paid language model
-  is counted in both.
+  DetectLanguage, DeepL or LibreTranslate for detecting languages, the real use is larger. A paid
+  language model is counted in both.
 - `shl usage reset` starts the count from zero. The limits stay.
 
 The limits and the counts are in `~/.config/shl/usages.sql`, a SQLite database that all

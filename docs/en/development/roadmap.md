@@ -33,19 +33,19 @@ These are settled. Do not plan against them.
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
-| Language detection | Seven translation services can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
+| Language detection | Google, Microsoft, Papago and Yandex can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Decide first where the rules come from |
 
 ## Language detection
 
-SHL detects a language with DetectLanguage, DeepL and the language models. The code and its
+SHL detects a language with DetectLanguage, DeepL, the language models, Local, LibreTranslate and
+LibreTranslateCommunity. The code and its
 history were checked on 2026-12-30: the services below have never had detection in SHL. By their
 [documentation](service_features.md) they can do it.
 
-| Order | Service | How it can be tested |
-| --- | --- | --- |
-| 1 | Local, LibreTranslate and LibreTranslateCommunity | With a real LibreTranslate on your own computer. They are the same program, so one adapter is enough. Local is free, has no limits, and the texts stay on the computer |
-| 2 | Google, Microsoft, Papago and Yandex | With mock servers, until there are real keys. Tell in [Testing](testing.md) that they have not been tried for real |
+| Service | How it can be tested |
+| --- | --- |
+| Google, Microsoft, Papago and Yandex | With mock servers, until there are real keys. Tell in [Testing](testing.md) that they have not been tried for real |
 
 - MyMemory is not in the list, because it cannot detect languages
 - The settings go to the `language_detection` section, and every service is off by default
