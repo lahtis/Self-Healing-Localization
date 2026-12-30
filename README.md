@@ -58,6 +58,8 @@ sudo apt install python3-shl
 
 ### From a Debian package
 
+For Linux Mint, Ubuntu and Debian with Python 3.10 or newer, such as Linux Mint 21 or newer.
+
 Download the file `python3-shl_<version>_all.deb` from the
 [releases on Codeberg](https://codeberg.org/lahtis/Self_Healing_Localization/releases), and install it
 in the folder where you saved it:

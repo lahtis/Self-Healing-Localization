@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Git ignores also other files with API keys, such as `.env.local`, and the files of a Debian build.
 - The README tells how to install SHL from the PPA and from the Debian package in the releases on
-  Codeberg, in English and in Finnish.
+  Codeberg, in English and in Finnish. The package is also for Linux Mint.
 - A Debian package, `python3-shl`. `scripts/build-deb.sh` builds it, and `scripts/publish-ppa.sh`
   makes the source packages of four Ubuntu series and sends them to the same PPA as the SHL Policy
   Editor. The packages are in `dist/DEBIAN/` and `dist/PPA/`.
