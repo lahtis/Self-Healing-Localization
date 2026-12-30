@@ -101,8 +101,7 @@ the language models and `shl-config.json` were the same in both.
 
 | What | Why |
 | --- | --- |
-| Update the [guide of the editor](../guides/policy_editor.md) and its picture | It tells about three views. The editor now has also Language models, Audit and Usage statistics, and the window for adding a local engine |
-| Release a version newer than 0.6.0 | The Language models and Audit views have no effect with 0.6.0 |
+| Release a version newer than 0.6.0 | The Language models and Audit views have no effect with 0.6.0. The editor also has to be released: the views are not in its version 0.6.1 |
 | Support more local engines | See below |
 | Detect the language with a language model | The editor waits for it. SHL reads the detection services only from `providers`. It needs a question that is answered with the code of the language, `detection_enabled` and `detection_priority` in `language_models`, and detection that reads them |
 

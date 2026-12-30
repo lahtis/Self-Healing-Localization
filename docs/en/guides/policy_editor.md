@@ -1,11 +1,11 @@
 # SHL Policy Editor
 
 [SHL Policy Editor](https://codeberg.org/lahtis/shl_policy_editor) is a graphical
-program for the settings of the translation services. It edits
+program for the settings of the translation services and the language models. It edits
 `~/.config/shl/shl-policy-config.json`, the file that SHL reads. The editor is a
 separate program: SHL works without it.
 
-![SHL Policy Editor showing the settings of the Local service](../../img/ui-policy-editor.png)
+![SHL Policy Editor showing the settings of DeepL](../../img/ui-policy-editor.png)
 
 ## Installation
 
@@ -47,8 +47,15 @@ python3 -m venv --system-site-packages .venv
 | View | What it is for |
 | --- | --- |
 | Translation | The services that translate texts, and their order |
+| Language models | Ollama, ChatGPT, Gemini and Claude as translators |
 | Detection | The services that detect the language of a text, and their order |
+| Audit | The language models that give scores to the finished translations |
 | Memory | The optional translation memory at MyMemory.dev |
+| Usage statistics | How much SHL has used each service, and the limits |
+
+Language models, Audit and Usage statistics are not in version 0.6.1 of the editor. Until a newer
+version is in the PPA, install the editor from the source code to get them. The settings of the
+language models and the audit also need a version of SHL newer than 0.6.0.
 
 ## Choosing the translation services
 
@@ -69,13 +76,48 @@ python3 -m venv --system-site-packages .venv
 SHL skips a service that is enabled but whose key is missing. The editor does not
 ask for keys or save them.
 
+## Language models
+
+![The Language models view with the settings of Ollama](../../img/ui-policy-editor-language-models.png)
+
+1. Open the Language models view and click a service.
+2. Write the name of the model. With Ollama, **Fetch models** shows the models in a list. For the
+   others, `shl audit --models ChatGPT` shows them.
+3. Turn on **Enabled** and save with Ctrl+S.
+
+The priority is common with the services of the Translation view, and the smallest number is
+tried first. By default the models are last, so they get only the texts that the services could
+not translate. The settings are explained in
+[Configuration](configuration.md#language-models).
+
+**Menu → Add → Add local engine…** takes a model on your own computer into use in one window.
+SHL supports only Ollama for now. If the editor does not find SHL, it also offers other engines,
+such as llama.cpp and vLLM, with a warning. They do not work with SHL yet. See the
+[roadmap](../development/roadmap.md#shl-policy-editor).
+
+## Audit
+
+The Audit view has its own switches and settings for the same language models, so a model can be on
+for the audit and off for translating. SHL uses the topmost one that is enabled and has its key. The
+view only changes the settings. Run the audit with [`shl audit`](command_line.md#shl-audit).
+The settings are explained in [Configuration](configuration.md#audit).
+
+## Usage statistics
+
+The view shows the characters, tokens and requests of each service today, this month and in
+total, and how much of the limits has been used. It is empty until SHL has translated something. It
+changes nothing: set your own limits with
+[`shl usage`](configuration.md#usage-limits).
+
 ## Server addresses
 
-Local and LibreTranslateCommunity have a card for the address of the server.
+Local, Ollama and LibreTranslateCommunity have a card for the address of the server.
 
 - **Local** uses a LibreTranslate on your own computer. Type the address and click
   **Save address**. It is saved to `providers.local.url` in
   `~/.config/shl/shl-config.json`.
+- **Ollama** has the same card in the Language models and Audit views. The address is saved to
+  `providers.ollama.url` in the same file. If it is empty, SHL uses `http://localhost:11434`.
 - **LibreTranslateCommunity** can have several servers. SHL tries them in order.
   The list is empty at first, and SHL skips the service until you add a server. It is
   saved to `~/.config/shl/libretranslate_endpoints.json`.
@@ -83,7 +125,7 @@ Local and LibreTranslateCommunity have a card for the address of the server.
 These changes do not belong to the project, so Ctrl+S is not needed for them.
 
 An address must be public and start with `https://`, or be on your own computer, such
-as `http://localhost:5000`. Local accepts only the latter.
+as `http://localhost:5000`. Local and Ollama accept only the latter.
 
 ## Projects
 
