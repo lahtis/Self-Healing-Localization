@@ -9,6 +9,7 @@ Supports thread-safe hot reload and automatic recovery from corrupted
 configuration files.
 """
 
+import atexit
 import json
 import logging
 import threading
@@ -457,3 +458,5 @@ def get_cache_config() -> dict:
 
 load_config()
 start_config_watcher()
+# Python can crash if the thread writes to the log when the program ends.
+atexit.register(stop_config_watcher)

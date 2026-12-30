@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The threads that watch the settings files are stopped when a program ends. Python could crash with
+  "could not acquire lock" if one of them was writing to the log at that moment.
 - The folder `prompts/` is no longer made for a program that has no prompt templates.
 
 ## [0.8.0] - 2026-12-30

@@ -8,10 +8,12 @@ Description: SHL policy manager. Loads policy configuration from
 for providers, timeouts, retries, and memory backends.
 """
 
+import atexit
 import json
 import logging
 import os
 import threading
+import weakref
 from collections.abc import Callable
 from copy import deepcopy
 from pathlib import Path
@@ -54,6 +56,17 @@ def read_detection_defaults() -> dict[str, Any]:
         DEFAULT_DETECTION_PATH.read_text(encoding="utf-8")
     )
     return defaults
+
+
+def _stop_at_exit(reference: "weakref.ref[ConfigManager]") -> None:
+    """Stop the watcher before Python ends.
+
+    Python can crash if the thread writes to the log at that time.
+    """
+    manager = reference()
+
+    if manager is not None:
+        manager.stop_watcher()
 
 
 class ConfigManager:
@@ -100,6 +113,7 @@ class ConfigManager:
 
         self.reload(force=True)
         self.start_watcher()
+        atexit.register(_stop_at_exit, weakref.ref(self))
 
     def _load_env(self) -> bool:
         if not self.env_path or not self.env_path.exists():
