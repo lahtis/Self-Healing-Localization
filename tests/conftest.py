@@ -2,7 +2,7 @@
 Shared pytest fixtures for all SHL tests.
 """
 
-import atexit
+import gc
 import json
 import logging
 import os
@@ -47,9 +47,21 @@ def pytest_configure(config):
     environment.setenv("HOME", folder)
     environment.delenv("SHL_LANGUAGE", raising=False)
 
-    config.add_cleanup(environment.undo)
-    # Not earlier, because the watcher of the policy file would write a new one.
-    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    def clean():
+        # The watchers would create the deleted files again.
+        from shl.config.config import stop_config_watcher
+        from shl.config.policy_manager import ConfigManager
+
+        stop_config_watcher()
+
+        for item in gc.get_objects():
+            if isinstance(item, ConfigManager):
+                item.stop_watcher()
+
+        environment.undo()
+        shutil.rmtree(folder)
+
+    config.add_cleanup(clean)
 
 
 def pytest_collection_modifyitems(config, items):

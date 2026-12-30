@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The tests stop the threads that watch the settings before they end. Otherwise a logging error
+  could be shown after the results.
 - The tests read the settings and the saved translations of the user, so eight of them failed if
   the language was set or a service was on. They now have an empty home folder of their own.
 - The small window of `open_after_preload()` could close before the last status text was shown.
