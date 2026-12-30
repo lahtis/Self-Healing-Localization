@@ -41,7 +41,8 @@ shl text "Save the file" --from en --to fi --json
     "to": "fi",
     "context": null,
     "service": "local",
-    "error": null
+    "error": null,
+    "warnings": []
 }
 ```
 
@@ -49,14 +50,18 @@ shl text "Save the file" --from en --to fi --json
   or `glossary`, when no service was needed.
 - The fields are always the same. If the text was not translated, `translation` is `null` and `error`
   tells why.
-- If the command itself is written wrong, such as without `--to`, there is no JSON but an ordinary
-  error.
+- An error in the command itself, such as a missing `--to`, is JSON too. The fields that are not
+  known are then `null`.
+- `warnings` is a list of the warnings that SHL would otherwise write to the log, such as a service
+  whose key is missing. There can be warnings also when the text was translated.
+- Read only the standard output. If a settings file is broken, SHL tells it also in the error
+  output when it starts.
 
 | Option | Meaning |
 | --- | --- |
 | `--from`, `--to` | Language of the text, and language of the translation. Both are required |
 | `--context` | Sentence that tells the [meaning of the text](usage.md#context-of-a-text) |
-| `--json` | Prints the translation and the service as JSON |
+| `--json` | Prints the translation, the service, the errors and the warnings as JSON |
 | `--no-cache` | Does not use the translations in the cache, for example to try another service |
 
 - The text is sent to the [services that are on](configuration.md), in the same order as in a

@@ -2,11 +2,13 @@
 
 import io
 import json
+import logging
 
 import pytest
 
 from shl import text_cli
 from shl.cli import main
+from shl.config.policy_manager import ConfigManager
 from shl.engine.translation.exceptions import NoServiceEnabledError
 from shl.engine.translation.metadata import TranslationResult
 
@@ -54,6 +56,7 @@ def test_json_tells_also_the_service(asked, capsys):
         "context": None,
         "service": "local",
         "error": None,
+        "warnings": [],
     }
 
 
@@ -64,6 +67,59 @@ def test_error_is_also_json(asked, capsys):
     assert report["translation"] is None
     assert "Unknown language" in report["error"]
     assert not output.err
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        (["Save", "--from", "en", "--json"], "--to"),
+        (["--json", " ", *LANGUAGES], "empty"),
+        (["Save", *LANGUAGES, "--json", "--wrong"], "--wrong"),
+    ],
+)
+def test_wrong_argument_is_also_json(asked, capsys, arguments, message):
+    with pytest.raises(SystemExit) as stopped:
+        main(["text", *arguments])
+
+    output = capsys.readouterr()
+    report = json.loads(output.out)
+    assert stopped.value.code == 2
+    assert message in report["error"]
+    assert report["translation"] is None
+    assert not output.err
+
+
+def test_text_can_look_like_the_option(asked, capsys):
+    assert main(["text", *LANGUAGES, "--", "--json"]) == 0
+    assert capsys.readouterr().out == "Tallenna\n"
+
+
+def test_warnings_are_in_the_json(monkeypatch, capsys):
+    logger = logging.getLogger("shl")
+    before = logger.propagate, logger.handlers
+
+    def translate(*_, **__):
+        for _ in range(2):
+            logging.getLogger("shl.engine").warning("The key of %s is missing", "x")
+        return TranslationResult("Tallenna", "local", request_metadata=None)
+
+    monkeypatch.setattr(text_cli, "translate_text_with_metadata", translate)
+    assert main(["text", "Save", *LANGUAGES, "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["translation"] == "Tallenna"
+    assert report["warnings"] == ["The key of x is missing"]
+    assert (logger.propagate, logger.handlers) == before
+
+
+def test_broken_settings_are_told_in_the_json(asked, capsys, monkeypatch, tmp_path):
+    path = tmp_path / "policy.json"
+    path.write_text("{broken")
+    monkeypatch.setattr(
+        text_cli, "ConfigManager", lambda: ConfigManager(path, env_path=None)
+    )
+    assert main(["text", "Save", *LANGUAGES, "--json"]) == 0
+    [warning] = json.loads(capsys.readouterr().out)["warnings"]
+    assert "line 1 column 2" in warning
 
 
 def test_options_are_given_to_the_router(asked):
