@@ -17,10 +17,10 @@ from shl.engine.translation.glossary_file import (
 )
 from shl.engine.translation.router import (
     add_translation,
-    get_glossary,
     keep_word,
     remove_from_glossary,
 )
+from shl.language_validator import LanguageValidator
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -64,20 +64,29 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _describe(language: str) -> str:
+    """Return the name and the code, such as Finnish (fin)."""
+    return f"{LanguageValidator().get_name(language) or language} ({language})"
+
+
 def _print_content(content: GlossaryContent) -> None:
     if content.kept_words:
         print("Not translated:")
 
     for word, target in sorted(content.kept_words):
-        print(f"  {one_line(word)}  ({target or 'all languages'})")
+        place = _describe(target) if target else "all languages"
+        print(f"  {one_line(word)}  in {place}")
 
-    if content.translations:
-        print("Translations:")
+    pairs = None
 
     for (source, text, target), translation in sorted(
-        content.translations.items(), key=lambda row: (row[0][1], row[0])
+        content.translations.items(), key=lambda row: (row[0][0], row[0][2], row[0][1])
     ):
-        print(f"  {one_line(text)} -> {one_line(translation)}  ({source} -> {target})")
+        if pairs != (source, target):
+            pairs = (source, target)
+            print(f"{_describe(source)} -> {_describe(target)}:")
+
+        print(f"  {one_line(text)} -> {one_line(translation)}")
 
 
 def _export(args: argparse.Namespace) -> int:
@@ -137,22 +146,10 @@ def _ask(question: str) -> bool:
 
 
 def _show() -> None:
-    glossary = get_glossary()
+    content = Glossary().read()
+    _print_content(content)
 
-    if glossary["kept_words"]:
-        print("Not translated:")
-
-    for row in glossary["kept_words"]:
-        print(f"  {row['word']}  ({row['target_lang'] or 'all languages'})")
-
-    if glossary["translations"]:
-        print("Own translations:")
-
-    for row in glossary["translations"]:
-        languages = f"{row['source_lang']} -> {row['target_lang']}"
-        print(f"  {row['text']} -> {row['translation']}  ({languages})")
-
-    if not any(glossary.values()):
+    if not any(content):
         print("The glossary is empty.")
 
     print(f"\nThe glossary is in {GLOSSARY_FILE}")

@@ -94,7 +94,9 @@ def normalize_full_tag(
     )
 
     if not language:
-        logger.warning(
+        # Without a default the caller itself notices that there is no language.
+        logger.log(
+            logging.WARNING if default else logging.DEBUG,
             "Unparseable language code: %s, "
             "using '%s'",
             lang_code,

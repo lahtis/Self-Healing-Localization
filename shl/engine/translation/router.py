@@ -808,7 +808,10 @@ def get_language_identity(language: str) -> str:
     try:
         return language_parser.get_text_id(language)
     except ValueError:
-        raise ValueError(f"GLFM does not have the language '{language}'") from None
+        raise ValueError(
+            f"GLFM does not have the language '{language}'. "
+            "The command 'shl languages' finds the codes"
+        ) from None
 
 
 def get_glossary() -> dict[str, list[dict[str, str | None]]]:

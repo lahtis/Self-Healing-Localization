@@ -9,12 +9,13 @@ def main(argv=None):
     if not argv or argv[0] in ("-h", "--help"):
         print("Usage: shl <command>")
         print("Commands:")
-        print("  audit     Give scores to the translations with a language model")
-        print("  clean     Find and delete old language files")
-        print("  extract   Extract translation keys (same as shl-extract extract)")
-        print("  glossary  Words that are not translated, and own translations")
-        print("  usage     Show and limit the use of the services")
-        print("  version   Print version")
+        print("  audit      Give scores to the translations with a language model")
+        print("  clean      Find and delete old language files")
+        print("  extract    Extract translation keys (same as shl-extract extract)")
+        print("  glossary   Words that are not translated, and own translations")
+        print("  languages  Find the code of a language")
+        print("  usage      Show and limit the use of the services")
+        print("  version    Print version")
         return 0
     if argv[0] in ("-v", "--version", "version"):
         print(f"shl {__version__}")
@@ -35,6 +36,10 @@ def main(argv=None):
         from shl.glossary_cli import main as glossary_main
 
         return glossary_main(argv[1:])
+    if argv[0] == "languages":
+        from shl.languages_cli import main as languages_main
+
+        return languages_main(argv[1:])
     if argv[0] == "usage":
         from shl.usage_cli import main as usage_main
 

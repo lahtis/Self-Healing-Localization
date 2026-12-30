@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl languages` finds the code of a language in GLFM by its English name, such as `smn` for
+  Inari Sami. `LanguageValidator.search()` does the same in Python.
+- `shl glossary` shows the names of the languages. If a language is unknown, it tells how to find
+  the code.
 - `shl glossary export` writes the words of the glossary to a JSON file that can be given to
   others, and `shl glossary import` adds the words of such a file. The import shows the new
   words and asks first, checks every row, and does not change the user's own choices.

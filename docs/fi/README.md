@@ -160,6 +160,12 @@ shl glossary import sanasto-fi.json
 
 Tuonti näyttää uudet sanat ja kysyy, ennen kuin se lisää ne. Omat käännöksesi eivät muutu.
 
+Kielen koodin löytää englanninkielisellä nimellä, esimerkiksi inarinsaame on `smn`:
+
+```bash
+shl languages sami
+```
+
 `shl glossary` näyttää sanaston. Lisää [oppaassa](../en/guides/usage.md#glossary).
 
 ## SHL Policy Editor

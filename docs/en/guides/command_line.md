@@ -6,10 +6,33 @@
 | `shl audit` | A language model gives scores to the translations. See [shl audit](#shl-audit) |
 | `shl usage` | Shows how much each service has translated, and sets [limits](configuration.md#usage-limits) |
 | `shl glossary` | Words that are not translated, and your own translations. They can be [shared as a file](usage.md#sharing-a-glossary). See [Glossary](usage.md#glossary) |
+| `shl languages` | Finds the code of a language. See [shl languages](#shl-languages) |
 | `shl clean` | Finds language files that older versions have left, and [deletes](#shl-clean) them if you want |
 | `shl extract` | The same as `shl-extract extract` |
 | `shl-extract` | Finds the texts in the source code. It only reads the code and does not run it |
 | `shl-gui` | Opens a GTK 4 window that translates the texts and shows the progress |
+
+## shl languages
+
+Finds a language in GLFM by its English name or its code:
+
+```bash
+shl languages sami
+```
+
+```text
+smn      Inari Sami
+sjd      Kildin Sami
+smj      Lule Sami
+sme  se  Northern Sami
+...
+```
+
+- The first column is the GLFM code, and the second one the two-letter code, if there is one. Both can
+  be used everywhere in SHL.
+- The start of a word is enough. The language with exactly the same code or name is first.
+- GLFM has the names only in English. If nothing is found, SHL shows similar names.
+- That GLFM has a language does not mean that a translation service supports it.
 
 ## shl audit
 

@@ -570,6 +570,7 @@ A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 | `reload()` | Read the same database file again. Returns False and keeps the data in use if the file cannot be read. |
 | `is_loaded` | Check if GLFM database is loaded and contains data. |
 | `max_nearest` | Maximum number of nearest languages in fallback chain. |
+| `search(text)` | Find languages by a code, or by the words of the English name. "sami" finds Northern Sami and Inari Sami. The start of a word is enough. The languages with exactly this code or name are first, and the others are in the order of their names. |
 | `is_valid(lang_code, strict=False)` | Return True when GLFM has the language. If the database could not be read, every language is accepted, or none with strict. |
 | `get_bcp47(lang_code)` | Get BCP-47 tag for a language code. |
 | `get_fallback(lang_code)` | Get fallback language from GLFM. A fallback in another script than the one in lang_code is not returned. |

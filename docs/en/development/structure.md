@@ -66,6 +66,7 @@ shl/
 ├── audit_cli.py                 shl audit
 ├── clean_cli.py                 shl clean
 ├── glossary_cli.py              shl glossary
+├── languages_cli.py             shl languages
 └── usage_cli.py                 shl usage
 tests/                           pytest
 docs/                            Documentation

@@ -13,6 +13,7 @@ Description:
 
 import logging
 import threading
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,16 @@ logger = logging.getLogger(__name__)
 
 # Nearest languages in a fallback chain. A custom database can have more.
 MAX_NEAREST = 20
+
+
+def _simplify(text: str) -> str:
+    """Return a name without accents, punctuation and upper case letters."""
+    letters = "".join(
+        letter if letter.isalnum() else " "
+        for letter in unicodedata.normalize("NFKD", text)
+        if not unicodedata.combining(letter)
+    )
+    return " ".join(letters.casefold().split())
 
 
 class LanguageValidator:
@@ -349,6 +360,35 @@ class LanguageValidator:
                     return info
 
         return None
+
+    def search(self, text: str) -> list[dict[str, Any]]:
+        """Find languages by a code, or by the words of the English name.
+
+        "sami" finds Northern Sami and Inari Sami. The start of a word is
+        enough. The languages with exactly this code or name are first, and
+        the others are in the order of their names.
+
+        Args:
+            text: The code or the words. Upper case letters and accents do not
+                matter.
+
+        Returns:
+            The GLFM records of the languages.
+        """
+        words = _simplify(text)
+        found = []
+
+        for info in self.languages.values():
+            name = _simplify(info.get("name") or "")
+            codes = {
+                _simplify(info.get(field) or "")
+                for field in ("id", "iso639_1", "iso639_3", "bcp47")
+            }
+
+            if words and (words in codes or f" {words}" in f" {name}"):
+                found.append((words != name and words not in codes, name, info))
+
+        return [info for *_, info in sorted(found, key=lambda row: row[:2])]
 
     def is_valid(self, lang_code: str, strict: bool = False) -> bool:
         """Return True when GLFM has the language.

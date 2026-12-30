@@ -273,7 +273,7 @@ next time they are needed.
 
 | Command | What it does |
 | --- | --- |
-| `shl glossary` | Shows the glossary |
+| `shl glossary` | Shows the glossary. [`shl languages`](command_line.md#shl-languages) finds the code of a language |
 | `shl glossary keep Signal fi` | Keeps the word only in Finnish |
 | `shl glossary add "Branch" "Haara" fi --from en` | Adds a translation. `--from` is the language of the text. It can be left out if `base_lang` is in the settings |
 | `shl glossary export words-fi.json fi` | Writes the words of a language [to a file](#sharing-a-glossary) |

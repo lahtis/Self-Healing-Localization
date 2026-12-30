@@ -384,13 +384,15 @@ def test_command(capsys):
     assert main(["glossary", "keep", "Slack"]) == 0
     assert main(["glossary", "add", "Branch", "Haara", "fi", "--from", "en"]) == 0
     out = capsys.readouterr().out
-    assert "Slack  (all languages)" in out
-    assert "Branch -> Haara  (eng -> fin)" in out
+    assert "Slack  in all languages" in out
+    assert "English (eng) -> Finnish (fin):\n  Branch -> Haara" in out
 
     assert main(["glossary", "remove", "Slack"]) == 0
     assert main(["glossary", "remove", "Slack"]) == 1
     assert main(["glossary", "keep", "Slack", "klingon"]) == 2
-    assert "klingon" in capsys.readouterr().err
+    error = capsys.readouterr().err
+    assert "klingon" in error
+    assert "shl languages" in error
 
 
 def test_command_does_not_guess_the_language_of_the_text(monkeypatch, capsys):
