@@ -11,6 +11,7 @@ used SHL before.
 - [Which service made a translation](#which-service-made-a-translation)
 - [Prompt templates](#prompt-templates)
 - [Scripts and regions](#scripts-and-regions)
+- [A language that no service supports](#a-language-that-no-service-supports)
 - [Nearest language as a substitute](#nearest-language-as-a-substitute)
 - [Language information](#language-information)
 - [Translation memory](#translation-memory)
@@ -366,6 +367,30 @@ does not.
 | `pt`, `pt-BR`, `pt-PT` | `por.json` |
 
 Give the script for traditional Chinese: `zh-Hant`, not `zh-TW`.
+
+## A language that no service supports
+
+SHL supports every language in GLFM, also when no translation service does. Inari Sami (`smn`) is
+an example. [`shl languages`](command_line.md#shl-languages) finds the code. These work without
+any service:
+
+- **The language file.** A person can write the texts to `locales/smn.json`, and the program uses
+  them.
+- **The [glossary](#glossary).** Your own translations and the kept words are used in `ui_text()`
+  and `preload()`, when machine translation is on in the settings.
+- **[Sharing the glossary](#sharing-a-glossary).** One person who knows the language can help all
+  the others.
+
+A [language model](configuration.md#language-models) can try any language. SHL tells it the name,
+the script and the region from GLFM, and the words of the glossary that are in the text. The model
+also tries a language that it knows badly, and SHL cannot notice that. In a small language the
+glossary and a person who reads the texts are therefore important. In a
+[measurement](../development/testing.md#do-translated-words-help-with-a-small-language) with
+Northern Sami the glossary raised the score from 48.7 to 58.8, but it does not replace the reader.
+
+When a translation service starts to support the language, SHL finds it in the
+[language list](configuration.md#language-lists) of the service, and the code does not have to be
+changed. The lists of Papago and MyMemory are an exception, because they come with SHL.
 
 ## Nearest language as a substitute
 

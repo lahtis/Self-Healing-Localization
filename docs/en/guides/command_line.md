@@ -32,7 +32,9 @@ sme  se  Northern Sami
   be used everywhere in SHL.
 - The start of a word is enough. The language with exactly the same code or name is first.
 - GLFM has the names only in English. If nothing is found, SHL shows similar names.
-- That GLFM has a language does not mean that a translation service supports it.
+- That GLFM has a language does not mean that a translation service supports it. SHL itself is
+  ready for the language. See
+  [A language that no service supports](usage.md#a-language-that-no-service-supports).
 
 ## shl audit
 

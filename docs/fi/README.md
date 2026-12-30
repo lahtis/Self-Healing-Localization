@@ -168,6 +168,24 @@ shl languages sami
 
 `shl glossary` näyttää sanaston. Lisää [oppaassa](../en/guides/usage.md#glossary).
 
+## Kieli, jota mikään palvelu ei tue
+
+SHL tukee kaikkia GLFM:n kieliä, vaikka mikään käännöspalvelu ei osaisi niitä. Esimerkiksi
+inarinsaamella (`smn`) toimivat ilman palveluja:
+
+- **Kielitiedosto:** ihminen voi kirjoittaa tekstit tiedostoon `locales/smn.json`.
+- **Oma sanasto:** omat käännökset ja sanat, joita ei käännetä, kun konekäännös on päällä
+  asetuksissa.
+- **Sanaston jakaminen:** yksi kieltä osaava voi auttaa kaikkia muita.
+
+Kielimalli voi yrittää kääntää mille kielelle tahansa ja saa sanaston sanat avuksi. Se yrittää
+kuitenkin myös kieltä, jota se osaa huonosti, eikä SHL pysty huomaamaan sitä. Siksi kieltä
+osaavan ihmisen pitää lukea tekstit.
+
+Kun käännöspalvelu alkaa tukea kieltä, SHL löytää sen palvelun kielilistasta ilman koodin
+muutoksia. Papagon ja MyMemoryn listat ovat poikkeus, koska ne tulevat SHL:n mukana. Lisää
+[oppaassa](../en/guides/usage.md#a-language-that-no-service-supports).
+
 ## SHL Policy Editor
 
 Käännöspalvelut voi valita myös graafisella ohjelmalla. Ubuntu 24.04:ään, Linux Mint

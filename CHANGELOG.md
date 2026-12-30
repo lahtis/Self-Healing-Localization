@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The guides tell what works in a language that no translation service supports.
 - `shl languages` finds the code of a language in GLFM by its English name, such as `smn` for
   Inari Sami. `LanguageValidator.search()` does the same in Python.
 - `shl glossary` shows the names of the languages. If a language is unknown, it tells how to find
