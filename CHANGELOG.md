@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap tells what was found out about plural forms. They are left for later.
 - The roadmap no longer has integrations for FastAPI and Django.
 - The roadmap was checked against the code. It tells what is done and what is not in sharing glossaries,
   and no longer lists a release as a gap.
