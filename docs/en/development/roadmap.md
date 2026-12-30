@@ -138,10 +138,7 @@ llama.cpp has been [tried for real](testing.md#local-engines).
 
 ### What the editor could do
 
-These belong to the editor and are only proposals:
-
-- Two of its tests, about port 1234 of LM Studio, fail when the tests can see SHL, because SHL accepts
-  the ports of all the engines for every engine. Without SHL all 295 pass
+There are no proposals at the moment.
 
 ### What must stay the same
 
