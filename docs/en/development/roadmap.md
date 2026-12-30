@@ -185,7 +185,7 @@ Nothing here has been started or scheduled.
 **Use in applications**
 
 - Asynchronous translation (`async`)
-- Integrations for Flask, FastAPI and Django
+- An integration for Flask
 - Prompt templates shared by the community
 
 **Sharing glossaries**

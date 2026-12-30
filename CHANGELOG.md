@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap no longer has integrations for FastAPI and Django.
 - The roadmap was checked against the code. It tells what is done and what is not in sharing glossaries,
   and no longer lists a release as a gap.
 - The services that detect a language have a section of their own in `shl-policy-config.json`,
