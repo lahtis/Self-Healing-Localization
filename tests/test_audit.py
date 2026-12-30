@@ -23,7 +23,7 @@ from shl.cli import main as shl_main
 from shl.config.policy_manager import ConfigManager
 from shl.engine.translation import add_translation, keep_word, router
 from shl.engine.translation.cache import TranslationCache
-from shl.engine.translation.language_models import ollama
+from shl.engine.translation.language_models import local
 from shl.engine.translation.language_models.services import SERVICES
 from shl.engine.translation.language_models.settings import (
     ModelError,
@@ -99,7 +99,7 @@ def model(monkeypatch):
     post.answers = {}
     post.suggestions = {}
     post.questions = questions
-    monkeypatch.setattr(ollama, "safe_local_http_post", post)
+    monkeypatch.setattr(local, "safe_local_http_post", post)
     return post
 
 
@@ -306,7 +306,7 @@ def test_long_texts_are_divided(model):
 
 def test_model_address_and_timeout_come_from_the_settings(run, model, monkeypatch):
     monkeypatch.setattr(
-        ollama, "get_config_value", lambda name: "http://localhost:8080/"
+        local, "get_config_value", lambda name: "http://localhost:8080/"
     )
     run(settings=section(model="other", timeout=7))
     url, question, timeout = model.questions[0]
@@ -316,7 +316,7 @@ def test_model_address_and_timeout_come_from_the_settings(run, model, monkeypatc
 
 
 def test_texts_are_not_sent_outside(run, model, monkeypatch, capsys):
-    monkeypatch.setattr(ollama, "get_config_value", lambda name: "https://example.com")
+    monkeypatch.setattr(local, "get_config_value", lambda name: "https://example.com")
 
     assert run() == 2
     assert "providers.ollama.url" in capsys.readouterr().err
@@ -824,7 +824,7 @@ def test_service_that_stops_answering_does_not_lose_the_scores(
     def post(*_):
         raise SafeHTTPError("no answer", kind="timeout")
 
-    monkeypatch.setattr("shl.engine.translation.language_models.ollama.safe_local_http_post", post)
+    monkeypatch.setattr("shl.engine.translation.language_models.local.safe_local_http_post", post)
 
     assert run("--language", "fi", settings=section(suggest=True)) == 2
     captured = capsys.readouterr()

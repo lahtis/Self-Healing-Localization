@@ -30,6 +30,7 @@
         "providers.local.request.format_value": "text",
         "providers.libretranslate.url": "address",
         "providers.ollama.url": "address",
+        "providers.llama_cpp.url": "address",
         "providers.yandex.folder_id": "text"
     },
     "required": [
@@ -37,6 +38,7 @@
         "cache.ttl",
         "cache.max_size",
         "providers.ollama.url",
+        "providers.llama_cpp.url",
         "ttl.local",
         "ttl.mymemory",
         "ttl.libretranslate",

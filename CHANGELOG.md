@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- llama.cpp as a language model, for translating and for `shl audit`. The address of
+  `llama-server` is `providers.llama_cpp.url` in `shl-config.json`, by default
+  `http://localhost:9931`. Its port 9931 is now accepted in local addresses. It has been tried only
+  through the same interface of Ollama, not with `llama-server` itself.
 - The testing guide tells whether related languages help a language model to translate into
   Northern Sami.
 - Translation with a language model: Ollama, ChatGPT, Gemini or Claude. Each one is turned on

@@ -16,8 +16,8 @@ from collections.abc import Callable, Sequence
 from typing import Any, Protocol, TypeVar
 
 from .cloud import ChatGPTService, ClaudeService, GeminiService
+from .local import LlamaCppService, OllamaService
 from .models import LanguageModel, find_newest, is_pattern
-from .ollama import OllamaService
 from .settings import ModelError, ModelServiceError, ModelSettings
 
 logger = logging.getLogger(__name__)
@@ -55,6 +55,7 @@ SERVICES: dict[str, Callable[[ModelSettings], LanguageModelService]] = {
     "ChatGPT": ChatGPTService,
     "Gemini": GeminiService,
     "Claude": ClaudeService,
+    "llama.cpp": LlamaCppService,
 }
 
 

@@ -202,7 +202,7 @@ def test_each_service_is_turned_on_and_off(keys):
         name: {"enabled": True, "model": "m"} for name in SERVICES
     }
 
-    for name in ["Ollama", *CLOUD]:
+    for name in ["Ollama", *CLOUD, "llama.cpp"]:
         assert read_settings(everything, SERVICES).service == name
         everything[name]["enabled"] = False
 

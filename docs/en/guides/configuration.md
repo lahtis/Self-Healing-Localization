@@ -197,6 +197,7 @@ models have a section of their own, `language_models`, beside `providers`:
 | Service | API key in `.env` | Where the texts go |
 | --- | --- | --- |
 | `Ollama` | none | They stay on this computer |
+| `llama.cpp` | none | They stay on this computer |
 | `ChatGPT` | `OPENAI_API_KEY` | To OpenAI. You pay for the tokens |
 | `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
 | `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
@@ -208,9 +209,9 @@ for translating. The [audit](#audit) has its own, so one can be on without the o
 | --- | --- | --- |
 | `enabled` | `false` | Use the model for translation |
 | `model` | none | Name of the model, or a pattern. See [Choosing the model](#choosing-the-model) |
-| `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13 | Order together with the services in `providers`, the smallest number first |
+| `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13, llama.cpp 14 | Order together with the services in `providers`, the smallest number first |
 | `group_size` | 20 | How many texts are translated at once when a program is preloaded |
-| `timeout` | Ollama 300, others 60 | Seconds to wait for an answer. `ui_text()` waits at most 30 |
+| `timeout` | Ollama and llama.cpp 300, others 60 | Seconds to wait for an answer. `ui_text()` waits at most 30 |
 | `retry`, `retry_delay` | 3, 10.0 | How many times a question is asked at most, and the seconds between |
 | `requires_env` | see above | Name of the API key in `.env` |
 
@@ -331,12 +332,13 @@ the services.
 
 ## Audit
 
-`shl audit` uses a language model. It has the same four services as the
+`shl audit` uses a language model. It has the same services as the
 [translation](#language-models), but its own settings:
 
 | Service | API key in `.env` | Where the texts go |
 | --- | --- | --- |
 | `Ollama` | none | They stay on this computer |
+| `llama.cpp` | none | They stay on this computer |
 | `ChatGPT` | `OPENAI_API_KEY` | To OpenAI. You pay for the tokens |
 | `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
 | `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
@@ -375,9 +377,9 @@ scores of two models cannot be compared.
 | `sample_rate` | 1.0 | Share of the texts to audit. `0.2` audits a fifth, always the same texts |
 | `suggest` | `false` | Is a correction asked for the flagged translations. `shl audit --accept` always asks for them |
 | `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow in Ollama, because it loads the model |
-| `retry`, `retry_delay` | 2, 2.0 (Ollama)<br>3, 10.0 (others) | How many times to try again when the service does not answer, and the seconds between |
+| `retry`, `retry_delay` | 2, 2.0 (Ollama, llama.cpp)<br>3, 10.0 (others) | How many times to try again when the service does not answer, and the seconds between |
 | `requires_env` | see above | Name of the API key in `.env` |
-| `priority` | Ollama 1, ChatGPT 2, Gemini 3, Claude 4 | The smallest number is used if several services are on |
+| `priority` | Ollama 1, ChatGPT 2, Gemini 3, Claude 4, llama.cpp 5 | The smallest number is used if several services are on |
 
 ### Choosing the model
 
@@ -395,8 +397,8 @@ Then set `model` in one of two ways:
 | An exact name | Always the same model. If the service removes it, the audit tells you and stops |
 | A pattern with `*`, such as `claude-sonnet-*` | The newest model that matches. SHL asks the service at the start of every audit |
 
-- A pattern works with ChatGPT and Claude, which tell when a model was published. Gemini and
-  Ollama do not tell it. Google has names of its own that always mean the newest model, such as
+- A pattern works with ChatGPT and Claude, which tell when a model was published. Gemini,
+  Ollama and llama.cpp do not tell it. Google has names of its own that always mean the newest model, such as
   `gemini-flash-lite-latest`.
 - Use a pattern that matches only one family of models. A new model of another family can cost
   many times more. `shl audit --models` marks the model in use with `*`.
@@ -423,7 +425,7 @@ the settings of your account in the service.
 
 The original texts and their contexts, and in an audit the translations, are sent to the service
 that is used. Read its terms before you send texts that are not public. A
-free plan can have other terms than a paid one. With Ollama nothing leaves the computer.
+free plan can have other terms than a paid one. With Ollama and llama.cpp nothing leaves the computer.
 
 ### Accuracy
 
@@ -433,9 +435,32 @@ a model of 30 billion parameters found 60 of 61 errors, and one of 12 billion 48
 
 ### Files
 
-The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
-`http://localhost:11434`. Only an address on this computer or in the internal network is
-accepted.
+The addresses of Ollama and llama.cpp are in `shl-config.json`:
+
+| Setting | Default |
+| --- | --- |
+| `providers.ollama.url` | `http://localhost:11434` |
+| `providers.llama_cpp.url` | `http://localhost:9931` |
+
+Only an address on this computer or in the internal network is accepted, and the port must be
+80, 443, 5000, 8000, 8080, 9931 or 11434.
+
+### llama.cpp
+
+SHL uses `llama-server`, the server of [llama.cpp](https://github.com/ggml-org/llama.cpp). Start
+it yourself with a model:
+
+```bash
+llama-server -m model.gguf --alias my-model -c 16384
+```
+
+- `model` is the name after `--alias`. Without it, the name is the one that
+  `shl audit --models llama.cpp` shows.
+- `-c` is how much the model can see at once: the question and the answer. If a group of texts
+  does not fit, SHL asks about fewer texts at a time.
+- Older versions of llama.cpp use the port 8080. Change the address then, or start the server
+  with `--port 9931`.
+- SHL does not send a key, so do not start the server with `--api-key`.
 
 The scores are in `~/.config/shl/audits.sql`. It has only a hash of each text and translation,
 but the reasons and the suggestions of the model are saved as they are.
