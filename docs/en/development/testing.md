@@ -295,3 +295,22 @@ Do this by hand, with a test account or a staging server:
    log must not show it.
 3. For LibreTranslate, use a remote server that requires a key.
 4. Update the table and its date.
+
+## Fetching a shared glossary
+
+Tried on 2026-12-30 with the real mymemory.dev. The [SHL Policy Editor](../guides/policy_editor.md#glossary)
+had shared a glossary of one kept word and three translations in a public space. It was fetched
+with the code of the editor and added with `shl glossary import` to an empty home folder. Then
+`ui_text()` was called without a network and with all services off:
+
+| Text | From | To | Result |
+| --- | --- | --- | --- |
+| New | English | Inari Sami | Uđđâ |
+| Uusi | Finnish | Inari Sami | Uđđâ |
+| Uusi | Finnish | Northern Sami | Ođđa |
+| New | English | Northern Sami | Not in the glossary, so it stayed as it was and was not saved |
+
+- The letters đ and â did not change on the way.
+- A translation belongs to its source language. The Northern Sami word was given for the Finnish
+  text, so a program in English does not get it.
+- The space was read with the key of its owner. Another user with another key has not been tried.

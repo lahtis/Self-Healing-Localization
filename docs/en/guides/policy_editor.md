@@ -51,15 +51,16 @@ python3 -m venv --system-site-packages .venv
 | Detection | The services that detect the language of a text, and their order |
 | Audit | The language models that give scores to the finished translations |
 | Memory | The optional translation memory at MyMemory.dev |
+| Glossary | The [words](usage.md#glossary) that are not translated and your own translations |
+| SHL settings | The cache, reloading and some other settings in `shl-config.json` |
 | Usage statistics | How much SHL has used each service, and the limits |
 
-Language models, Audit and Usage statistics are not in version 0.6.1 of the editor. Until a newer
+Language models, Audit, Glossary, SHL settings and Usage statistics are not in version 0.6.1 of the editor. Until a newer
 version is in the PPA, install the editor from the source code to get them. The settings of the
 language models and the audit also need SHL 0.7.0 or newer.
 
-In a policy file made by a version of SHL after 0.7.0, the Detection view has no effect yet, because
-the settings are in a [section of their own](configuration.md#detecting-the-language). Edit them in
-the file until the editor has been updated.
+The Detection view saves its settings in
+[`language_detection`](configuration.md#detecting-the-language), which SHL 0.7.0 and older do not read.
 
 ## Choosing the translation services
 
@@ -108,9 +109,25 @@ The settings are explained in [Configuration](configuration.md#audit).
 ## Usage statistics
 
 The view shows the characters, tokens and requests of each service today, this month and in
-total, and how much of the limits has been used. It is empty until SHL has translated something. It
-changes nothing: set your own limits with
-[`shl usage`](configuration.md#usage-limits).
+total, and how much of the limits has been used. It is empty until SHL has translated something. Your
+own [limits](configuration.md#usage-limits) can be set in the view, or with `shl usage`.
+
+## Glossary
+
+The view shows the words of `~/.config/shl/glossary.sql` in a table. You can search, add and remove
+them, and write them to a file or add them from one. The changes are in use at once.
+
+The whole glossary can also be shared in a **public space** of mymemory.dev:
+
+1. Put your key in `MYMEMORY_DEV_API_KEY` in `~/.config/shl/.env`, and turn on the public space.
+2. Share the glossary. Everybody who knows the space UUID can read all your words, so check that
+   there is nothing secret in them. After a change, share it again.
+3. Give the space UUID to others. They fetch the words with the UUID and a key of their own, see
+   which ones are new, and add them.
+
+SHL does not read the public space by itself. It uses the words after they have been added to the
+glossary, and then without a connection. This helps most with languages that no service
+[supports](usage.md#a-language-that-no-service-supports), such as Inari Sami.
 
 ## Server addresses
 

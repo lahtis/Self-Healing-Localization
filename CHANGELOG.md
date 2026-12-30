@@ -16,14 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - The services that detect a language have a section of their own in `shl-policy-config.json`,
   `language_detection`. It has only the services that SHL can use for it. A file without the section
-  works as before, with `detection_enabled` and `detection_priority` in `providers`. The Detection
-  view of the Policy Editor does not know the new section yet.
+  works as before, with `detection_enabled` and `detection_priority` in `providers`.
 - The language lists of the detection services are fetched when they are needed the first time, and
   only for a service that is on. They used to be fetched when a program started.
 - The time for detecting a language is counted again for every try, so the tries stay
   better within `total_timeout`.
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
   SHL is used in the folder, and 0.7.0 had an empty `prompts/fi.json`.
+- The guide of the SHL Policy Editor tells about its Glossary and SHL settings views and about sharing
+  a glossary. Fetching a shared glossary was tried with real Sami words, and the result is in the
+  testing guide.
 - The roadmap tells which services still have no language detection in SHL, and in which order to
   add it.
 - The roadmap no longer lists the release of 0.7.0, because it is on PyPI.

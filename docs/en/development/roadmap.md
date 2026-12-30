@@ -119,6 +119,11 @@ The [editor](../guides/policy_editor.md) is a separate project with a roadmap of
 documentation and code were compared with SHL on 2026-12-30. The default settings of the audit,
 the language models and `shl-config.json` were the same in both.
 
+The editor was checked again later on the same day. It now uses `language_detection`, has the
+corrected features of the services, and has views for the glossary, the usage limits and
+the settings of SHL. Its policy file works in SHL. A glossary shared from it was also
+[fetched for real](testing.md#fetching-a-shared-glossary).
+
 ### What SHL has to do
 
 Nothing at the moment.
@@ -134,20 +139,10 @@ llama.cpp has been [tried for real](testing.md#local-engines).
 
 These belong to the editor and are only proposals:
 
-- A new release. The Language models and Audit views are not in its version 0.6.1. SHL has what
-  they need since 0.7.0, which is on PyPI
-- **The Detection view has to use the `language_detection` section.** The view saves
-  `detection_enabled` and `detection_priority` in `providers`. In a file from version 0.7.0 or older
-  SHL still reads them, but in a new file they have no effect. The language models can then be
-  in the same view
-- The corrected [features of the services](service_features.md) in its own copy of
-  `provider_capabilities`. For example, MyMemory cannot detect languages
-- A view for the [glossary](../guides/usage.md#glossary): show, add, remove, export and import
-- Setting the [usage limits](../guides/configuration.md#usage-limits). The view only shows them
-- The `general` section of `shl-config.json`: the language and whether machine translation is on.
-  The help of the editor does not mention the section
-- Telling in the help that a language model gets the words of the glossary, and that
-  `shl languages` finds the code of a language
+- A new release. The Language models, Audit, Glossary and SHL settings views are not in its version
+  0.6.1. The Detection view needs a newer SHL than 0.7.0, so release SHL first
+- Two of its tests, about port 1234 of LM Studio, fail when the tests can see SHL, because SHL accepts
+  the ports of all the engines for every engine. Without SHL all 295 pass
 
 ### What must stay the same
 
@@ -196,7 +191,12 @@ Nothing here has been started or scheduled.
 
 **Sharing glossaries**
 
-`shl glossary export` and `import` already move the words as a file. Two ways could use the same file:
+`shl glossary export` and `import` already move the words as a file, and the
+[SHL Policy Editor](../guides/policy_editor.md#glossary) shares them in a public space of mymemory.dev.
+Three more ways:
+
+- **From the command line.** SHL could fetch a shared glossary with the space UUID, so that the
+  editor is not needed. SHL has the settings of `public_mymemory`, but nothing reads them
 
 - **With a program.** The developer adds a glossary to the program, and SHL uses it only in that
   program. The user's own glossary is stronger. The terms of one program would then not
