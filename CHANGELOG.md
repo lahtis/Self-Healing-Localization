@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The language models of llama.cpp, LM Studio, vLLM, LocalAI, KoboldCpp, llamafile, SGLang and
+  TabbyAPI can translate and audit, as those of Ollama. They are off by default. The address is
+  in `shl-config.json`, such as `providers.llama_cpp.url`. Only llama.cpp has been tried with a
+  real server.
+- A warning tells if a service that is on in `language_models` is unknown to SHL. Earlier it was
+  passed over in silence.
 - The guides tell what works in a language that no translation service supports.
 - `shl languages` finds the code of a language in GLFM by its English name, such as `smn` for
   Inari Sami. `LanguageValidator.search()` does the same in Python.

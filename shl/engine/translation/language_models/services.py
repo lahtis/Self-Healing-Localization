@@ -15,7 +15,10 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol, TypeVar
 
+from shl.config.policy_manager import read_model_defaults
+
 from .cloud import ChatGPTService, ClaudeService, GeminiService
+from .local_engine import LocalEngineService
 from .models import LanguageModel, find_newest, is_pattern
 from .ollama import OllamaService
 from .settings import ModelError, ModelServiceError, ModelSettings
@@ -49,8 +52,10 @@ class LanguageModelService(Protocol):
         """Return the models that can be used."""
 
 
-# The names are the ones in shl-policy-config.json.
+# The names are the ones in shl-policy-config.json. A service in the default
+# settings that has no class of its own is a local engine.
 SERVICES: dict[str, Callable[[ModelSettings], LanguageModelService]] = {
+    **dict.fromkeys(read_model_defaults(), LocalEngineService),
     "Ollama": OllamaService,
     "ChatGPT": ChatGPTService,
     "Gemini": GeminiService,

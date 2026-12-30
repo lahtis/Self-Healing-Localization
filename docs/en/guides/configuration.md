@@ -115,6 +115,7 @@ file does not exist.
 | `OPENAI_API_KEY` | ChatGPT, a [language model](#language-models) |
 | `GEMINI_API_KEY` | Gemini, a language model |
 | `ANTHROPIC_API_KEY` | Claude, a language model |
+| `TABBY_API_KEY` | TabbyAPI, a [local engine](#local-engines). It shows the key when it starts |
 
 The address of a LibreTranslate service is set in `shl-config.json`, not in an
 environment variable: `providers.local.url` for the Local provider and
@@ -197,6 +198,8 @@ models have a section of their own, `language_models`, beside `providers`:
 | Service | API key in `.env` | Where the texts go |
 | --- | --- | --- |
 | `Ollama` | none | They stay on this computer |
+| `llama.cpp`, `LM Studio`, `vLLM`, `LocalAI`, `KoboldCpp`, `llamafile`, `SGLang` | none | They stay on this computer. See [Local engines](#local-engines) |
+| `TabbyAPI` | `TABBY_API_KEY` | They stay on this computer |
 | `ChatGPT` | `OPENAI_API_KEY` | To OpenAI. You pay for the tokens |
 | `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
 | `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
@@ -208,9 +211,9 @@ for translating. The [audit](#audit) has its own, so one can be on without the o
 | --- | --- | --- |
 | `enabled` | `false` | Use the model for translation |
 | `model` | none | Name of the model, or a pattern. See [Choosing the model](#choosing-the-model) |
-| `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13 | Order together with the services in `providers`, the smallest number first |
+| `priority` | Ollama 10, ChatGPT 11, Gemini 12, Claude 13, local engines from 14 on | Order together with the services in `providers`, the smallest number first |
 | `group_size` | 20 | How many texts are translated at once when a program is preloaded |
-| `timeout` | Ollama 300, others 60 | Seconds to wait for an answer. `ui_text()` waits at most 30 |
+| `timeout` | Ollama and local engines 300, others 60 | Seconds to wait for an answer. `ui_text()` waits at most 30 |
 | `retry`, `retry_delay` | 3, 10.0 | How many times a question is asked at most, and the seconds between |
 | `requires_env` | see above | Name of the API key in `.env` |
 
@@ -230,6 +233,52 @@ for translating. The [audit](#audit) has its own, so one can be on without the o
 - It may address the user formally in one text and informally in another. The
   `formality` of a `TranslationRequest` is told to the model.
 - See also [Costs](#costs) and [Privacy](#privacy). They are the same as in the audit.
+
+### Local engines
+
+These programs run a language model on your own computer, as Ollama does. They all have the same
+interface, that of OpenAI, so SHL asks them in the same way. Turn one on with its name in
+`language_models` for translating, or in `audit`:
+
+```json
+"language_models": {
+    "llama.cpp": {
+        "enabled": true,
+        "model": "the name that shl audit --models llama.cpp shows"
+    }
+}
+```
+
+The address is in `~/.config/shl/shl-config.json`. It is needed only if the engine is not in its
+usual address:
+
+```json
+"providers": {
+    "llama_cpp": { "url": "http://localhost:8080" }
+}
+```
+
+| Engine | Setting of the address | Default |
+| --- | --- | --- |
+| `llama.cpp` | `providers.llama_cpp.url` | `http://localhost:9931`. Older versions use port 8080 |
+| `LM Studio` | `providers.lm_studio.url` | `http://localhost:1234` |
+| `vLLM` | `providers.vllm.url` | `http://localhost:8000` |
+| `LocalAI` | `providers.localai.url` | `http://localhost:8080` |
+| `KoboldCpp` | `providers.koboldcpp.url` | `http://localhost:5001` |
+| `llamafile` | `providers.llamafile.url` | `http://localhost:8080` |
+| `SGLang` | `providers.sglang.url` | `http://localhost:30000` |
+| `TabbyAPI` | `providers.tabbyapi.url` | `http://localhost:5000`, the same as that of LibreTranslate |
+
+- SHL accepts only an address on this computer or in the internal network, and only the ports in
+  the table, 11434, 80 and 443.
+- If you have set a key for an engine, write its name to `requires_env`, such as
+  `["MY_ENGINE_KEY"]`, and the key to `.env`.
+- The model must be able to follow a JSON schema. SHL does not use an answer of another form.
+- SHL asks a model that thinks before its answer not to do so. If it still does, the answer may
+  not fit in the limit, and the text stays untranslated.
+- The engines do not tell how old a model is, so `model` must be an exact name.
+- Only llama.cpp has been tried for real. The others follow their documentation and code. See
+  [Testing](../development/testing.md#local-engines).
 
 ### Translation memory
 
@@ -331,12 +380,14 @@ the services.
 
 ## Audit
 
-`shl audit` uses a language model. It has the same four services as the
+`shl audit` uses a language model. It has the same services as the
 [translation](#language-models), but its own settings:
 
 | Service | API key in `.env` | Where the texts go |
 | --- | --- | --- |
 | `Ollama` | none | They stay on this computer |
+| `llama.cpp`, `LM Studio`, `vLLM`, `LocalAI`, `KoboldCpp`, `llamafile`, `SGLang` | none | They stay on this computer. See [Local engines](#local-engines) |
+| `TabbyAPI` | `TABBY_API_KEY` | They stay on this computer |
 | `ChatGPT` | `OPENAI_API_KEY` | To OpenAI. You pay for the tokens |
 | `Gemini` | `GEMINI_API_KEY` | To Google. The price depends on your plan |
 | `Claude` | `ANTHROPIC_API_KEY` | To Anthropic. You pay for the tokens |
@@ -375,9 +426,9 @@ scores of two models cannot be compared.
 | `sample_rate` | 1.0 | Share of the texts to audit. `0.2` audits a fifth, always the same texts |
 | `suggest` | `false` | Is a correction asked for the flagged translations. `shl audit --accept` always asks for them |
 | `timeout` | 300 | How many seconds to wait for the answer to one group. The first one is slow in Ollama, because it loads the model |
-| `retry`, `retry_delay` | 2, 2.0 (Ollama)<br>3, 10.0 (others) | How many times to try again when the service does not answer, and the seconds between |
+| `retry`, `retry_delay` | 2, 2.0 (Ollama and local engines)<br>3, 10.0 (others) | How many times to try again when the service does not answer, and the seconds between |
 | `requires_env` | see above | Name of the API key in `.env` |
-| `priority` | Ollama 1, ChatGPT 2, Gemini 3, Claude 4 | The smallest number is used if several services are on |
+| `priority` | Ollama 1, ChatGPT 2, Gemini 3, Claude 4, local engines from 5 on | The smallest number is used if several services are on |
 
 ### Choosing the model
 
@@ -395,8 +446,8 @@ Then set `model` in one of two ways:
 | An exact name | Always the same model. If the service removes it, the audit tells you and stops |
 | A pattern with `*`, such as `claude-sonnet-*` | The newest model that matches. SHL asks the service at the start of every audit |
 
-- A pattern works with ChatGPT and Claude, which tell when a model was published. Gemini and
-  Ollama do not tell it. Google has names of its own that always mean the newest model, such as
+- A pattern works with ChatGPT and Claude, which tell when a model was published. Gemini, Ollama
+  and the local engines do not tell it. Google has names of its own that always mean the newest model, such as
   `gemini-flash-lite-latest`.
 - Use a pattern that matches only one family of models. A new model of another family can cost
   many times more. `shl audit --models` marks the model in use with `*`.
@@ -423,7 +474,7 @@ the settings of your account in the service.
 
 The original texts and their contexts, and in an audit the translations, are sent to the service
 that is used. Read its terms before you send texts that are not public. A
-free plan can have other terms than a paid one. With Ollama nothing leaves the computer.
+free plan can have other terms than a paid one. With Ollama and the local engines nothing leaves the computer.
 
 ### Accuracy
 
@@ -435,7 +486,7 @@ a model of 30 billion parameters found 60 of 61 errors, and one of 12 billion 48
 
 The address of Ollama is `providers.ollama.url` in `shl-config.json`. By default it is
 `http://localhost:11434`. Only an address on this computer or in the internal network is
-accepted.
+accepted. The addresses of the other engines are in [Local engines](#local-engines).
 
 The scores are in `~/.config/shl/audits.sql`. It has only a hash of each text and translation,
 but the reasons and the suggestions of the model are saved as they are.

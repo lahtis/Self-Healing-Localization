@@ -61,11 +61,13 @@ def make_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return strict
 
 
-def _read_message(body: str | None) -> str:
+def read_message(body: str | None) -> str:
     """Return the explanation of the service in its error, or ""."""
     try:
-        message = json.loads(body or "")["error"]["message"]
-    except (ValueError, KeyError, TypeError):
+        reply = json.loads(body or "")
+        error = reply.get("error") or reply
+        message = error if isinstance(error, str) else error["message"]
+    except (ValueError, KeyError, TypeError, AttributeError):
         return ""
 
     letters = (letter if letter.isprintable() else " " for letter in str(message))
@@ -168,7 +170,7 @@ class CloudService(ABC):
                 f"{self.name} did not accept the key in {self.key_variable}"
             )
 
-        message = (_read_message(error.response_body) or str(error)).replace(
+        message = (read_message(error.response_body) or str(error)).replace(
             self._key, "***"
         )
 

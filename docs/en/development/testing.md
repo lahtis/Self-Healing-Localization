@@ -60,6 +60,25 @@ DeepL and MyMemory kept both forms every time.
 header, the address or the body. The rules of its server are written from the
 code of SHL, not by the services.
 
+### Local engines
+
+Status on 2026-12-30. All of them get the same question in the form of OpenAI, with the JSON schema
+of the answer in `response_format`.
+
+| Engine | Status | What was checked |
+| --- | --- | --- |
+| llama.cpp | Live, version 1.1.1-dev | Twelve texts into Finnish, an audit, the list of models, a required key, a missing key, and a group whose answer did not fit in the context |
+| LM Studio | From its [documentation](https://lmstudio.ai/docs/developer/openai-compat/structured-output) | The form of the schema. It says that models under 7 billion parameters may not follow one |
+| vLLM | From its [documentation](https://docs.vllm.ai/en/latest/features/structured_outputs.html) and code | The form of the schema, `seed` and `chat_template_kwargs` |
+| LocalAI | From its [code](https://github.com/mudler/LocalAI) | The form of the schema, the port and the header of the key |
+| KoboldCpp | From its [code](https://github.com/LostRuins/koboldcpp) | The form of the schema, the port and the header of the key |
+| llamafile | From its [documentation](https://docs.mozilla.ai/llamafile/using-llamafile/api.md) | The port and the header of the key. It uses the server of llama.cpp, so the schema should work in the same way |
+| SGLang | From its [documentation](https://docs.sglang.io/advanced_features/structured_outputs.html) and code | The form of the schema, `seed` and `chat_template_kwargs`. The port comes from the Policy Editor |
+| TabbyAPI | From its [code](https://github.com/theroyallab/tabbyAPI) | The form of the schema, the port and the header of the key |
+
+The same class was also tried with the OpenAI interface of Ollama. `tests/test_local_engines.py`
+uses a server of its own that answers in the form of OpenAI.
+
 ## What a context does
 
 A short text can have several meanings. On 2026-12-29, 18 words of user interfaces were

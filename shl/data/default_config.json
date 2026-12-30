@@ -37,6 +37,30 @@
         "ollama": {
             "url": "http://localhost:11434"
         },
+        "llama_cpp": {
+            "url": "http://localhost:9931"
+        },
+        "lm_studio": {
+            "url": "http://localhost:1234"
+        },
+        "vllm": {
+            "url": "http://localhost:8000"
+        },
+        "localai": {
+            "url": "http://localhost:8080"
+        },
+        "koboldcpp": {
+            "url": "http://localhost:5001"
+        },
+        "llamafile": {
+            "url": "http://localhost:8080"
+        },
+        "sglang": {
+            "url": "http://localhost:30000"
+        },
+        "tabbyapi": {
+            "url": "http://localhost:5000"
+        },
         "yandex": {
             "folder_id": null
         }

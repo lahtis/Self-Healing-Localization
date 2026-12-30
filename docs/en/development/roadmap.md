@@ -26,6 +26,7 @@ These are settled. Do not plan against them.
 | What | Why |
 | --- | --- |
 | Test ChatGPT and Claude as translators | Only Gemini and Ollama have [translated](testing.md#how-well-a-language-model-translates) real texts |
+| Try LM Studio, vLLM, LocalAI, KoboldCpp, llamafile, SGLang and TabbyAPI | They have been made from their documentation and code. See [Testing](testing.md#local-engines) |
 | Test Google, Microsoft, Papago and Yandex with real keys | They have been checked only against mock servers. See [Testing](testing.md) |
 
 ## Gaps in the code
@@ -102,26 +103,11 @@ the language models and `shl-config.json` were the same in both.
 | What | Why |
 | --- | --- |
 | Release a version newer than 0.6.0 | The Language models and Audit views have no effect with 0.6.0. The editor also has to be released: the views are not in its version 0.6.1 |
-| Support more local engines | See below |
 | Detect the language with a language model | The editor waits for it. SHL reads the detection services only from `providers`. It needs a question that is answered with the code of the language, `detection_enabled` and `detection_priority` in `language_models`, and detection that reads them |
 
-**Local engines.** The editor can add llama.cpp, LM Studio, vLLM, LocalAI, KoboldCpp, llamafile,
-SGLang and TabbyAPI, but SHL has only Ollama. If the editor does not see SHL, it offers all of them
-with a warning. Tried with vLLM: the audit stops in an error that tells the services SHL has. In
-translating the engine is skipped, and the message only tells that no service is on. SHL needs:
-
-- One service for the engines that have the interface of OpenAI, `/v1/models` and
-  `/v1/chat/completions`. It has to be checked for each engine that the answer follows a JSON
-  schema
-- The engines as data and not in the code, with the same names as in the editor, such as `vLLM`, and
-  the address in the same place, such as `providers.vllm.url`
-- The default settings of the engines in `default_language_models.json` and
-  `default_audit.json`. The editor reads from them which engines SHL supports
-- The usual ports of llama.cpp (9931), LM Studio (1234), KoboldCpp (5001) and SGLang (30000).
-  SHL does not allow them now
-- The key of TabbyAPI, `TABBY_API_KEY`. Its usual port 5000 is the same as that of LibreTranslate
-- Until then, a clear message in translating when `language_models` has a service that SHL does
-  not know
+**Local engines.** Done: SHL has the same engines as the editor, with the same names and addresses.
+They are only [data](../guides/configuration.md#local-engines), and one class asks them all. Only
+llama.cpp has been [tried for real](testing.md#local-engines).
 
 ### What the editor could do
 
@@ -138,7 +124,8 @@ These belong to the editor and are only proposals:
 
 The editor reads these from SHL. If one of them changes, the editor must be changed too:
 
-- `default_language_models.json` and `default_audit.json` in `shl/data/`
+- `default_language_models.json` and `default_audit.json` in `shl/data/`. The editor reads from
+  them which engines SHL has
 - `shl.config.provider_capabilities` and `shl.utils.safe_local_http`
 - The tables of `~/.config/shl/usages.sql`
 - The names of the files and settings in `~/.config/shl/`

@@ -47,7 +47,7 @@ python3 -m venv --system-site-packages .venv
 | View | What it is for |
 | --- | --- |
 | Translation | The services that translate texts, and their order |
-| Language models | Ollama, ChatGPT, Gemini and Claude as translators |
+| Language models | Ollama, ChatGPT, Gemini, Claude and [local engines](configuration.md#local-engines) as translators |
 | Detection | The services that detect the language of a text, and their order |
 | Audit | The language models that give scores to the finished translations |
 | Memory | The optional translation memory at MyMemory.dev |
@@ -91,9 +91,8 @@ not translate. The settings are explained in
 [Configuration](configuration.md#language-models).
 
 **Menu → Add → Add local engine…** takes a model on your own computer into use in one window.
-SHL supports only Ollama for now. If the editor does not find SHL, it also offers other engines,
-such as llama.cpp and vLLM, with a warning. They do not work with SHL yet. See the
-[roadmap](../development/roadmap.md#shl-policy-editor).
+It has Ollama and the other [local engines](configuration.md#local-engines), such as llama.cpp and
+LM Studio. SHL 0.6.0 and older have only Ollama.
 
 ## Audit
 
@@ -118,6 +117,8 @@ Local, Ollama and LibreTranslateCommunity have a card for the address of the ser
   `~/.config/shl/shl-config.json`.
 - **Ollama** has the same card in the Language models and Audit views. The address is saved to
   `providers.ollama.url` in the same file. If it is empty, SHL uses `http://localhost:11434`.
+  The other local engines have a card too, and their own
+  [settings](configuration.md#local-engines) for the address.
 - **LibreTranslateCommunity** can have several servers. SHL tries them in order.
   The list is empty at first, and SHL skips the service until you add a server. It is
   saved to `~/.config/shl/libretranslate_endpoints.json`.
@@ -125,7 +126,7 @@ Local, Ollama and LibreTranslateCommunity have a card for the address of the ser
 These changes do not belong to the project, so Ctrl+S is not needed for them.
 
 An address must be public and start with `https://`, or be on your own computer, such
-as `http://localhost:5000`. Local and Ollama accept only the latter.
+as `http://localhost:5000`. Local, Ollama and the other local engines accept only the latter.
 
 ## Projects
 

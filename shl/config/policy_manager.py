@@ -18,6 +18,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import TYPE_CHECKING, Any
 
+from shl.config.config_check import similar_name
 from shl.config.provider_capabilities import (
     PROVIDER_ALLOW,
     PROVIDER_CAPABILITIES,
@@ -39,7 +40,8 @@ DEFAULT_ENV_PATH = Path.home() / ".config" / "shl" / ".env"
 logger = logging.getLogger(__name__)
 
 
-def _read_model_defaults() -> dict[str, Any]:
+def read_model_defaults() -> dict[str, Any]:
+    """Return the default settings of the language models, by the service."""
     defaults: dict[str, Any] = json.loads(
         DEFAULT_MODELS_PATH.read_text(encoding="utf-8")
     )
@@ -69,7 +71,7 @@ class ConfigManager:
 
         self._lock = threading.RLock()
         self._config: dict[str, Any] = {}
-        self._model_defaults = _read_model_defaults()
+        self._model_defaults = read_model_defaults()
 
         self._last_mtime: float = 0.0
         self._last_env_mtime: float = 0.0
@@ -184,6 +186,8 @@ class ConfigManager:
                 self._last_mtime = mtime
                 callback_config = deepcopy(self._config)
 
+            self._check_model_names(callback_config)
+
             for callback in list(self._callbacks):
                 try:
                     callback(callback_config)
@@ -199,6 +203,29 @@ class ConfigManager:
                 exc,
             )
             return False
+
+    def _check_model_names(self, config: dict[str, Any]) -> None:
+        """Tell about a language model that is on but that SHL does not have."""
+        models = config.get("language_models")
+
+        if not isinstance(models, dict):
+            return
+
+        known = sorted(self._model_defaults)
+
+        for name, given in models.items():
+            if (
+                name in self._model_defaults
+                or not isinstance(given, dict)
+                or given.get("enabled") is not True
+            ):
+                continue
+
+            meant = similar_name(name, known)
+            hint = f"Did you mean '{meant}'?" if meant else f"It has: {', '.join(known)}"
+            logger.warning(
+                "%s: SHL has no language model service '%s'. %s", self.path, name, hint
+            )
 
     def _create_default_config(self) -> None:
         provider_defaults = {
@@ -352,7 +379,7 @@ class ConfigManager:
                     "retry_delay": 2.0,
                 },
             },
-            "language_models": _read_model_defaults(),
+            "language_models": read_model_defaults(),
             "audit": json.loads(DEFAULT_AUDIT_PATH.read_text(encoding="utf-8")),
         }
 

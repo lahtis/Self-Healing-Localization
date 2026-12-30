@@ -197,12 +197,16 @@ def test_structure_is_the_same_as_in_the_providers(tmp_path):
     assert not any(values["enabled"] for values in audits.values())
 
 
-def test_each_service_is_turned_on_and_off(keys):
+def test_each_service_is_turned_on_and_off(keys, monkeypatch):
+    for values in DEFAULTS.values():
+        for key in values["requires_env"]:
+            monkeypatch.setenv(key, "key")
+
     everything = {
         name: {"enabled": True, "model": "m"} for name in SERVICES
     }
 
-    for name in ["Ollama", *CLOUD]:
+    for name in DEFAULTS:
         assert read_settings(everything, SERVICES).service == name
         everything[name]["enabled"] = False
 

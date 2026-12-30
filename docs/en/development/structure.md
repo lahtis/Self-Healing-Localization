@@ -26,6 +26,7 @@ shl/
 │       │   ├── translator.py    The question to the model, and its answer
 │       │   ├── services.py      The services, and asking about a group of texts
 │       │   ├── ollama.py        Asks a model in Ollama
+│       │   ├── local_engine.py  Asks llama.cpp, LM Studio, vLLM and other local engines
 │       │   ├── cloud.py         Asks ChatGPT, Gemini or Claude, and counts the tokens
 │       │   ├── models.py        Finds the newest model that matches a pattern
 │       │   └── settings.py      The settings that every service needs

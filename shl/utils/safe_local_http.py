@@ -26,6 +26,7 @@ import json
 import ssl
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import NoReturn
 from urllib.parse import urlsplit
 
@@ -51,7 +52,21 @@ _ALLOWED_LOCAL_HOSTS = {
     "libretranslate.internal",
 }
 
-_ALLOWED_LOCAL_PORTS = {80, 443, 8000, 8080, 11434, 5000}
+_DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "data" / "default_config.json"
+
+
+def _read_usual_ports() -> set[int]:
+    """Return the ports of the local servers in the default settings."""
+    providers = json.loads(_DEFAULT_CONFIG.read_text(encoding="utf-8"))["providers"]
+    addresses = [urlsplit(values.get("url") or "") for values in providers.values()]
+    return {
+        address.port
+        for address in addresses
+        if address.hostname in _ALLOWED_LOCAL_HOSTS and address.port
+    }
+
+
+_ALLOWED_LOCAL_PORTS = {80, 443, 8000, 8080} | _read_usual_ports()
 
 # Numeric loopback addresses do not require DNS resolution.
 _LOOPBACK_LITERALS = {"127.0.0.1", "::1"}
@@ -246,6 +261,7 @@ def safe_local_http_post(
     url: str,
     json_data: dict,
     timeout: float = DEFAULT_TIMEOUT,
+    extra_headers: dict[str, str] | None = None,
 ) -> dict:
     """POST JSON to an approved local/internal endpoint.
 
@@ -272,6 +288,7 @@ def safe_local_http_post(
     headers = {
         "Content-Type": "application/json; charset=utf-8",
         "User-Agent": SHL_USER_AGENT,
+        **(extra_headers or {}),
     }
 
     req = urllib.request.Request(

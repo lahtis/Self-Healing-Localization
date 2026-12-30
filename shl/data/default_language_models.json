@@ -44,5 +44,87 @@
         "requires_env": [
             "ANTHROPIC_API_KEY"
         ]
+    },
+    "llama.cpp": {
+        "enabled": false,
+        "priority": 14,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "LM Studio": {
+        "enabled": false,
+        "priority": 15,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "vLLM": {
+        "enabled": false,
+        "priority": 16,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "LocalAI": {
+        "enabled": false,
+        "priority": 17,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "KoboldCpp": {
+        "enabled": false,
+        "priority": 18,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "llamafile": {
+        "enabled": false,
+        "priority": 19,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "SGLang": {
+        "enabled": false,
+        "priority": 20,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": []
+    },
+    "TabbyAPI": {
+        "enabled": false,
+        "priority": 21,
+        "model": "",
+        "group_size": 20,
+        "timeout": 300,
+        "retry": 3,
+        "retry_delay": 10.0,
+        "requires_env": [
+            "TABBY_API_KEY"
+        ]
     }
 }
