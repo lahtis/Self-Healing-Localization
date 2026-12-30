@@ -140,8 +140,6 @@ llama.cpp has been [tried for real](testing.md#local-engines).
 
 These belong to the editor and are only proposals:
 
-- Correcting the help "Environment variables". It says that the editor reads only the key of DeepL, but
-  sharing and fetching the glossary reads also `MYMEMORY_DEV_API_KEY`. The Finnish help says the same
 - Two of its tests, about port 1234 of LM Studio, fail when the tests can see SHL, because SHL accepts
   the ports of all the engines for every engine. Without SHL all 295 pass
 
