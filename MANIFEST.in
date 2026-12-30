@@ -24,8 +24,6 @@ recursive-include docs *.yaml
 # Example data (optional - for users to see structure)
 recursive-include examples *.py
 recursive-include examples *.json
-recursive-include locales *.json
-recursive-include prompts *.json
 
 # Exclude unnecessary files
 global-exclude *.pyc
