@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The README tells how to install SHL from the PPA and from the Debian package in the releases on
+  Codeberg, in English and in Finnish.
 - A Debian package, `python3-shl`. `scripts/build-deb.sh` builds it, and `scripts/publish-ppa.sh`
   makes the source packages of four Ubuntu series and sends them to the same PPA as the SHL Policy
   Editor.

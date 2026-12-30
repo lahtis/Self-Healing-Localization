@@ -38,11 +38,39 @@ them to a JSON file.
 
 SHL needs Python 3.10 or newer.
 
+### With pip
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install self-healing-localization
 ```
+
+### From the PPA
+
+For Ubuntu 24.04 or newer and Linux Mint 22 or newer. The SHL Policy Editor is in the same PPA.
+
+```bash
+sudo add-apt-repository ppa:lahtis/shl-policy-editor
+sudo apt update
+sudo apt install python3-shl
+```
+
+### From a Debian package
+
+Download the file `python3-shl_<version>_all.deb` from the
+[releases on Codeberg](https://codeberg.org/lahtis/Self_Healing_Localization/releases), and install it
+in the folder where you saved it:
+
+```bash
+sudo apt install ./python3-shl_*_all.deb
+```
+
+This package is not updated by itself, as the one from the PPA is.
+
+The PPA and the Debian package install SHL for the whole system, with the commands `shl`,
+`shl-extract` and `shl-gui` and their manual pages. A virtual environment sees them only if it was
+made with `--system-site-packages`.
 
 ---
 

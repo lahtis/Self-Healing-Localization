@@ -8,6 +8,9 @@ source venv/bin/activate
 pip install self-healing-localization
 ```
 
+On Ubuntu, Linux Mint and Debian you can also use the PPA or a Debian package. See the
+[README](../../../README.md#installation).
+
 ## 2. Write the texts
 
 ```python

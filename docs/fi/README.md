@@ -8,11 +8,39 @@ Tarkemmat ohjeet ovat [englanniksi](../en/README.md).
 
 SHL tarvitsee Pythonin version 3.10 tai uudemman.
 
+### Pipillä
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install self-healing-localization
 ```
+
+### PPA:sta
+
+Ubuntu 24.04:ään, Linux Mint 22:een ja uudempiin. SHL Policy Editor on samassa PPA:ssa.
+
+```bash
+sudo add-apt-repository ppa:lahtis/shl-policy-editor
+sudo apt update
+sudo apt install python3-shl
+```
+
+### Debian-paketista
+
+Lataa tiedosto `python3-shl_<versio>_all.deb`
+[Codebergin julkaisusivulta](https://codeberg.org/lahtis/Self_Healing_Localization/releases) ja asenna se
+kansiossa, johon tallensit sen:
+
+```bash
+sudo apt install ./python3-shl_*_all.deb
+```
+
+Tämä paketti ei päivity itsestään, toisin kuin PPA:sta asennettu.
+
+PPA ja Debian-paketti asentavat SHL:n koko järjestelmään: kirjaston, komennot `shl`, `shl-extract` ja
+`shl-gui` sekä niiden ohjesivut. Virtuaaliympäristö näkee ne vain, jos se on luotu valinnalla
+`--system-site-packages`.
 
 ## Peruskäyttö
 
