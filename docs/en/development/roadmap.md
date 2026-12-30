@@ -33,6 +33,7 @@ These are settled. Do not plan against them.
 
 | Area | Gap | Proposal |
 | --- | --- | --- |
+| Language detection | Google, Microsoft, Papago, Yandex and LibreTranslate can [detect a language](service_features.md), but SHL has it only for DetectLanguage, DeepL and the language models | Start with Local, because it is free and the texts stay on the computer |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Decide first where the rules come from |
 
 ## Audit
@@ -118,8 +119,8 @@ These belong to the editor and are only proposals:
   they need since 0.7.0, which is on PyPI
 - The language models in the Detection view, with a switch of their own. SHL has it in the
   next version
-- MyMemory out of the Detection view. It cannot detect languages, and SHL now has that in
-  `provider_capabilities`
+- The corrected [features of the services](service_features.md) in its own copy of
+  `provider_capabilities`. For example, MyMemory cannot detect languages
 - A view for the [glossary](../guides/usage.md#glossary): show, add, remove, export and import
 - Setting the [usage limits](../guides/configuration.md#usage-limits). The view only shows them
 - The `general` section of `shl-config.json`: the language and whether machine translation is on.

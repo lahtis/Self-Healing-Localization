@@ -31,18 +31,17 @@ Description:
 # Provider technical capabilities
 # ---------------------------------------------------------------------------
 #
-# True  = provider supports the capability
-# False = provider does not support the capability
-# None  = capability is currently unknown / not verified
-#
-# These values describe the provider itself, not SHL policy.
+# These describe the interface of the service that SHL uses, such as Basic (v2)
+# of Google, and not SHL itself or the policy. Every value comes from the
+# official documentation of the service. The sources are in
+# docs/en/development/service_features.md. Do not add a value from memory.
 
-PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
+PROVIDER_CAPABILITIES: dict[str, dict[str, bool]] = {
     "DeepL": {
         "html": True,
         "glossary": True,
         "formality": True,
-        "contextual_suggestions": False,
+        "contextual_suggestions": True,
         "honorific": False,
         "language_detection": True,
         "document_translation": True,
@@ -53,7 +52,7 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
     "Papago": {
         "html": False,
         "glossary": True,
-        "formality": True,
+        "formality": False,
         "contextual_suggestions": False,
         "honorific": True,
         "language_detection": True,
@@ -65,18 +64,18 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
     "Google": {
         "html": True,
         "glossary": False,
-        "formality": True,
-        "contextual_suggestions": True,
+        "formality": False,
+        "contextual_suggestions": False,
         "honorific": False,
         "language_detection": True,
-        "document_translation": True,
+        "document_translation": False,
         "website_translation": False,
         "batch_translation": True,
     },
 
     "LibreTranslate": {
         "html": True,
-        "glossary": False,
+        "glossary": True,
         "formality": False,
         "contextual_suggestions": False,
         "honorific": False,
@@ -88,7 +87,7 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
 
     "LibreTranslateCommunity": {
         "html": True,
-        "glossary": False,
+        "glossary": True,
         "formality": False,
         "contextual_suggestions": False,
         "honorific": False,
@@ -105,15 +104,15 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
         "contextual_suggestions": False,
         "honorific": False,
         "language_detection": False,
-        "document_translation": True,
+        "document_translation": False,
         "website_translation": False,
-        "batch_translation": True,
+        "batch_translation": False,
     },
 
     "MicrosoftTranslator": {
         "html": True,
-        "glossary": True,
-        "formality": True,
+        "glossary": False,
+        "formality": False,
         "contextual_suggestions": False,
         "honorific": False,
         "language_detection": True,
@@ -125,13 +124,13 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
     "Yandex": {
         "html": True,
         "glossary": True,
-        "formality": None,
-        "contextual_suggestions": None,
-        "honorific": None,
+        "formality": False,
+        "contextual_suggestions": False,
+        "honorific": False,
         "language_detection": True,
-        "document_translation": None,
-        "website_translation": None,
-        "batch_translation": None,
+        "document_translation": False,
+        "website_translation": False,
+        "batch_translation": True,
     },
 
     "DetectLanguage": {
@@ -145,19 +144,18 @@ PROVIDER_CAPABILITIES: dict[str, dict[str, bool | None]] = {
         "website_translation": False,
         "batch_translation": False,
     },
-    
+
     "Local": {
-        "html": False,
-        "glossary": True,    
-        "formality": True,  
-        "contextual_suggestions": True, 
+        "html": True,
+        "glossary": True,
+        "formality": False,
+        "contextual_suggestions": False,
         "honorific": False,
         "language_detection": True,
-        "document_translation": False,
+        "document_translation": True,
         "website_translation": False,
-        "batch_translation": False,
+        "batch_translation": True,
     },
-
 }
 
 
@@ -213,25 +211,25 @@ SHL_WHITELIST = {
     },
 
     "LibreTranslate": {
-        "html": True,
+        "html": False,
         "glossary": False,
         "formality": False,
-        "contextual_suggestions": True,
+        "contextual_suggestions": False,
         "honorific": False,
-        "language_detection": True,
-        "document_translation": True,
+        "language_detection": False,
+        "document_translation": False,
         "website_translation": False,
         "batch_translation": False,
     },
 
     "LibreTranslateCommunity": {
-        "html": True,
+        "html": False,
         "glossary": False,
         "formality": False,
         "contextual_suggestions": False,
         "honorific": False,
-        "language_detection": True,
-        "document_translation": True,
+        "language_detection": False,
+        "document_translation": False,
         "website_translation": False,
         "batch_translation": False,
     },

@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The table of what each service can do, `provider_capabilities.py`, was checked against the official
+  documentation, and 22 more values were corrected. For example, LibreTranslate has a glossary, and
+  the Basic interface of Google has no formality. The sources are in `service_features.md`.
 - MyMemory is no longer listed as a service that detects languages, because its API needs both
   languages. A new policy file has no detection settings for it, and in an old file they have no
   effect.
