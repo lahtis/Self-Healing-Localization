@@ -11,7 +11,20 @@ import time
 
 from shl.config.policy_manager import ConfigManager
 from shl.engine.errors import ErrorParser
+from shl.engine.errors.codes import (
+    INVALID_RESPONSE,
+    QUOTA_EXCEEDED,
+    SERVICE_UNAVAILABLE,
+    UNKNOWN_ERROR,
+)
+from shl.engine.errors.models import NormalizedError
 from shl.engine.errors.providers import DEEPL, DETECTLANGUAGE
+from shl.engine.translation.language_models.services import SERVICES
+from shl.engine.translation.language_models.settings import (
+    ModelError,
+    ModelLimitError,
+    ModelServiceError,
+)
 
 from .provider_cache import load_cache
 from .providers.base import (
@@ -24,8 +37,12 @@ from .providers.deepl import (
 from .providers.detect_language import (
     DetectLanguageAdapter,
 )
+from .providers.language_model import LanguageModelDetector
 
 logger = logging.getLogger(__name__)
+
+# The names of the language models in the policy file.
+_LANGUAGE_MODEL_NAMES = {name.lower(): name for name in SERVICES}
 
 
 # ---------------------------------------------------------------------------
@@ -117,6 +134,9 @@ def get_provider_priority(
 def _get_policy_provider_name(provider_name: str) -> str:
     """Resolve a provider name to its canonical policy name."""
 
+    if provider_name.lower() in _LANGUAGE_MODEL_NAMES:
+        return _LANGUAGE_MODEL_NAMES[provider_name.lower()]
+
     if _USE_POLICY and _policy is not None:
         config = _policy.get()
         providers = config.get("providers", {})
@@ -199,6 +219,28 @@ def _get_error_parser(provider_name: str) -> ErrorParser:
     return ErrorParser(provider=provider_name)
 
 
+def _make_model_error(service: str, error: ModelError) -> NormalizedError:
+    """Return the error of a language model in the common form."""
+    temporary = isinstance(error, ModelServiceError) and error.temporary
+
+    if isinstance(error, ModelLimitError):
+        code = QUOTA_EXCEEDED
+    elif temporary:
+        code = SERVICE_UNAVAILABLE
+    elif isinstance(error, ModelServiceError):
+        code = UNKNOWN_ERROR
+    else:
+        code = INVALID_RESPONSE
+
+    return NormalizedError(
+        code=code,
+        provider=service,
+        message=str(error),
+        temporary=temporary,
+        retryable=temporary,
+    )
+
+
 # ---------------------------------------------------------------------------
 # PROVIDER FACTORY
 # ---------------------------------------------------------------------------
@@ -211,6 +253,12 @@ def _create_provider(provider_name: str) -> LanguageDetectionProvider:
 
     if provider_name == "deepl":
         return DeepLDetectionAdapter()
+
+    if provider_name in _LANGUAGE_MODEL_NAMES:
+        name = _LANGUAGE_MODEL_NAMES[provider_name]
+        return LanguageModelDetector(
+            name, _policy.get_provider(name) if _policy is not None else {}
+        )
 
     raise ValueError(
         f"Unsupported language detection provider: {provider_name}"
@@ -257,7 +305,7 @@ def detect_language(
         raise RuntimeError(
             "No language detection providers are enabled. "
             "Set `detection_enabled: true` on at least one provider "
-            "in shl-policy-config.json."
+            "or language model in shl-policy-config.json."
         )
 
     logger.info(
@@ -275,12 +323,6 @@ def detect_language(
         retry_count = get_provider_retry(service)
         retry_delay = get_provider_retry_delay(service)
 
-        remaining = total_timeout - (time.time() - start_time)
-        if remaining <= 0:
-            break
-
-        timeout = min(provider_timeout, remaining)
-
         parser = _get_error_parser(service)
 
         # Create the adapter once per provider — construction failures
@@ -297,8 +339,11 @@ def detect_language(
             continue
 
         for attempt in range(retry_count + 1):
-            if time.time() - start_time >= total_timeout:
+            remaining = total_timeout - (time.time() - start_time)
+            if remaining <= 0:
                 break
+
+            timeout = min(provider_timeout, remaining)
 
             try:
                 logger.debug(
@@ -339,10 +384,15 @@ def detect_language(
                 if not isinstance(http_status, int):
                     http_status = None
 
-                normalized_error = parser.parse(
-                    exception=exception,
-                    http_status=http_status,
-                )
+                if isinstance(exception, ModelError):
+                    normalized_error: NormalizedError | None = _make_model_error(
+                        service, exception
+                    )
+                else:
+                    normalized_error = parser.parse(
+                        exception=exception,
+                        http_status=http_status,
+                    )
 
                 if normalized_error is None:
                     logger.warning(

@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A language model can detect the language of a text. It is turned on with `detection_enabled` in
+  `language_models`, separately from translating, and `detection_priority` tells its place in the
+  same queue with the other services. All the services of the language models can be used.
+
 ### Changed
+
+- The time for detecting a language is counted again for every try, so the tries stay
+  better within `total_timeout`.
 
 - The source package no longer takes the files of `locales/` and `prompts/`. They are made when
   SHL is used in the folder, and 0.7.0 had an empty `prompts/fi.json`.

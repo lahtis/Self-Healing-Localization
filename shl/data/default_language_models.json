@@ -2,6 +2,8 @@
     "Ollama": {
         "enabled": false,
         "priority": 10,
+        "detection_enabled": false,
+        "detection_priority": 10,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -12,6 +14,8 @@
     "ChatGPT": {
         "enabled": false,
         "priority": 11,
+        "detection_enabled": false,
+        "detection_priority": 11,
         "model": "",
         "group_size": 20,
         "timeout": 60,
@@ -24,6 +28,8 @@
     "Gemini": {
         "enabled": false,
         "priority": 12,
+        "detection_enabled": false,
+        "detection_priority": 12,
         "model": "",
         "group_size": 20,
         "timeout": 60,
@@ -36,6 +42,8 @@
     "Claude": {
         "enabled": false,
         "priority": 13,
+        "detection_enabled": false,
+        "detection_priority": 13,
         "model": "",
         "group_size": 20,
         "timeout": 60,
@@ -48,6 +56,8 @@
     "llama.cpp": {
         "enabled": false,
         "priority": 14,
+        "detection_enabled": false,
+        "detection_priority": 14,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -58,6 +68,8 @@
     "LM Studio": {
         "enabled": false,
         "priority": 15,
+        "detection_enabled": false,
+        "detection_priority": 15,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -68,6 +80,8 @@
     "vLLM": {
         "enabled": false,
         "priority": 16,
+        "detection_enabled": false,
+        "detection_priority": 16,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -78,6 +92,8 @@
     "LocalAI": {
         "enabled": false,
         "priority": 17,
+        "detection_enabled": false,
+        "detection_priority": 17,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -88,6 +104,8 @@
     "KoboldCpp": {
         "enabled": false,
         "priority": 18,
+        "detection_enabled": false,
+        "detection_priority": 18,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -98,6 +116,8 @@
     "llamafile": {
         "enabled": false,
         "priority": 19,
+        "detection_enabled": false,
+        "detection_priority": 19,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -108,6 +128,8 @@
     "SGLang": {
         "enabled": false,
         "priority": 20,
+        "detection_enabled": false,
+        "detection_priority": 20,
         "model": "",
         "group_size": 20,
         "timeout": 300,
@@ -118,6 +140,8 @@
     "TabbyAPI": {
         "enabled": false,
         "priority": 21,
+        "detection_enabled": false,
+        "detection_priority": 21,
         "model": "",
         "group_size": 20,
         "timeout": 300,

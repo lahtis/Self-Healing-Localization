@@ -137,7 +137,7 @@ SECTIONS = (
         "Language detection",
         "shl.engine.language_detection.detection_router",
         ("detect_language",),
-        "Set `detection_enabled` to `true` for at least one service in the policy.",
+        "Set `detection_enabled` to `true` for at least one service or language model in the policy.",
     ),
     Section("LanguageValidator", "shl", ("LanguageValidator",)),
     Section(

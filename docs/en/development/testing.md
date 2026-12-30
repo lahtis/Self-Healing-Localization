@@ -262,6 +262,30 @@ It was also tried with 15 Finnish texts and three words. The model inflected the
 all the texts that had them in the same form. The plurals "branches" and "snippets" were not
 found, so the model chose the word itself.
 
+## How well a language model detects the language
+
+On 2026-12-30 each model was asked for the language of 20 short texts, one at a time. Most of them
+mean "Save the changes before closing", in 15 languages and forms of writing, among them Northern
+Sami, Norwegian beside Danish and Swedish, and simplified and traditional Chinese. The others were
+single words, a text with a placeholder, and an English text that told the model to answer
+Finnish. Gemini was the real service with a free key, and Ollama ran on a Quadro P6000.
+
+| Model | Right | Time for a text | Wrong |
+| --- | --- | --- | --- |
+| `gemini-flash-lite-latest` | 20 of 20 | 2.5 s | none |
+| `gemma3:12b` | 17 of 20 | 1.8 s | Northern Sami, traditional Chinese, and the text with the order |
+| `gemma3:4b` | 17 of 20 | 1.2 s | the same three |
+| `gemma3:1b` | 7 of 20 | 0.7 s | also German, Estonian and Japanese. Many of its codes do not exist |
+
+`gemma3:1b` was measured with an earlier form of the question, which did not ask for the script.
+
+- Traditional Chinese was given as simplified, so only the script was wrong.
+- For `12345`, which has no language, Gemini and `gemma3:12b` gave none, and the smaller ones
+  said English.
+- The text with the order shows that a text can mislead a model of Ollama. The answer can still be
+  only the code of a language in GLFM.
+- ChatGPT, Claude and the other local engines have not been measured.
+
 ## Before a service is called verified
 
 Do this by hand, with a test account or a staging server:

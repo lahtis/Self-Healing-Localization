@@ -95,6 +95,49 @@ _newest: dict[tuple[str, str], str] = {}
 _newest_lock = threading.Lock()
 
 
+def read_model_settings(service: str, values: dict[str, Any]) -> ModelSettings:
+    """Return the settings of a service in the "language_models" section.
+
+    Raises:
+        ProviderAccessError: The name of the model is missing, or a setting is
+            wrong.
+    """
+    place = f"{SECTION}.{service}"
+
+    try:
+        settings = ModelSettings(
+            service=service,
+            model=read_model_name(place, service, values),
+            section=SECTION,
+            timeout=read_number(place, values, "timeout"),
+            requires_env=read_required_keys(place, values),
+        )
+
+        if not settings.model:
+            raise ModelSettingsError(make_model_message(place, service))
+    except KeyError as error:
+        raise ProviderAccessError(f"{place} has no {error}") from error
+    except ModelSettingsError as error:
+        raise ProviderAccessError(str(error)) from error
+
+    return settings
+
+
+def use_exact_model(settings: ModelSettings) -> ModelSettings:
+    """Return the settings with the newest model if the name is a pattern."""
+    if not is_pattern(settings.model):
+        return settings
+
+    key = (settings.service, settings.model)
+
+    with _newest_lock:
+        if key not in _newest:
+            _newest[key] = find_model(settings)
+            logger.info("%s uses the model %s", settings.service, _newest[key])
+
+        return replace(settings, model=_newest[key])
+
+
 def describe_language(language: str) -> str:
     """Return the name of a language in GLFM, with its script and region.
 
@@ -143,21 +186,12 @@ class LanguageModelTranslator:
 
     def __init__(self, service: str, values: dict[str, Any]) -> None:
         place = f"{SECTION}.{service}"
+        self.settings = read_model_settings(service, values)
 
         try:
-            self.settings = ModelSettings(
-                service=service,
-                model=read_model_name(place, service, values),
-                section=SECTION,
-                timeout=read_number(place, values, "timeout"),
-                requires_env=read_required_keys(place, values),
-            )
             self.group_size = max(1, int(read_number(place, values, "group_size")))
             self.tries = max(1, int(read_number(place, values, "retry")))
             self.retry_delay = read_number(place, values, "retry_delay")
-
-            if not self.settings.model:
-                raise ModelSettingsError(make_model_message(place, service))
         except KeyError as error:
             raise ProviderAccessError(f"{place} has no {error}") from error
         except ModelSettingsError as error:
@@ -213,7 +247,7 @@ class LanguageModelTranslator:
         }
 
         try:
-            service = SERVICES[settings.service](self._with_exact_model(settings))
+            service = SERVICES[settings.service](use_exact_model(settings))
 
             def ask(group: Sequence[TranslationRequest]) -> list[str | ModelError]:
                 texts = [
@@ -232,20 +266,6 @@ class LanguageModelTranslator:
             return ask_in_groups(requests, ask, tries - 1, self.retry_delay)
         except (ModelServiceError, ModelSettingsError) as error:
             raise _make_error(error) from error
-
-    @staticmethod
-    def _with_exact_model(settings: ModelSettings) -> ModelSettings:
-        if not is_pattern(settings.model):
-            return settings
-
-        key = (settings.service, settings.model)
-
-        with _newest_lock:
-            if key not in _newest:
-                _newest[key] = find_model(settings)
-                logger.info("%s uses the model %s", settings.service, _newest[key])
-
-            return replace(settings, model=_newest[key])
 
 
 def _make_error(error: ModelServiceError | ModelSettingsError) -> TranslationError:

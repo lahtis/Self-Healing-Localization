@@ -217,7 +217,7 @@ class ConfigManager:
             if (
                 name in self._model_defaults
                 or not isinstance(given, dict)
-                or given.get("enabled") is not True
+                or not (given.get("enabled") or given.get("detection_enabled"))
             ):
                 continue
 
@@ -678,7 +678,7 @@ class ConfigManager:
         require.
         """
         with self._lock:
-            providers_config = self._config.get("providers", {})
+            providers_config = self._get_services()
             providers = []
 
             for name, config in providers_config.items():
@@ -690,7 +690,10 @@ class ConfigManager:
 
                 capabilities = PROVIDER_CAPABILITIES.get(name, {})
 
-                if not capabilities.get("language_detection", False):
+                # Every language model can detect a language.
+                if name not in self._model_defaults and not capabilities.get(
+                    "language_detection", False
+                ):
                     continue
 
                 requires = config.get("requires_env", [])
@@ -750,7 +753,7 @@ class ConfigManager:
             warnings.append(
                 "No language detection providers are enabled. "
                 "Set `detection_enabled: true` on at least one provider "
-                "if you want automatic language detection."
+                "or language model if you want automatic language detection."
             )
 
         return warnings
