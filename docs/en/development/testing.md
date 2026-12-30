@@ -183,7 +183,7 @@ ones of the audit test: 26 in Finnish, Swedish and German, and 19 in Spanish, to
 
 ### Do related languages help with a small language
 
-On 2026-12-29 `gemini-flash-lite-latest` translated texts of KDE and MediaWiki from English into
+On 2026-12-29 and 2026-12-30 `gemini-flash-lite-latest` translated texts of KDE and MediaWiki from English into
 Northern Sami. It got the same text also in other languages, translated by people. The answers
 were compared with the Northern Sami of the human translators. The score is chrF, from 0 to 100,
 and the range is a 95 % confidence interval of the change.
@@ -192,21 +192,46 @@ and the range is a 95 % confidence interval of the change.
 | --- | --- | --- | --- | --- |
 | Norwegian and Swedish | 700, KDE | 48.2 | 50.3 | +2.2 (0.7 to 3.7) |
 | Finnish and Estonian | 700, KDE | 48.2 | 47.9 | -0.3 (-1.9 to 1.2) |
-| Inari and Skolt Sami | 200, MediaWiki | 59.6 | 62.1 | +2.5 (-0.6 to 5.5) |
+| Inari and Skolt Sami | 702, MediaWiki | 60.9 | 63.1 | +2.2 (0.6 to 3.8) |
 | Southern Sami | 70, MediaWiki | 66.7 | 69.6 | +2.8 (-1.1 to 7.6) |
 
 - **Norwegian and Swedish** helped a little, although they are not related to Northern Sami. In
   texts of three words or more the change was +2.9, and in shorter ones it was not certain. In
   the first 200 texts the change was +4.4, and in the next 500 only +1.3.
 - **Finnish and Estonian** did not help. They are the nearest ones in GLFM that KDE has.
-- **The other Sami languages** may help, but there were too few texts to be sure. There was no
-  human Lule Sami to test.
+- **Inari and Skolt Sami** helped as little as Norwegian and Swedish. In the first 200 texts the
+  change was +2.5, and in the next 502 it was +2.0.
+- **Southern Sami** may help, but there were too few texts to be sure. There was no human Lule
+  Sami to test.
 - **It does not help that the model writes the related language itself first.** This was tried
   with 200 texts in Finnish and Estonian, in Lule and Southern Sami, and in Inari Sami. The change was
   from -0.8 to +0.5.
 - `muse-glimmer:30b-q4_K_M` in Ollama got 26 with and without Finnish and Estonian, in 100 texts.
 - No help was enough. At most 16 % of the KDE texts were the same as those of the human
   translators, so somebody who knows the language must still read them.
+
+### Do translated words help with a small language
+
+On 2026-12-30 the same model translated 300 KDE texts of three words or more into Northern Sami.
+With each text it got the human translations of the short KDE texts, of one or two words, that
+are inside it. There were 1.6 of them in a text on average. To see whether any examples would
+help, it also got as many human translations that have nothing to do with the text.
+
+| Help | Score | Change | Same as the human text |
+| --- | --- | --- | --- |
+| None | 48.7 | | 9 |
+| Unrelated words | 51.2 | +2.5 (0.8 to 4.2) | 13 |
+| Words of the text | 58.5 | +9.7 (7.5 to 12.0) | 18 |
+
+- **The right words helped much more than related languages.** They were 7.2 better than unrelated
+  words (5.0 to 9.5).
+- The model used the words too much as they were given. The given form was in the answer 295 times
+  of 489, and in the human text 212 times. The model was told to inflect them.
+- The words and the texts to compare with are from the same program, so a part of the change is
+  that the model chose the same word as KDE. That is the purpose of a glossary, but the score does
+  not tell whether the grammar is right. Nobody who knows the language has read the answers.
+- Only one model and one language were measured. SHL does not do this yet. See the
+  [roadmap](roadmap.md#ideas-for-later).
 
 ## Before a service is called verified
 

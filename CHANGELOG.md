@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The testing guide tells whether words that people have translated help a language model to
+  translate into Northern Sami. They helped clearly more than related languages. The
+  measurement with Inari and Skolt Sami now has 702 texts.
 - The testing guide tells whether related languages help a language model to translate into
   Northern Sami.
 - Translation with a language model: Ollama, ChatGPT, Gemini or Claude. Each one is turned on
