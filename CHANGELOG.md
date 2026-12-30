@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The roadmap no longer lists the release of 0.7.0, because it is on PyPI.
 - The window that a test opens with an error tells that the error is part of the test.
 - `pytest --live` and `pytest --live-write` run only the tests of real services.
 
