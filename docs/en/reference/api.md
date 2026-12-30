@@ -48,7 +48,6 @@ A missing text is translated and saved, when machine translation is on.
 | Attribute | Description |
 | --- | --- |
 | `ui_localizer` | The Localizer that handles the language files. |
-| `template_localizer` | The TemplateLocalizer that handles the prompt templates. |
 
 | Method | Description |
 | --- | --- |
@@ -56,6 +55,7 @@ A missing text is translated and saved, when machine translation is on.
 | `set_language(lang_code)` | Change the active language. |
 | `ensure_ui_key(key, default='', *, context=None)` | Return the localized value of a key, creating it if missing. Follows the same rules as ui_text(): with machine translation enabled, a key that cannot be translated is not created. |
 | `ui_text(key, default_value='', *, context=None)` | Return localized UI text. A text in the active language always has priority. When it is missing and machine translation is enabled, the text is translated and saved. A failed translation is never saved: the text of the substitute or base language, or default_value, is returned instead, the key stays missing, and the next engine instance tries it again. When machine translation is disabled, or the active language is the base language, a missing key is created with default_value. It is not created while a substitute language is shown, because the active language would then no longer be empty. context is an optional sentence for the translation services, such as "A button that closes the window." It tells which meaning a short text has. It is not translated or shown. |
+| `template_localizer` | The TemplateLocalizer that handles the prompt templates. It is made when it is needed the first time, because it creates the folder of the templates, and many programs have no templates. |
 | `ensure_template_key(key, default='')` | Return a prompt template, and create it if it is missing. |
 | `template(key, default='', **kwargs)` | Return a prompt template with the values filled in. |
 | `sync()` | Synchronize missing keys from the base language. Texts of the GLFM fallback languages are only shown, never copied: a saved copy would pass for a real translation. With machine translation enabled this calls the providers once for every missing UI key, including keys that failed earlier. |

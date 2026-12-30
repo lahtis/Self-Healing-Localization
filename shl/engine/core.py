@@ -112,8 +112,6 @@ class LocalizationEngine:
 
     Attributes:
         ui_localizer: The Localizer that handles the language files.
-        template_localizer: The TemplateLocalizer that handles the prompt
-            templates.
     """
 
     def __init__(
@@ -222,11 +220,7 @@ class LocalizationEngine:
             folder=self.ui_folder,
         )
 
-        self.template_localizer = TemplateLocalizer(
-            lang_code=self.lang_code,
-            base_lang=self.base_lang,
-            folder=self.template_folder,
-        )
+        self._template_localizer: TemplateLocalizer | None = None
 
         logger.info(
             "LocalizationEngine initialized: lang=%s, base=%s",
@@ -397,11 +391,7 @@ class LocalizationEngine:
                 folder=self.ui_folder,
             )
 
-            self.template_localizer = TemplateLocalizer(
-                lang_code=self.lang_code,
-                base_lang=self.base_lang,
-                folder=self.template_folder,
-            )
+            self._template_localizer = None
 
             logger.info(
                 "Localization language changed to '%s'",
@@ -743,6 +733,29 @@ class LocalizationEngine:
     # Prompt templates
     # ------------------------------------------------------------------
 
+    @property
+    def template_localizer(self) -> TemplateLocalizer:
+        """The TemplateLocalizer that handles the prompt templates.
+
+        It is made when it is needed the first time, because it creates the
+        folder of the templates, and many programs have no templates.
+        """
+
+        with self._lock:
+            if self._template_localizer is None:
+                self._template_localizer = TemplateLocalizer(
+                    lang_code=self.lang_code,
+                    base_lang=self.base_lang,
+                    folder=self.template_folder,
+                )
+
+            return self._template_localizer
+
+    def _has_templates(self) -> bool:
+        """Return True if the program has a folder of prompt templates."""
+
+        return Path(self.template_folder).is_dir()
+
     def ensure_template_key(
         self,
         key: str,
@@ -808,15 +821,8 @@ class LocalizationEngine:
             folder=self.ui_folder,
         )
 
-        source_templates = TemplateLocalizer(
-            lang_code=source_lang,
-            base_lang=self.base_lang,
-            folder=self.template_folder,
-        )
-
         with self._lock:
             localizer = self.ui_localizer
-            templates = self.template_localizer
             language = self.lang_code
             can_translate = self._can_translate()
 
@@ -836,6 +842,21 @@ class LocalizationEngine:
 
                 if not self._save_ui_text(localizer, key, value):
                     return
+
+        if not self._has_templates():
+            return
+
+        source_templates = TemplateLocalizer(
+            lang_code=source_lang,
+            base_lang=self.base_lang,
+            folder=self.template_folder,
+        )
+
+        with self._lock:
+            if language != self.lang_code:
+                return
+
+            templates = self.template_localizer
 
         for key, value in source_templates.templates.items():
             with self._lock:
@@ -1219,6 +1240,10 @@ class LocalizationEngine:
                 self._unavailable_translation_pairs
             ),
             "ui_keys": len(self.ui_localizer.texts),
-            "template_keys": len(self.template_localizer.templates),
+            "template_keys": (
+                len(self.template_localizer.templates)
+                if self._has_templates()
+                else 0
+            ),
             "config": dict(self.config),
         }

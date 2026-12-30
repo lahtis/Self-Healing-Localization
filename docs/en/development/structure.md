@@ -95,4 +95,5 @@ docs/                            Documentation
    nothing is saved and the user sees the default text.
 
 The files of the languages, `locales/<lang>.json` and `prompts/<lang>.json`, are created
-in the application, not in the library.
+in the application, not in the library. `prompts/` is created only when the application uses a
+prompt template.

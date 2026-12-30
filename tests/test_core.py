@@ -728,3 +728,62 @@ def test_integration_engine_with_real_translation(tmp_path):
 
     assert result is not None
     assert result != "Hello world"
+
+
+# ---------------------------------------------------------------------------
+# Folder of the prompt templates
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def make_engine(tmp_path):
+    def make(**options):
+        return LocalizationEngine(
+            base_lang="en",
+            ui_folder=str(tmp_path / "locales"),
+            template_folder=str(tmp_path / "prompts"),
+            **options,
+        )
+
+    return make
+
+
+def test_no_template_folder_without_templates(make_engine, tmp_path):
+    """The folder of the templates is made only when it is needed."""
+    prompts = tmp_path / "prompts"
+    engine = make_engine(lang_code="en")
+
+    engine.set_language("fi")
+    engine.ui_text("title", "Title")
+    list(engine.preload())
+    engine.sync()
+
+    assert engine.get_stats()["template_keys"] == 0
+    assert not prompts.exists()
+
+    assert engine.template("greet", "Hi {name}", name="Ann") == "Hi Ann"
+    assert [file.name for file in prompts.iterdir()] == ["fi.json"]
+    assert engine.get_stats()["template_keys"] == 1
+
+
+def test_templates_follow_the_language(make_engine):
+    engine = make_engine(lang_code="fi")
+    assert engine.template_localizer is engine.template_localizer
+    engine.template_localizer.set_template("greet", "Hei")
+
+    engine.set_language("sv")
+    engine.template_localizer.set_template("greet", "Hej")
+    assert engine.template("greet") == "Hej"
+
+    engine.set_language("fi")
+    assert engine.template("greet") == "Hei"
+
+
+def test_sync_copies_the_templates_of_the_base_language(make_engine):
+    make_engine(lang_code="fi").template_localizer.set_template("own", "Oma")
+    make_engine(lang_code="en").template_localizer.set_template("greet", "Hi")
+
+    engine = make_engine(lang_code="fi")
+    engine.sync()
+    assert engine.template_localizer.templates == {"own": "Oma", "greet": "Hi"}
+    assert engine.get_stats()["template_keys"] == 2

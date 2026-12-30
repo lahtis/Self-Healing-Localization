@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   makes the source packages of four Ubuntu series and sends them to the same PPA as the SHL Policy
   Editor. The packages are in `dist/DEBIAN/` and `dist/PPA/`.
 
+### Fixed
+
+- The folder `prompts/` is no longer made for a program that has no prompt templates.
+
 ## [0.8.0] - 2026-12-30
 
 ### Added
