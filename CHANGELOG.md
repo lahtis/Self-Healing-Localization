@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The configuration guide warns that a small language model can leave texts untranslated or
+  translate them wrong.
 - The language models of llama.cpp, LM Studio, vLLM, LocalAI, KoboldCpp, llamafile, SGLang and
   TabbyAPI can translate and audit, as those of Ollama. They are off by default. The address is
   in `shl-config.json`, such as `providers.llama_cpp.url`. Only llama.cpp has been tried with a

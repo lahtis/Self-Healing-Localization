@@ -274,6 +274,10 @@ usual address:
 - If you have set a key for an engine, write its name to `requires_env`, such as
   `["MY_ENGINE_KEY"]`, and the key to `.env`.
 - The model must be able to follow a JSON schema. SHL does not use an answer of another form.
+- **A small model is not always good enough.** Qwen2.5 with 1.5 billion parameters left two of
+  twelve texts untranslated in Finnish and translated some wrong: "Print" became *Kirjaudu*, which
+  means "log in". A model of 4 billion parameters translated all twelve. SHL leaves out a broken
+  answer, but it cannot notice a wrong word, so read the texts or use a larger model.
 - SHL asks a model that thinks before its answer not to do so. If it still does, the answer may
   not fit in the limit, and the text stays untranslated.
 - The engines do not tell how old a model is, so `model` must be an exact name.
