@@ -3,8 +3,11 @@ __pycache__/
 *.py[cod]
 *.pyo
 
-# Virtual environments
+# API keys
 .env
+.env.*
+
+# Virtual environments
 .venv/
 venv/
 
@@ -13,6 +16,14 @@ build/
 dist/
 *.egg-info/
 
+# Debian build in the source folder
+.pybuild/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/python3-shl/
+/debian/*.substvars
+/debian/*.debhelper.log
 
 # Backup files
 *.bak
@@ -26,12 +37,15 @@ dist/
 /main.py
 error.log
 
-# Type checker cache
+# Type checker and linter cache
 .mypy_cache/
+.ruff_cache/
 .shl_cache.json
 
 # Coverage
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 
 # IDEs
@@ -47,4 +61,6 @@ htmlcov/
 /data.db
 /config.conf
 
+# AI assistants
 .aider*
+.claude/settings.local.json

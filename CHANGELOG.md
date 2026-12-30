@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Git ignores also other files with API keys, such as `.env.local`, and the files of a Debian build.
 - The README tells how to install SHL from the PPA and from the Debian package in the releases on
   Codeberg, in English and in Finnish.
 - A Debian package, `python3-shl`. `scripts/build-deb.sh` builds it, and `scripts/publish-ppa.sh`
