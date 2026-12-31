@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The roadmap has a plan for telling whether a language is written from right to left.
 - The guide tells to use the words of a text also in its context, because the audit can otherwise blame
   a right translation. The measurement is in the testing guide.
 - The roadmap has a plan for finding terms that have been translated with different words.

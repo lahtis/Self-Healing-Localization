@@ -35,6 +35,7 @@ These are settled. Do not plan against them.
 | --- | --- | --- |
 | Language detection | Google, Microsoft, Papago and Yandex can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
 | Audit | It does not notice when a term has been translated with different words in different texts | See [Terms in the audit](#terms-in-the-audit) |
+| Writing direction | SHL does not tell whether a language is written from right to left, so every program needs a list of its own | See [Writing direction](#writing-direction) |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Left for later. See [Plural forms](#plural-forms) |
 
 ## Plural forms
@@ -53,6 +54,26 @@ Studied on 2026-12-30 and left for later. Nothing has been decided or made.
   the limits of the services, and a new number needs a connection
 - The translations of other programs on the computer also have rules, but they do not agree with each
   other. Polish has 3 or 4 forms in them, and Northern Sami 2 or 3
+
+## Writing direction
+
+Not made. Proposed on 2026-12-31, when a guestbook was translated into Arabic. The program had to have
+its own list of the languages that are written from right to left.
+
+- **SHL would tell the direction of a language**, `rtl` or `ltr`, and the program would turn its
+  window by it. SHL cannot turn the window itself
+- **The script decides, not the language.** SHL already knows it: `LanguageParser.get_script()` gives
+  `Arab` for Arabic from the `default_script` of GLFM, and another script if the language code has one,
+  such as `az-Arab`
+- **What is missing is the direction of a script.** GLFM does not have it. A list of scripts in the
+  code of SHL would be hard-coded data, so it must come from one of these:
+  - **GLFM**, as a new field. The direction is then known also before anything has been translated. The
+    author of GLFM decides this
+  - **The translated texts.** The standard library of Python knows the direction of every letter
+    (`unicodedata.bidirectional`), so most of the letters tell the direction. It needs no list, but
+    it works only when there are translations
+- **It must be tested** with Arabic, Hebrew, Persian and Urdu, with a language in another script than
+  its default one, and with texts that have Latin words among them
 
 ## Terms in the audit
 
