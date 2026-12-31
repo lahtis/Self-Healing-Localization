@@ -360,9 +360,10 @@ get_translation_service("Open", "Avaa", target_lang="fi", source_lang="en")  # "
   SHL 0.6.0 or older.
 - If several services have given the same translation, the last one is told.
 - The information is in `~/.config/shl/audits.sql`, a SQLite database that all programs
-  share. It has only a hash of each text, not the text. If you delete the file, the services
-  of the earlier translations and the scores of [`shl audit`](command_line.md#shl-audit)
-  are lost, but nothing else changes.
+  share. It has only a hash of each text, not the text. An [audit](configuration.md#files) also
+  saves the reasons and suggestions of the model there, and they are saved as they are. If you
+  delete the file, the services of the earlier translations and the scores of
+  [`shl audit`](command_line.md#shl-audit) are lost, but nothing else changes.
 
 ## Prompt templates
 

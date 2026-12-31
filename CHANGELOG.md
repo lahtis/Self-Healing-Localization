@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The usage guide tells that `audits.sql` also has the reasons and suggestions of an audit as text.
 - `shl languages --help` tells that the command finds one name at a time, and that the name can have
   several words, such as Northern Sami.
 - When the language of the original texts is missing, the error of `shl translate`, `shl sync` and
