@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-31
+
 ### Added
 
 - The roadmap has a plan for telling whether a language is written from right to left.

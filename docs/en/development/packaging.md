@@ -56,12 +56,7 @@ scripts/publish-ppa.sh --upload
 ```
 
 The script needs `dput` and a GPG key that Launchpad knows. It uses the git tag of the version, and not
-the files of the working tree. The tag 0.8.0 is older than the folder `debian/`, so that version needs
-`--git-ref main`:
-
-```bash
-scripts/publish-ppa.sh --git-ref main --upload
-```
+the files of the working tree.
 
 Launchpad does not accept the same version twice.
 
