@@ -10,10 +10,16 @@ from shl.language_validator import LanguageValidator
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="shl languages",
+        usage="shl languages [-h] name",
         description="Find a language in GLFM by its English name or its code.",
     )
-    parser.add_argument("text", nargs="+", help="Such as Finnish, sami or fi")
-    text = " ".join(parser.parse_args(argv).text)
+    parser.add_argument(
+        "name",
+        nargs="+",
+        help="One name or code, such as Finnish, sami or fi. The name can have "
+        "several words, such as Northern Sami",
+    )
+    text = " ".join(parser.parse_args(argv).name)
 
     languages = LanguageValidator()
 

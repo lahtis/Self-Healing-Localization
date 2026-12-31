@@ -208,7 +208,10 @@ def _choose_languages(
     base_lang = args.base_lang or get_project_base_lang()
 
     if not base_lang:
-        raise ValueError("Tell the language of the original texts with --base-lang")
+        raise ValueError(
+            "Tell the language of the original texts with --base-lang, or with "
+            "base_lang in the [SETTINGS] section of config.conf in this folder"
+        )
 
     base = parser.get_text_id(base_lang)
 

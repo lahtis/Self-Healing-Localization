@@ -48,3 +48,12 @@ def test_similar_names_are_told(capsys):
     captured = capsys.readouterr()
     assert not captured.out
     assert "Norwegian" in captured.err
+
+
+def test_name_can_have_several_words(capsys):
+    assert main(["languages", "Northern", "Sami"]) == 0
+    assert "sme" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit):
+        main(["languages", "--help"])
+    assert "[text ...]" not in capsys.readouterr().out

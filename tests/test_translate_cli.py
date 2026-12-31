@@ -206,7 +206,9 @@ def test_sync_needs_a_translation(program, service, capsys):
 
 def test_language_of_the_texts_must_be_known(program, service, capsys):
     assert run("translate", "fi", "--source", "src", base_lang=None) == 2
-    assert "--base-lang" in capsys.readouterr().err
+    error = capsys.readouterr().err
+    assert "--base-lang" in error
+    assert "[SETTINGS]" in error and "config.conf" in error
 
     (program / "config.conf").write_text("[SETTINGS]\nbase_lang = en\n")
     assert run("translate", "fi", "--source", "src", base_lang=None) == 0

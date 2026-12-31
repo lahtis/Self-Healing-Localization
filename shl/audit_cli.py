@@ -73,7 +73,10 @@ def _collect(args: argparse.Namespace) -> tuple[list[AuditText], set[str]]:
     base_lang = args.base_lang or load_settings().get("base_lang")
 
     if not base_lang:
-        raise ValueError("Tell the language of the original texts with --base-lang")
+        raise ValueError(
+            "Tell the language of the original texts with --base-lang, or with "
+            "base_lang in the [SETTINGS] section of config.conf in this folder"
+        )
 
     glossary = Glossary()
 

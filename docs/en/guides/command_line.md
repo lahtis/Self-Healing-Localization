@@ -112,7 +112,7 @@ made if it does not exist.
 | Option | Meaning |
 | --- | --- |
 | `--source` | Folder of the source code. New texts and their [contexts](usage.md#context-of-a-text) are found there. Without it only the texts in the file of the original language are translated |
-| `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in `config.conf` of the folder where the command is started |
+| `--base-lang` | Language of the original texts. It can be left out if `base_lang` is in [`config.conf`](configuration.md#language-and-translation-settings) of the folder where the command is started |
 | `--json` | Prints the result, the errors and the warnings as JSON |
 
 With `--json` the output is for another program, such as an AI assistant or a script:
@@ -197,6 +197,9 @@ smj      Lule Sami
 sme  se  Northern Sami
 ...
 ```
+
+It finds one name or code at a time. All the words belong to the same name, so quotes are not
+needed: `shl languages Northern Sami`.
 
 - The first column is the GLFM code, and the second one the two-letter code, if there is one. Both can
   be used everywhere in SHL.

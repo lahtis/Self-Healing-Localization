@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `shl languages --help` tells that the command finds one name at a time, and that the name can have
+  several words, such as Northern Sami.
+- When the language of the original texts is missing, the error of `shl translate`, `shl sync` and
+  `shl audit` also tells how to give it in `config.conf`.
 - The translations of an installed program are saved for the user also on Windows, when the folder of the
   program cannot be written, such as in Program Files. SHL now tries to write to the folder, because
   Windows always says that it is allowed. It has been tested only by imitating Windows on Linux.
