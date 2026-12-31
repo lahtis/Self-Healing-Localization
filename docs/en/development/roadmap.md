@@ -34,6 +34,7 @@ These are settled. Do not plan against them.
 | Area | Gap | Proposal |
 | --- | --- | --- |
 | Language detection | Google, Microsoft, Papago and Yandex can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
+| Audit | It does not notice when a term has been translated with different words in different texts | See [Terms in the audit](#terms-in-the-audit) |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has no plural rules | Left for later. See [Plural forms](#plural-forms) |
 
 ## Plural forms
@@ -52,6 +53,24 @@ Studied on 2026-12-30 and left for later. Nothing has been decided or made.
   the limits of the services, and a new number needs a connection
 - The translations of other programs on the computer also have rules, but they do not agree with each
   other. Polish has 3 or 4 forms in them, and Northern Sami 2 or 3
+
+## Terms in the audit
+
+Not made. `shl audit` checks every text separately, and the texts of a large program go to the model
+in several groups. It gave full scores to every text of a guestbook in which the word "message" had
+been translated in two ways in Chinese.
+
+- **A check of its own**, which compares the texts of one language with each other. The scores of a
+  single text do not change
+- **Find the terms without a model first**: words that are in several original texts, such as
+  "Message", "Saved messages" and "Search Messages...". Only the texts that have a term in common are
+  sent to the model, so that all of them fit into one question
+- **The model tells how each term has been translated**, and SHL counts whether there is more than one
+  way. A different form of the same word, such as *viesti* and *viestit*, is not another translation
+- **Two translations can be right.** "Order" is a different word in a shop and in a sorted list. The
+  contexts must be given, and the result is a note and not a low score
+- The user could add the chosen word to the [glossary](../guides/usage.md#glossary)
+- It must be measured with texts whose right answers have been written down before the test
 
 ## Language detection
 

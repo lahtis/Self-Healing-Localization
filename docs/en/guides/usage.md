@@ -159,6 +159,9 @@ engine.ui_text("buy", "Order", context="A button that buys the products in the c
 
 In Finnish DeepL translates the first as "Järjestys" and the second as "Tilaa".
 
+- Use the words of the text also in the context. The audit blamed right translations of "Saved messages"
+  when the context told only about "messages that guests have written", and not about saving. See the
+  [measurement](../development/testing.md#a-context-that-misleads-the-audit).
 - The context is optional, and a sentence works best. See the
   [measurement](../development/testing.md#what-a-context-does).
 - It is written in the language of the texts in the code. It is not translated or shown.

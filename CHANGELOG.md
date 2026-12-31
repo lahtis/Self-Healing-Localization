@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The guide tells to use the words of a text also in its context, because the audit can otherwise blame
+  a right translation. The measurement is in the testing guide.
+- The roadmap has a plan for finding terms that have been translated with different words.
 - The README tells that the SHL Policy Editor is available only as a Debian package or from the PPA, and
   not on PyPI.
 - The packaging guide tells how to build the package of PyPI without removing the Debian packages.

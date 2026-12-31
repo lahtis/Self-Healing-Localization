@@ -165,6 +165,31 @@ misspelled word in Finnish, *katkeasi*. For the right translations that were fla
 the larger model suggested no change, and the smaller one would have changed *Vaalea* to a
 worse *Kirkas*. The user must therefore accept every correction.
 
+### A context that misleads the audit
+
+On 2026-12-31 the texts of a guestbook program were audited in Finnish, Swedish, Italian and Chinese:
+84 right translations, and the same files with 28 errors. Every text had a context.
+`muse-glimmer:30b-q4_K_M` found 27 errors, but it blamed "Saved messages" in vain in all four languages.
+The context was "The heading of the list of messages that guests have written in a guestbook", and the
+model thought that the text does not mean saving.
+
+What was tried. The last column is the measurement above, repeated:
+
+| Change | Guestbook: found | Flagged in vain | Earlier texts: found |
+| --- | --- | --- | --- |
+| None | 27 of 28 | 4 of 84 | 60 of 61 |
+| The context has the word: "The heading of the list of **saved** messages. Guests have written them in a guestbook." | 27 of 28 | 0 of 84 | Not changed |
+| The model first writes what the original text itself says | 27 of 28 | 3 of 84 | 58 of 61 |
+| The model is asked again about the blamed ones | 27 of 28 | 2 of 84 | 57 of 61 |
+
+- **The context was corrected, and not the audit.** Both changes to the audit lost real errors, so they
+  were not taken into use. A lost error is worse than a flag that the user can pass over
+- With `gemma3:12b` the second question found 23 of 28 errors instead of 24, and 47 of 61 instead of 48
+- Four other wordings of the question were tried with 42 translations. Three of them passed "Order" as
+  *Tilaus* in a sorted list, and the fourth still blamed "Saved messages"
+- Short tests misled: both changes to the audit looked right with fewer texts. Measure a change with all
+  the texts
+
 ## How well a language model translates
 
 On 2026-12-29 a small program was started in a language that it did not have, and SHL

@@ -236,6 +236,8 @@ The audit is off until you turn it on. See [Audit](configuration.md#audit).
 - A translation gets two scores from 0 to 100: fidelity tells if the meaning is right, and
   fluency if the language is good. The lower one decides.
 - **Nothing is changed** without `--accept`.
+- If a right translation is blamed because it does not say what the context tells, use the words of the
+  text also in the [context](usage.md#context-of-a-text).
 - The scores are the opinion of a model, and it can be wrong in both directions. A larger
   model is usually better and slower. See the
   [measurement](../development/testing.md#how-well-the-audit-finds-errors).
