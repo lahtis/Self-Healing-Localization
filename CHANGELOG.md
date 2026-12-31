@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The translations of an installed program are saved for the user also on Windows, when the folder of the
+  program cannot be written, such as in Program Files. SHL now tries to write to the folder, because
+  Windows always says that it is allowed. It has been tested only by imitating Windows on Linux.
 - The threads that watch the settings files are stopped when a program ends. Python could crash with
   "could not acquire lock" if one of them was writing to the log at that moment.
 - The folder `prompts/` is no longer made for a program that has no prompt templates.

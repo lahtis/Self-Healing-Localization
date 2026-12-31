@@ -52,6 +52,24 @@ def test_folder_without_write_permission(tmp_path):
         tmp_path.chmod(0o755)
 
 
+def test_folder_that_only_claims_to_be_writable(tmp_path, monkeypatch):
+    # On Windows os.access() says yes, but writing is denied.
+    def denied(self, *args, **kwargs):
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(os, "access", lambda *args, **kwargs: True)
+    monkeypatch.setattr(Path, "touch", denied)
+
+    assert not user_folder._is_writable(tmp_path)
+    assert not user_folder._is_writable(tmp_path / "new" / "locales")
+
+
+def test_trying_to_write_leaves_nothing(tmp_path):
+    assert user_folder._is_writable(tmp_path)
+    assert user_folder._is_writable(tmp_path / "new" / "locales")
+    assert not list(tmp_path.iterdir())
+
+
 def test_files_are_copied_to_the_user(program, tmp_path):
     write(program, fin={"a": "Yksi"})
     folder = choose(program)

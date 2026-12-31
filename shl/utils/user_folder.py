@@ -13,7 +13,7 @@ Description:
 
 import json
 import logging
-import os
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +80,15 @@ def _is_writable(folder: Path) -> bool:
     """Return True if the folder can be written, or created."""
     for path in (folder, *folder.absolute().parents):
         if path.exists():
-            return os.access(path, os.W_OK | os.X_OK)
+            # os.access() says yes for every folder on Windows. The tempfile
+            # module tries again and again there if the permission is missing.
+            probe = path / f".shl-{uuid.uuid4().hex}.tmp"
+            try:
+                probe.touch(exist_ok=False)
+                probe.unlink()
+            except OSError:
+                return False
+            return True
 
     return False
 
