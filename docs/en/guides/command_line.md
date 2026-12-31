@@ -319,7 +319,7 @@ language is. It is useful in continuous integration:
 | --- | --- |
 | 0 | Everything is in order |
 | 1 | Texts are missing from the base language. With `--strict`, also when the files have keys that the code no longer uses, or a key has two different default texts |
-| 2 | A language file is missing or could not be read |
+| 2 | The base language is unknown, its file is missing, or a language file could not be read |
 
 `--json` prints the result as JSON.
 

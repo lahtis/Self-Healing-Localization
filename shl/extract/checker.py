@@ -98,6 +98,26 @@ def _load_locale(
     }
 
 
+def _find_base(locale_files: list[Path], base_id: str) -> str | None:
+    """Return the name of the base locale, also if it is an older one."""
+    names = [path.stem for path in locale_files]
+
+    if base_id in names:
+        return base_id
+
+    parser = LanguageParser()
+
+    for name in names:
+        try:
+            if parser.get_text_id(name) == base_id:
+                return name
+        except ValueError:
+            # The name is not a language.
+            continue
+
+    return None
+
+
 def check_locales(
     source_keys: Mapping[str, str],
     locales_dir: Path,
@@ -109,17 +129,19 @@ def check_locales(
     Args:
         source_keys:  keys extracted from source (key -> default)
         locales_dir:  directory containing <lang>.json files
-        base_language: which locale is treated as the base; by
-                       default the base language of the library
+        base_language: which locale is treated as the base, such as
+                       "en" or "eng"; by default the base language
+                       of the library
 
     Returns:
         CheckReport with missing, stale, conflicting keys and
-        per-language coverage statistics.
-    """
-    if base_language is None:
-        # Locale files are named by ISO 639-3 codes.
-        base_language = LanguageParser().normalize(DEFAULT_LANGUAGE)
+        per-language coverage statistics. A missing base locale is
+        an error, because nothing could be compared with it.
 
+    Raises:
+        ValueError: GLFM does not have the base language.
+    """
+    base_id = LanguageParser().get_text_id(base_language or DEFAULT_LANGUAGE)
     report = CheckReport()
 
     if not locales_dir.is_dir():
@@ -135,6 +157,16 @@ def check_locales(
             (str(locales_dir), "no locale files found")
         )
         return report
+
+    base_name = _find_base(locale_files, base_id)
+
+    if base_name is None:
+        report.locale_errors.append(
+            (
+                str(locales_dir / f"{base_id}.json"),
+                "the file of the base language was not found",
+            )
+        )
 
     for locale_path in locale_files:
         language = locale_path.stem
@@ -156,7 +188,7 @@ def check_locales(
 
             coverage.translated += 1
 
-            if language == base_language and value != source_default:
+            if language == base_name and value != source_default:
                 report.conflicting.append((key, source_default, value))
 
         # Stale keys: in the locale but not in source. Only
@@ -169,7 +201,7 @@ def check_locales(
 
         report.language_coverage[language] = coverage
 
-        if language == base_language:
+        if language == base_name:
             report.missing = sorted(
                 key for key in source_keys if key not in locale
             )

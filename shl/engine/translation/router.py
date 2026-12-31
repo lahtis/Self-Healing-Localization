@@ -1446,6 +1446,9 @@ def translate_text_with_metadata(
     same_text_services: list[str] = []
     finished_services = set()
 
+    # What the services told, when the text did not fit in their limits.
+    full_limits: list[str] = []
+
     ms_key = (
         microsoft_api_key
         or get_env_value("MICROSOFT_TRANSLATOR_KEY")
@@ -1836,6 +1839,7 @@ def translate_text_with_metadata(
 
             except RateLimitExceededError as error:
                 answered = answered or _is_answer(error)
+                full_limits.append(str(error).rstrip("."))
                 break
 
             except (InvalidRequestError, ProviderAccessError) as error:
@@ -1927,6 +1931,13 @@ def translate_text_with_metadata(
         )
 
     failure = ServiceUnavailableError if answered else NoServiceAnsweredError
+
+    if full_limits:
+        if len(full_limits) + len(unsupported_services) < len(order):
+            full_limits.append("The other services failed or timed out")
+
+        raise failure(f"No service translated the text. {'. '.join(full_limits)}.")
+
     raise failure(
         f"All translation services failed or timed out "
         f"within {total_timeout}s."

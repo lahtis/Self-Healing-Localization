@@ -435,10 +435,29 @@ def test_no_service_is_left(services, tracker):
     for service in ("deepl", "local"):
         tracker.set_limit(service, "day", 0)
 
-    with pytest.raises(ServiceUnavailableError):
+    with pytest.raises(ServiceUnavailableError) as error:
         translate("Open")
 
     assert services == []
+    assert "limit of 'deepl'" in str(error.value)
+    assert "limit of 'local'" in str(error.value)
+    assert "failed" not in str(error.value)
+
+
+def test_full_limit_does_not_hide_other_failures(services, tracker, monkeypatch):
+    class Broken:
+        def translate(self, request):
+            raise TranslationError("no connection")
+
+    monkeypatch.setattr(router, "DeepLAdapter", lambda **_: Broken())
+    monkeypatch.setattr(router, "get_provider_retry", lambda _: 1)
+    tracker.set_limit("local", "text", 3)
+
+    with pytest.raises(ServiceUnavailableError) as error:
+        translate("Open")
+
+    assert "'local' takes at most 3" in str(error.value)
+    assert "other services failed" in str(error.value)
 
 
 def test_long_text_goes_to_a_service_that_takes_it(services, tracker):

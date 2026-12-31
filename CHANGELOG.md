@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `shl-extract check --base en` finds the texts that are missing from `eng.json`. The code was compared
+  with the name of the file as it was, so the check always passed. The check also fails with the exit
+  code 2 when the file of the base language does not exist or the language is unknown. Before this it
+  told that there were no issues. It can now fail in a continuous integration where it passed in vain.
+- When a usage limit stops a translation, the error tells which limit is full. It told that the services
+  had failed or timed out.
 - The usage guide tells that `audits.sql` also has the reasons and suggestions of an audit as text.
 - `shl languages --help` tells that the command finds one name at a time, and that the name can have
   several words, such as Northern Sami.

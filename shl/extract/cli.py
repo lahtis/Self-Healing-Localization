@@ -136,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--base",
         default=None,
         help=(
-            "Base language for missing/stale checks "
+            "Base language for missing/stale checks, such as en or eng "
             "(default: the base language of the library)."
         ),
     )
@@ -222,11 +222,15 @@ def _run_check(args: argparse.Namespace) -> int:
     results = list(scan_tree(args.root, args.functions))
     collected = collect_keys(results)
 
-    report = check_locales(
-        collected.keys,
-        args.locales,
-        base_language=args.base,
-    )
+    try:
+        report = check_locales(
+            collected.keys,
+            args.locales,
+            base_language=args.base,
+        )
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
 
     if args.json:
         payload = {
