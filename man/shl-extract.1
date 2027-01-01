@@ -66,7 +66,8 @@ Print the result as JSON.
 .TP
 .B \-\-strict
 Exit with the code 1 also when a file has keys that the code no longer uses,
-or a key has two different default texts.
+or a text in the code is not the same as in the file of the original language.
+Without this option they are only told.
 .SS "shl\-extract list \fIfolder\fP"
 Print the keys, one on each line.
 .TP
@@ -91,7 +92,7 @@ and
 .SH EXIT STATUS
 .TP
 .B 0
-Everything is in order.
+Nothing made the command fail.
 .TP
 .B 1
 .B check

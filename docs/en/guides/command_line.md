@@ -317,9 +317,12 @@ language is. It is useful in continuous integration:
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Everything is in order |
-| 1 | Texts are missing from the base language. With `--strict`, also when the files have keys that the code no longer uses, or a key has two different default texts |
+| 0 | No text is missing from the base language |
+| 1 | Texts are missing from the base language. With `--strict`, also when the files have keys that the code no longer uses, or a text in the code is not the same as in the file of the base language |
 | 2 | The base language is unknown, its file is missing, or a language file could not be read |
+
+To stop continuous integration on every problem, add `--strict`. Without it, such keys
+and texts are only told, and the command reminds you of `--strict`.
 
 `--json` prints the result as JSON.
 

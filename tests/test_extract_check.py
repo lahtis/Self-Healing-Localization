@@ -53,3 +53,35 @@ def test_check_does_not_pass_without_the_base_file(check, capsys):
 def test_unknown_base_language_is_an_error(check, capsys):
     assert check("--base", "no such", eng={"a": "One", "b": "Two"}) == 2
     assert "error:" in capsys.readouterr().err
+
+
+HINT = "Use --strict"
+
+
+def test_passing_check_with_stale_keys_reminds_of_strict(check, capsys):
+    texts = {"a": "One", "b": "Two", "old": "Old"}
+
+    assert check("--base", "en", eng=texts) == 0
+    assert HINT in capsys.readouterr().err
+
+    assert check("--base", "en", "--strict") == 1
+    assert HINT not in capsys.readouterr().err
+
+
+def test_passing_check_with_conflicting_defaults_reminds_of_strict(check, capsys):
+    assert check("--base", "en", eng={"a": "Another", "b": "Two"}) == 0
+    assert HINT in capsys.readouterr().err
+
+
+def test_reminder_does_not_break_the_json(check, capsys):
+    assert check("--base", "en", "--json", eng={"a": "One", "b": "Two", "old": "Old"}) == 0
+
+    output = capsys.readouterr()
+    assert json.loads(output.out)["stale"]
+    assert HINT in output.err
+
+
+@pytest.mark.parametrize("texts", [{"a": "One", "b": "Two"}, {"a": "One", "old": "Old"}])
+def test_no_reminder_without_a_reason(check, capsys, texts):
+    check("--base", "en", eng=texts)
+    assert HINT not in capsys.readouterr().err

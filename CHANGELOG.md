@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `shl-extract check` reminds of `--strict` when it finds only stale keys or conflicting defaults and
+  therefore passes. The guide and the man pages tell the same.
+
+### Fixed
+
+- The guide and the man pages told wrongly what a conflicting default of `shl-extract check` is. It is a
+  text that is not the same in the code and in the file of the base language.
+
 ## [0.8.1] - 2026-12-31
 
 ### Added

@@ -267,6 +267,14 @@ def _run_check(args: argparse.Namespace) -> int:
     if report.locale_errors:
         return 2
 
+    if report.stale or report.conflicting:
+        # Not to stdout, because it can be JSON.
+        print(
+            "Stale keys or conflicting defaults were found. "
+            "Use --strict to fail on these as well.",
+            file=sys.stderr,
+        )
+
     return 0
 
 
