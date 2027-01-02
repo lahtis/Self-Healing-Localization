@@ -190,6 +190,32 @@ What was tried. The last column is the measurement above, repeated:
 - Short tests misled: both changes to the audit looked right with fewer texts. Measure a change with all
   the texts
 
+### Do facts from GLFM help the audit
+
+On 2027-01-02 the audit was tried with a longer question. It had the name of the target language in the language
+itself, its family, script and nearest relatives, and the main language of the region, all from GLFM. The
+model was told that a text in one of the other languages is wrong, and to say so when it is not sure.
+
+The 320 texts were from the programs on the author's computer, without contexts: 160 human translations, 80
+in a near language instead of the right one, and 80 that belong to another text. The pairs were Faroese and
+Icelandic, Nynorsk and Bokmål, Occitan and Catalan, Friulian and Italian, Asturian and Spanish, Silesian and
+Polish, Galician and Portuguese, and Finnish and Estonian.
+
+| Model | Question | Near language found | Wrong meaning found | Human translation flagged |
+| --- | --- | --- | --- | --- |
+| `gemini-flash-lite-latest` | Present | 59 of 80 | 78 of 80 | 15 of 160 |
+| | With the facts | 57 of 80 | 78 of 80 | 12 of 160 |
+| `gemma3:12b` | Present | 7 of 80 | 58 of 80 | 16 of 160 |
+| | With the facts | 10 of 80 | 64 of 80 | 15 of 160 |
+
+- **The facts were not taken into use.** With Gemini the differences are so small that they can be chance.
+  `gemma3:12b` got a little better, but still found almost none of the texts in a near language.
+- **The audit does not always notice a wrong language.** Gemini passed most of the Catalan texts as Occitan, and
+  half of the Spanish ones as Asturian. Somebody who knows the language must read the texts.
+- Some of the flagged human translations really had an error, so not all of them were flagged in vain.
+- Each question was asked once. The errors of the earlier measurement were not repeated, because the
+  facts did not help here.
+
 ## How well a language model translates
 
 On 2026-12-29 a small program was started in a language that it did not have, and SHL

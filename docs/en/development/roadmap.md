@@ -146,8 +146,9 @@ Each step is useful alone and can be released alone.
 
 - Whether prompt templates are audited too. They are long, so they cost more. The plan starts
   with the texts of the interface
-- Whether a model may audit translations in languages it knows badly. Only Finnish, Swedish,
-  German and Spanish have been measured
+- Whether a model may audit translations in languages it knows badly. In small languages it does not always
+  notice that a text is in a near language, and facts from GLFM did
+  [not help](testing.md#do-facts-from-glfm-help-the-audit)
 
 ## SHL Policy Editor
 
