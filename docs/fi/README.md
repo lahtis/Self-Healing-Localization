@@ -164,6 +164,16 @@ Ilman omia sanoja `format_date()` ja `format_time()` palauttavat tällaisesta mu
 
 Kirjaimia ei lainata koskaan, koska juuri niistä lähikielet erottaa toisistaan.
 
+Ohjelma voi myös kysyä, mikä monikkomuoto sopii lukuun. Suomessa muotoja on kaksi, puolassa neljä:
+
+```python
+engine.get_plural_form(1)   # "one":   1 tiedosto
+engine.get_plural_form(5)   # "other": 5 tiedostoa
+```
+
+SHL valitsee muodon, mutta ei käännä sanan eri muotoja. Anna joka muodolle oma avain ja tarkista käännökset
+kielitiedostosta. Esimerkki on [oppaassa](../en/guides/usage.md#plural-forms).
+
 Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
 välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää
 [oppaassa](../en/guides/usage.md#letters-dates-and-other-language-data).

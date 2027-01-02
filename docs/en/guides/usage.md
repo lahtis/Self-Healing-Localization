@@ -435,7 +435,8 @@ engine.get_quotation_marks()["start"]   # "”"
 | `get_date_formats()`, `get_time_formats()` | All own patterns of the language: `full`, `long`, `medium` and `short` |
 | `get_quotation_marks()` | `start`, `end`, `inner_start` and `inner_end` |
 | `get_punctuation_marks()` | The usual punctuation marks |
-| `get_plural_rules()` | The rules of CLDR, `cardinal` for amounts and `ordinal` for the order. SHL itself does not use them yet |
+| `get_plural_form()` | The [plural form](#plural-forms) that goes with a number |
+| `get_plural_rules()` | The rules of the plural forms, `cardinal` for amounts and `ordinal` for the order |
 | `get_direction()` | The [writing direction](#writing-direction) |
 | `get_scripts()`, `get_script_properties()` | The scripts, and for example whether the script has capital letters |
 | `get_family()`, `get_nearest_languages()`, `get_region_language()` | The family, the relatives, and the main language of the region |
@@ -547,6 +548,43 @@ format_pattern(pattern, time(14, 5))                    # "2:05 PM"
   Roman numerals.
 
 [`shl audit`](command_line.md#letters-quotation-marks-and-dates) uses the same data.
+
+### Plural forms
+
+English has two forms, "1 file" and "2 files", but Polish has four and Japanese one. SHL tells which form
+goes with a number:
+
+```python
+languages.get_plural_form(1, "fi")    # "one"
+languages.get_plural_form(5, "fi")    # "other"
+languages.get_plural_form(3, "pl")    # "few"
+languages.get_plural_form(21, "ru")   # "one"
+```
+
+Give every form a key of its own, and choose the text by the form:
+
+```python
+def count_files(count):
+    texts = {
+        "one": engine.ui_text("files.one", "{count} file"),
+        "few": engine.ui_text("files.few", "{count} files"),
+        "many": engine.ui_text("files.many", "{count} files"),
+        "other": engine.ui_text("files.other", "{count} files"),
+    }
+    form = engine.get_plural_form(count)
+    return texts.get(form, texts["other"]).format(count=count)
+```
+
+- The form is `zero`, `one`, `two`, `few`, `many` or `other`. Every language has `other`. Use it also when the
+  program does not have a text for the form, and when the answer is `None`: GLFM does not know the rules.
+- The names do not tell the exact number. In Russian 21 is `one`, and in Finnish 0 is `other`.
+- Give a number with decimals as text, as it is shown: `"1.5"`. A `float` is an error, because 1 and 1.0
+  can have different forms.
+- With `kind="ordinal"` the form is for the order: in English 1st is `one`, 2nd `two`, 3rd `few` and 4th `other`.
+- The rules are not borrowed from another language.
+- **SHL chooses the form, but does not translate the forms of a word.** A service gets "{count} files" without
+  the number, so it can give the wrong form, and `few` and `many` get the same translation. Read them in the language
+  file and correct them.
 
 ## A language that no service supports
 

@@ -397,9 +397,9 @@ ui_text("menu.open", "Open")
 ui_text("state.open", "Open")
 ```
 
-`shl-extract` only finds the texts. SHL has no function that chooses the plural form when
-the application runs, so choose the key in your own code. The source code has two forms,
-but some languages need more, such as Russian and Arabic. SHL cannot make those.
+`shl-extract` only finds the texts. When the application runs, `get_plural_form()` tells which form goes with
+a number, and your own code chooses the key by it. See [Plural forms](usage.md#plural-forms). The source code
+has two forms, but some languages need more, such as Russian and Arabic. SHL does not make those texts.
 
 ## shl clean
 

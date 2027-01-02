@@ -24,6 +24,7 @@ Description:
 import logging
 import threading
 from datetime import date, datetime, time
+from decimal import Decimal
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -470,6 +471,18 @@ class LocalizationEngine:
         """
 
         return self.validator.format_time(value, self.lang_code, length)
+
+    def get_plural_form(
+        self, number: int | str | Decimal, kind: str = "cardinal"
+    ) -> str | None:
+        """Choose the plural form that goes with a number in the active language.
+
+        It is "zero", "one", "two", "few", "many" or "other", or None if GLFM
+        does not know the rules. Give a number with decimals as text, such as
+        "1.5". With the kind "ordinal" the number tells the order.
+        """
+
+        return self.validator.get_plural_form(number, self.lang_code, kind)
 
     # ------------------------------------------------------------------
     # Key validation

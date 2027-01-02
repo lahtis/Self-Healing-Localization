@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- SHL chooses the plural form that goes with a number by the rules of the language in GLFM, such as "few" for 3
+  in Polish: `get_plural_form()` of `LocalizationEngine` and `LanguageValidator`. The language files and the
+  translating did not change.
 - SHL writes a date and a time by the rules of the language in GLFM, such as 31.12.2026 in Finnish and
   2026-12-31 in Swedish: `format_date()` and `format_time()` of `LocalizationEngine` and `LanguageValidator`.
   A language without rules of its own gets the form of the main language of its region.

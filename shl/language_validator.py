@@ -16,10 +16,12 @@ import threading
 import unicodedata
 from dataclasses import replace
 from datetime import date, datetime, time
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from shl.date_format import LENGTHS, FormatRule, format_pattern, has_words
+from shl.plural_rules import KINDS, PluralRuleError, choose_form
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import base_language as extract_base_language
 from shl.utils.lang_utils import (
@@ -739,6 +741,42 @@ class LanguageValidator:
             rules = (info.get('plural_rules') or {}).get(locale) or {}
 
         return {name: dict(forms or {}) for name, forms in rules.items()}
+
+    def get_plural_form(
+        self, number: int | str | Decimal, lang_code: str, kind: str = 'cardinal'
+    ) -> str | None:
+        """
+        Choose the plural form that goes with a number in a language.
+
+        It is "zero", "one", "two", "few", "many" or "other". The names are
+        those of CLDR: "one" can be used also for 21, as in Russian. None means
+        that GLFM does not know the rules. They are not borrowed from another
+        language.
+
+        Args:
+            number: The number as it is shown. Give decimals as text, because
+                "1" and "1.0" can have different forms.
+            lang_code: The language.
+            kind: "cardinal" for an amount (2 days), or "ordinal" for the order
+                (the 2nd day).
+
+        Raises:
+            TypeError: The number is a float.
+            ValueError: The text is not a number, or the kind is unknown.
+        """
+        if kind not in KINDS:
+            raise ValueError(f"kind must be one of {', '.join(KINDS)}")
+
+        rules = self.get_plural_rules(lang_code).get(kind)
+
+        if not rules:
+            return None
+
+        try:
+            return choose_form(rules, number)
+        except PluralRuleError as error:
+            logger.warning("The plural form of %s is not known: %s", lang_code, error)
+            return None
 
     def get_region_language(self, lang_code: str) -> str | None:
         """Get the main language of the region, which is usually not a relative."""
