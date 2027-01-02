@@ -63,6 +63,7 @@ been translated in two ways in Chinese.
   way. A different form of the same word, such as *viesti* and *viestit*, is not another translation
 - **Two translations can be right.** "Order" is a different word in a shop and in a sorted list. The
   contexts must be given, and the result is a note and not a low score
+- The user could add the chosen word to the [glossary](../guides/usage.md#glossary)
 - It must be measured with texts whose right answers have been written down before the test
 
 ## Language detection
@@ -189,6 +190,9 @@ Nothing here has been started or scheduled.
 - Giving a language model the finished translations of the program in other languages. In a
   [measurement](testing.md#do-related-languages-help-with-a-small-language) it helped Northern
   Sami only a little, also when the other languages were Inari and Skolt Sami
+- Finding the inflected forms of a glossary word in a text, such as "branches" when the glossary
+  has "Branch". Now a language model gets only the words that are in the text in the same form.
+  GLFM has no rules for inflection, so another way is needed
 - One way to address the user, formal or informal, in all the texts of a language model. A request can
   have `formality`, and the language models get it, but there is no setting that gives it to all
   the texts of a program
@@ -209,3 +213,10 @@ Nothing here has been started or scheduled.
 - Asynchronous translation (`async`)
 - An integration for Flask
 - Prompt templates shared by the community
+
+**A common collection of glossaries**
+
+- A project of its own, like GLFM, that has glossaries of many languages.
+  The public spaces of mymemory.dev already do a part of this, so there is no hurry.
+  It needs rules for the license, for checking the words and for words with several meanings.
+  Words cannot be copied from other projects, such as KDE, before their license has been checked
