@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- SHL uses the GLFM data of the user, if GLFM has downloaded or built it, so new data does not need a new
+  version of SHL. If the data is missing, damaged or does not have all that SHL needs, SHL uses the data
+  that comes with it.
 - SHL tells whether a language is written from left to right or from right to left, so that a program does
   not need a list of its own: `get_direction()` of `LocalizationEngine` and `LanguageValidator`. The
   direction comes from the script in GLFM, so `az` and `az-Arab` have a different one.

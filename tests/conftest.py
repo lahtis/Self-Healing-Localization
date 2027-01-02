@@ -46,6 +46,9 @@ def pytest_configure(config):
     environment = pytest.MonkeyPatch()
     environment.setenv("HOME", folder)
     environment.delenv("SHL_LANGUAGE", raising=False)
+    # GLFM can have data of the user in these folders.
+    environment.delenv("XDG_DATA_HOME", raising=False)
+    environment.delenv("GLFM_OUTPUT_DIR", raising=False)
 
     def clean():
         # The watchers would create the deleted files again.

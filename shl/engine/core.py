@@ -103,8 +103,8 @@ class LocalizationEngine:
         config: Settings as a dictionary: language, base_lang,
             m_translation_enabled and fallback_to_base. They replace the
             saved settings.
-        glfm_path: Another GLFM database file. By default the one that comes
-            with SHL.
+        glfm_path: Another GLFM database file. By default the one that GLFM
+            has saved for the user, or the one that comes with SHL.
         app_name: Name of the program. When it is given and the folders of
             the program cannot be written, the files are saved in
             ~/.config/<app_name>. The language given to translate_to() is

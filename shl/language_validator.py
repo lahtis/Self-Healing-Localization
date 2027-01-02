@@ -44,8 +44,8 @@ class LanguageValidator:
     A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 
     Args:
-        glfm_path: Another GLFM database file. By default the one that comes
-            with SHL.
+        glfm_path: Another GLFM database file. By default the one that GLFM
+            has saved for the user, or the one that comes with SHL.
         base_language: Language that is the last one in the fallback chain.
     """
 
@@ -84,7 +84,7 @@ class LanguageValidator:
         try:
             from shl.utils.glfm_load_database import load_language_data
 
-            # None loads the database that comes with SHL.
+            # None loads the database of the user, or the one of SHL.
             self.languages = load_language_data(
                 Path(self._glfm_path) if self._glfm_path else None
             )
@@ -105,20 +105,21 @@ class LanguageValidator:
             self._loaded = False
 
     def reload(self) -> bool:
-        """Read the same database file again.
+        """Read the database file again.
+
+        Without glfm_path the file is also chosen again, so the data that
+        GLFM has downloaded after the start is found.
 
         Returns False and keeps the data in use if the file cannot be read.
         """
-        from shl.utils.glfm_load_database import LITE_DB_PATH, clear_glfm_cache
-
-        path = self._glfm_path or str(LITE_DB_PATH)
+        from shl.utils.glfm_load_database import clear_glfm_cache
 
         # Without this the loader returns the data it read the last time.
-        clear_glfm_cache(Path(path))
+        clear_glfm_cache(Path(self._glfm_path) if self._glfm_path else None)
         new = LanguageValidator(self._glfm_path, self.base_language)
 
         if not new._loaded:
-            logger.warning("GLFM was not reloaded, the old data is kept: %s", path)
+            logger.warning("GLFM was not reloaded, the old data is kept")
             return False
 
         with self._lock:

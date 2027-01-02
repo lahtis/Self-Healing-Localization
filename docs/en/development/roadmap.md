@@ -8,8 +8,8 @@ source code, also before it is released. Every open item was checked against the
 
 These are settled. Do not plan against them.
 
-- **GLFM is the only language data.** SHL adds no other sources, copies or language
-  lists in the code.
+- **GLFM is the only language data.** It is the data that GLFM has saved for the user, or the one that
+  comes with SHL. SHL adds no other sources, copies or language lists in the code.
 - **The desktop interface is GTK 4 on Linux.** There will be no web interface.
 - **One language at a time.** Languages are never mixed text by text in the interface.
 - **No dependencies.** The library uses only the standard library of Python.

@@ -564,6 +564,26 @@ accepted. The addresses of the other engines are in [Local engines](#local-engin
 The scores are in `~/.config/shl/audits.sql`. It has only a hash of each text and translation,
 but the reasons and the suggestions of the model are saved as they are.
 
+## Language data
+
+The codes, names and relations of the languages come from [GLFM](https://github.com/lahtis/GLFM). Its data
+comes with SHL, so nothing has to be installed. If you have GLFM, you can get newer data without waiting
+for the next version of SHL:
+
+```bash
+glfm download --install
+```
+
+- SHL uses the file `languages_top20.json.gz` that GLFM has downloaded or built. It is in
+  `~/.local/share/glfm/`, or in the folder that `XDG_DATA_HOME` or `GLFM_OUTPUT_DIR` tells.
+- If the file is missing or damaged, or does not have all that SHL needs, SHL uses the data that came
+  with it. The log tells the reason.
+- Your own file is used also when a new version of SHL has newer data. Download it again, or remove it.
+- The file is chosen when the program starts. `engine.reload_glfm()` chooses it again.
+- If you have changed the folder in `config.toml` of GLFM, SHL does not find the file. Give the file to
+  the engine with `glfm_path`.
+- SHL does not download or build the data itself.
+
 ## Language lists
 
 SHL asks each service which languages it supports and saves the lists in `~/.cache/shl/`.

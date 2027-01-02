@@ -42,7 +42,7 @@ A missing text is translated and saved, when machine translation is on.
 | `ui_folder` | Folder of the language files. | `'locales'` |
 | `template_folder` | Folder of the prompt templates. | `'prompts'` |
 | `config` | Settings as a dictionary: language, base_lang, m_translation_enabled and fallback_to_base. They replace the saved settings. | `None` |
-| `glfm_path` | Another GLFM database file. By default the one that comes with SHL. | `None` |
+| `glfm_path` | Another GLFM database file. By default the one that GLFM has saved for the user, or the one that comes with SHL. | `None` |
 | `app_name` | Name of the program. When it is given and the folders of the program cannot be written, the files are saved in ~/.config/\<app_name>. The language given to translate_to() is also remembered there. | `None` |
 
 | Attribute | Description |
@@ -564,12 +564,12 @@ A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `glfm_path` | Another GLFM database file. By default the one that comes with SHL. | `None` |
+| `glfm_path` | Another GLFM database file. By default the one that GLFM has saved for the user, or the one that comes with SHL. | `None` |
 | `base_language` | Language that is the last one in the fallback chain. | `'en'` |
 
 | Method | Description |
 | --- | --- |
-| `reload()` | Read the same database file again. Returns False and keeps the data in use if the file cannot be read. |
+| `reload()` | Read the database file again. Without glfm_path the file is also chosen again, so the data that GLFM has downloaded after the start is found. Returns False and keeps the data in use if the file cannot be read. |
 | `is_loaded` | Check if GLFM database is loaded and contains data. |
 | `search(text)` | Find languages by a code, or by the words of the English name. "sami" finds Northern Sami and Inari Sami. The start of a word is enough. The languages with exactly this code or name are first, and the others are in the order of their names. |
 | `is_valid(lang_code, strict=False)` | Return True when GLFM has the language. If the database could not be read, every language is accepted, or none with strict. |

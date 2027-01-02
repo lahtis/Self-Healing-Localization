@@ -10,13 +10,17 @@ Description:
     Uses only Python standard library.
 
     Supported databases:
-    - GLFM Lite: languages_top20.json.gz, which comes with SHL
+    - GLFM Lite: languages_top20.json.gz. The user's own file is used if
+      GLFM has downloaded or built one, and otherwise the one that comes
+      with SHL.
     - Custom databases: .json or .json.gz files
 """
 
 import gzip
 import json
 import logging
+import os
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +38,33 @@ LITE_DB_PATH = (
     DATA_DIR / "languages_top20.json.gz"
 )
 
+
+# The fields of a language that SHL reads. Data without them was made by an
+# older or a newer GLFM that SHL does not know.
+REQUIRED_FIELDS = frozenset(
+    {
+        "bcp47",
+        "default_region",
+        "default_script",
+        "fallback",
+        "family",
+        "glottocode",
+        "glottolog",
+        "iso639_1",
+        "iso639_3",
+        "iso639_5",
+        "name",
+        "region_language",
+        "related_languages",
+        "script_properties",
+        "text_direction",
+        "written_scripts",
+    }
+)
+
+# The database in use when none is given. It is chosen once, so that all
+# parts of SHL have the same languages.
+_default_path: Path | None = None
 
 # Cache by key so different databases do not get mixed up.
 # This matters for the custom databases used in tests.
@@ -92,6 +123,76 @@ def _load_gzip_json_file(
     return data
 
 
+def get_user_db_path() -> Path:
+    """Return the file where GLFM saves the data of the user.
+
+    The folder is chosen in the same way as in GLFM. The file does not have
+    to exist.
+    """
+    folder = os.environ.get("GLFM_OUTPUT_DIR")
+
+    if folder:
+        return Path(folder).expanduser() / LITE_DB_PATH.name
+
+    data_home = os.environ.get("XDG_DATA_HOME")
+    root = Path(data_home) if data_home else Path.home() / ".local" / "share"
+
+    return root / "glfm" / LITE_DB_PATH.name
+
+
+def _find_problem(data: dict[str, Any]) -> str | None:
+    """Tell why SHL cannot use the data of the user, or return None."""
+    if not data:
+        return "it has no languages"
+
+    for language, info in data.items():
+        if not isinstance(info, dict):
+            return f"'{language}' is not a language"
+
+        missing = REQUIRED_FIELDS - info.keys()
+
+        if missing:
+            return f"'{language}' does not have {', '.join(sorted(missing))}"
+
+    return None
+
+
+def _choose_default() -> Path:
+    """Return the database of the user if SHL can use it, or the one of SHL."""
+    path = get_user_db_path()
+
+    try:
+        if not path.is_file():
+            return LITE_DB_PATH
+
+        problem = _find_problem(load_language_data(path))
+    except (OSError, EOFError, ValueError, zlib.error) as error:
+        problem = str(error)
+
+    if problem is None:
+        return path
+
+    _glfm_cache.pop(_cache_key(path), None)
+    logger.warning(
+        "The GLFM data of the user is not used, but the one that comes with "
+        "SHL: %s: %s",
+        path,
+        problem,
+    )
+
+    return LITE_DB_PATH
+
+
+def get_default_db_path() -> Path:
+    """Return the database that is used when none is given."""
+    global _default_path
+
+    if _default_path is None:
+        _default_path = _choose_default()
+
+    return _default_path
+
+
 def load_language_data(
     db_path: Path | None = None,
 ) -> dict[str, Any]:
@@ -103,7 +204,8 @@ def load_language_data(
     Args:
         db_path:
             Path to an ordinary JSON file or gzip JSON file.
-            If omitted, the database that comes with SHL is used.
+            If omitted, the database of the user is used, or the one
+            that comes with SHL.
 
     Returns:
         Dictionary containing language data.
@@ -119,7 +221,7 @@ def load_language_data(
             If the JSON root is not a dictionary.
     """
     if db_path is None:
-        db_path = LITE_DB_PATH
+        db_path = get_default_db_path()
 
     db_path = Path(db_path)
 
@@ -150,7 +252,7 @@ def load_language_data(
         logger.info(
             "GLFM database loaded: %s languages from %s",
             len(data),
-            db_path.name,
+            db_path,
         )
 
         return data
@@ -212,8 +314,11 @@ def clear_glfm_cache(
     Clear GLFM cache.
 
     If db_path is provided, only that database is removed.
-    Otherwise, all cached databases are removed.
+    Otherwise, all cached databases are removed, and the default database
+    is chosen again.
     """
+    global _default_path
+
     if db_path is not None:
         key = _cache_key(Path(db_path))
         _glfm_cache.pop(key, None)
@@ -226,6 +331,7 @@ def clear_glfm_cache(
         return
 
     _glfm_cache.clear()
+    _default_path = None
     logger.debug("All GLFM cache entries cleared")
 
 

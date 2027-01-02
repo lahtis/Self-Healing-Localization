@@ -457,7 +457,7 @@ turn off both the substitute and the base language.
 
 ## Language information
 
-`LanguageValidator` reads the GLFM database that comes with SHL.
+`LanguageValidator` reads the [GLFM data](configuration.md#language-data).
 
 ```python
 from shl import LanguageValidator

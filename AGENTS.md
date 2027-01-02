@@ -28,8 +28,12 @@
 
 - Read the [GLFM README](https://github.com/lahtis/GLFM) before you touch
   anything that concerns languages.
-- The GLFM database in `shl/data/` is the only language data. Do not add other
-  sources, copies, downloads or dependencies.
+- The language data always comes from GLFM: from the data that GLFM has saved
+  for the user, or else from the database in `shl/data/` that comes with SHL. Do
+  not add other sources, copies, downloads or dependencies. SHL does not
+  download or build the data itself, and works also without the `glfm` command.
+- When the code starts to read a new field of GLFM, add it to `REQUIRED_FIELDS`
+  in `shl/utils/glfm_load_database.py`.
 - Do not change GLFM or its data. The user updates it about once a year, and SHL
   must then work without code changes.
 - The script and region of a language are in `bcp47`, `default_script` and

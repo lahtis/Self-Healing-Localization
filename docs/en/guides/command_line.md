@@ -216,7 +216,9 @@ language, such as its own name, script, writing direction, plural forms and rela
 glfm show sme
 ```
 
-See `glfm --help` and `man glfm`. SHL does not need the command, because the data comes with SHL.
+See `glfm --help` and `man glfm`. SHL does not need the command, because the data comes with SHL, but it
+uses the newer data that `glfm download --install` saves. See
+[Language data](configuration.md#language-data).
 
 ## shl audit
 
