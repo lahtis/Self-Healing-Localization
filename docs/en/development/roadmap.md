@@ -49,8 +49,8 @@ Studied on 2026-12-30 and left for later. Nothing has been decided or made.
   form, change the number back to the placeholder, and do it before the program starts
 - **GLFM has the rules** since version 4.1.0 of the data, in `plural_rules`. They come from CLDR. SHL
   does not read them yet
-- **For a language without a rule** SHL could translate every number separately. It works for every language, but uses
-  the limits of the services, and a new number needs a connection
+- **For a language without a rule** SHL could translate every number separately. It works for every
+  language, but uses the limits of the services, and a new number needs a connection
 - The translations of other programs on the computer also have rules, but they do not agree with each
   other. Polish has 3 or 4 forms in them, and Northern Sami 2 or 3
 
@@ -208,7 +208,7 @@ Nothing here has been started or scheduled.
   the texts of a program
 - A confidence value for every translation. `TranslationResult` has the field, but
   most services give no value
-- Choosing the service by the language pair and the distance of the languages in GLFM
+- Choosing the service by the language pair and the related languages in GLFM
 
 **Tools**
 

@@ -282,6 +282,13 @@ Internally, files use the canonical ISO 639-3 form:
 | zh, zh-CN, zh-TW | zho.json |
 | zh-Hant, zh-Hant-TW | zho-Hant.json |
 
+The codes come from [GLFM](https://github.com/lahtis/GLFM), whose data comes with SHL. You can also use newer
+data, or the one with the historical languages. See [Language data](configuration.md#language-data).
+`shl languages` [finds the code](command_line.md#shl-languages) of a language.
+
+`engine.get_direction()` tells whether the language is written from left to right or from right to left.
+See [Writing direction](usage.md#writing-direction).
+
 ## Which provider should I use?
 
 | Situation | Recommended |

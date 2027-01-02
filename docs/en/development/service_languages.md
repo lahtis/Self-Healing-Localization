@@ -15,6 +15,9 @@ well the file matches the services. Checked on 2026-12-29.
 
 The file stays, because there is nothing to replace it with.
 
+MyMemory also has Latin (`la`) and Pali (`pi`). SHL knows them only with the
+[research dataset](../guides/configuration.md#language-data) of GLFM.
+
 ## Papago
 
 The [API overview](https://api.ncloud-docs.com/docs/en/ai-naver-papagonmt) has operations

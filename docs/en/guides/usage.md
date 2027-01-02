@@ -432,6 +432,9 @@ glossary and a person who reads the texts are therefore important. In a
 [measurement](../development/testing.md#do-translated-words-help-with-a-small-language) with
 Northern Sami the glossary raised the score from 48.7 to 58.8, but it does not replace the reader.
 
+The historical languages, such as Latin, are only in the research dataset of GLFM. See
+[Language data](configuration.md#language-data).
+
 When a translation service starts to support the language, SHL finds it in the
 [language list](configuration.md#language-lists) of the service, and the code does not have to be
 changed. The lists of Papago and MyMemory are an exception, because they come with SHL.

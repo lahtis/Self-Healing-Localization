@@ -74,7 +74,7 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 | Tiedosto | Mihin |
 | --- | --- |
 | `config.conf` ohjelman käynnistyskansiossa | Yhden projektin kieli ja konekäännös |
-| `~/.config/shl/shl-config.json` | Samat asetukset kaikille projekteille kohdassa `general`, palvelimien osoitteet ja välimuisti |
+| `~/.config/shl/shl-config.json` | Samat asetukset kaikille projekteille kohdassa `general`, kielidatan paketti, palvelimien osoitteet ja välimuisti |
 | `~/.config/shl/shl-policy-config.json` | Käännöspalvelut ja niiden järjestys |
 | `~/.config/shl/libretranslate_endpoints.json` | LibreTranslate Communityn palvelimet |
 | `~/.config/shl/glossary.sql` | Oma sanasto |
@@ -83,6 +83,51 @@ muokata sitä vapaasti, sillä SHL ei kirjoita valmiiden tekstien päälle.
 
 Projektin asetus voittaa yhteisen asetuksen, ja tallennettu kieli voittaa järjestelmän
 kielen.
+
+## Kielidata
+
+Kielten koodit, nimet ja sukulaisuudet tulevat [GLFM:stä](https://github.com/lahtis/GLFM). Data tulee
+SHL:n mukana, joten mitään ei tarvitse asentaa. Jos sinulla on GLFM, saat uuden datan ilman SHL:n uutta
+versiota:
+
+```bash
+glfm download --install
+```
+
+- SHL käyttää tiedostoa `~/.local/share/glfm/languages_top20.json.gz`, jos GLFM on ladannut tai
+  rakentanut sen. Jos tiedosto on viallinen, SHL käyttää mukanaan tulevaa dataa ja kertoo syyn lokissa.
+- Oma tiedostosi on käytössä myös silloin, kun SHL:n uudessa versiossa on uudempi data. Lataa se silloin
+  uudelleen tai poista se.
+- SHL ei lataa eikä rakenna dataa itse.
+
+GLFM:llä on kaksi pakettia. Oletus on `consumer`, jossa ovat elävät ja keinotekoiset kielet, joita
+kirjoitetaan. Paketissa `research` ovat kaikki kielet, myös historialliset, kuten latina ja sanskrit. Lataa
+se ja valitse se tiedostossa `~/.config/shl/shl-config.json`:
+
+```bash
+glfm download --install --tier research
+```
+
+```json
+"glfm": {
+    "dataset": "research"
+}
+```
+
+Lisää [oppaassa](../en/guides/configuration.md#language-data).
+
+## Kirjoitussuunta
+
+Joitakin kieliä, kuten arabiaa ja hepreaa, kirjoitetaan oikealta vasemmalle. SHL kertoo suunnan, ja
+ohjelma kääntää ikkunansa sen mukaan:
+
+```python
+if engine.get_direction() == "rtl":
+    Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
+```
+
+Tulos on `"ltr"`, `"rtl"` tai `None`, jos GLFM ei tiedä suuntaa. Lisää
+[oppaassa](../en/guides/usage.md#writing-direction).
 
 ## Käyttäjä kääntää ohjelman omalle kielelleen
 
@@ -197,6 +242,8 @@ Kielen koodin löytää englanninkielisellä nimellä, esimerkiksi inarinsaame o
 ```bash
 shl languages sami
 ```
+
+Jos GLFM on asennettu, `glfm show smn` kertoo kielestä enemmän.
 
 `shl glossary` näyttää sanaston. Lisää [oppaassa](../en/guides/usage.md#glossary).
 

@@ -164,6 +164,8 @@ The guides in [docs/en](https://codeberg.org/lahtis/Self_Healing_Localization/sr
 | Translate a text directly, without language files | [Direct translation](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#direct-translation) |
 | Localize AI prompts | [Prompt templates](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#prompt-templates) |
 | Use another script or region, such as `zh-Hant` | [Language codes](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#language-codes) |
+| Show a language that is written from right to left | [Writing direction](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#writing-direction) |
+| Get newer language data, or the historical languages | [Language data](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md#language-data) |
 | Move from gettext | [Coming from gettext?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#coming-from-gettext) |
 | Set API keys and server addresses | [Configuration](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md) |
 | Translate the texts before they are needed | [Preloading](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#texts-translated-before-they-are-needed) |

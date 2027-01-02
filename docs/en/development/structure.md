@@ -56,9 +56,10 @@ shl/
 │   ├── safe_http.py             Connections to public servers
 │   ├── safe_local_http.py       Connections to servers on this computer
 │   ├── checked_connection.py    Connects only to an address that was checked
+│   ├── glfm_load_database.py    Chooses and reads the GLFM data of the user or of SHL
 │   ├── user_folder.py           Folder for the files of an installed program
 │   └── language_file.py         Lets several programs save the same language file
-├── data/                        GLFM database and default settings
+├── data/                        GLFM database, names of its datasets and default settings
 ├── json_output.py               The option --json of shl text, shl translate and shl sync
 ├── json_file.py                 Writes a JSON file at once, never a part of it
 ├── language_parser.py           Resolves a language code with GLFM
