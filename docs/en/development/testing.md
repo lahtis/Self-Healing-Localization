@@ -461,5 +461,6 @@ The same user also tried to add a note to the space. The service refused, and th
 Only space owner can add to public spaces
 ```
 
-Deleting was not tried, because the real glossary would be lost if the service allowed it. See
+Deleting the note of the glossary and the whole space was also refused, with "Forbidden". So only the owner can
+change a shared glossary. See
 [Access of another user](mymemory_dev.md#access-of-another-user).

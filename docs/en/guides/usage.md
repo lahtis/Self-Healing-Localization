@@ -337,6 +337,7 @@ shl glossary fetch r96Z9qkUNa
 ```
 
 - This has been [tested](../development/testing.md#another-user-fetches-the-glossary) with the key of another user.
+  Others can read the glossary, but only its owner can change or delete it.
 - You need a key of your own from mymemory.dev. Put it in `~/.config/shl/.env` as
   `MYMEMORY_DEV_API_KEY`.
 - SHL shows the new words and asks before it adds them. The words are checked, and your own choices

@@ -1025,13 +1025,13 @@ first user.
 | Lists the memories of the space | Works |
 | Searches in the space | No error, but no results, although the space has the word |
 | Adds a memory to the space | Refused: "Only space owner can add to public spaces". The memories of the space did not change |
+| Deletes a memory of the space | Refused: "Forbidden". The memory stayed |
+| Deletes the space | Refused: "Forbidden". The space stayed |
 | Gets a space that does not exist | "Space not found" |
 
 So the UUID must be told to the others, and a shared glossary is read by listing the memories, not by searching.
 
 # Not Yet Tested
 
-* Whether another user is prevented from deleting a memory of a public space. It was not tried with the real
-  glossary, because it would be lost if the service allowed it.
 * Whether another user is completely prevented from accessing a private space.
 * Why a search in the public space of another user finds nothing.
