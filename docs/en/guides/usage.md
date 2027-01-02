@@ -421,7 +421,7 @@ changed. The lists of Papago and MyMemory are an exception, because they come wi
 
 When the active language has no UI texts at all and cannot be translated, the
 engine shows the whole UI in one related language instead. It picks the nearest
-language in GLFM that has texts in your `locales` folder. With only `est.json`
+relative in GLFM (`related_languages`) that has texts in your `locales` folder. With only `est.json`
 present, a Finnish user sees the UI in Estonian.
 
 Languages are never mixed text by text:

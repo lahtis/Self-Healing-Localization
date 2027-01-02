@@ -9,8 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The language data is GLFM 4.1.0. It has 5,816 languages. The languages that were left out have no
+  code of two letters.
+- The nearest languages come from `related_languages` of GLFM, because `nearest_languages` is not in it
+  any more. They are closer to what is right: the old ones compared the structures of the languages, so
+  Macedonian was near Finnish. Now the first ones are Meänkieli, Kven and Karelian.
+- Norwegian and Norwegian Bokmål are matched with `region_language` of GLFM.
+- All related languages of GLFM are used, and not only the first 20.
 - `shl-extract check` reminds of `--strict` when it finds only stale keys or conflicting defaults and
   therefore passes. The guide and the man pages tell the same.
+
+### Removed
+
+- `LanguageValidator.max_nearest`, because the number of the related languages comes from GLFM. The
+  argument `max_nearest` of `get_fallback_chain()` works as before.
 
 ### Fixed
 

@@ -446,7 +446,7 @@ def _record(iso, group="", script="Latn", nearest=()):
         "iso639_3": iso,
         "iso639_5": group,
         "default_script": script,
-        "nearest_languages": [{"lang": lang} for lang in nearest],
+        "related_languages": [{"lang": lang} for lang in nearest],
     }
 
 
@@ -474,8 +474,22 @@ def nearest_validator(tmp_path):
 
 
 def test_nearest_languages_are_related_and_share_the_script(nearest_validator):
-    """est has no group of its own and gets it from its nearest language."""
+    """est has no group of its own and gets it from its nearest relative."""
     assert nearest_validator.get_nearest_languages("fin") == ["krl", "est", "hun"]
+
+
+def test_all_related_languages_of_glfm_are_used():
+    """GLFM adds languages with a code of two letters to the end."""
+    validator = LanguageValidator()
+    related = [
+        language["lang"]
+        for language in validator.languages["fin"]["related_languages"]
+    ]
+
+    assert set(related) <= set(validator.get_fallback_chain("fin"))
+    assert related[-1] in validator.get_nearest_languages("fin")
+    assert related[0] in validator.get_fallback_chain("fin", max_nearest=1)
+    assert related[1] not in validator.get_fallback_chain("fin", max_nearest=1)
 
 
 def test_nearest_languages_stop_at_the_base_language(nearest_validator):

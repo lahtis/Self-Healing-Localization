@@ -570,7 +570,6 @@ A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 | --- | --- |
 | `reload()` | Read the same database file again. Returns False and keeps the data in use if the file cannot be read. |
 | `is_loaded` | Check if GLFM database is loaded and contains data. |
-| `max_nearest` | Maximum number of nearest languages in fallback chain. |
 | `search(text)` | Find languages by a code, or by the words of the English name. "sami" finds Northern Sami and Inari Sami. The start of a word is enough. The languages with exactly this code or name are first, and the others are in the order of their names. |
 | `is_valid(lang_code, strict=False)` | Return True when GLFM has the language. If the database could not be read, every language is accepted, or none with strict. |
 | `get_bcp47(lang_code)` | Get BCP-47 tag for a language code. |
@@ -581,7 +580,7 @@ A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 | `get_written_scripts(lang_code)` | Get scripts used to write this language. |
 | `get_default_script(lang_code)` | Get default script for a language. |
 | `get_family(lang_code)` | Get language family. |
-| `get_nearest_languages(lang_code, base_language=None)` | Get the nearest languages whose texts can stand in for a language. GLFM distances compare grammar, so an unrelated language can rank high: Macedonian is among the 20 nearest to Finnish. Only languages of the same language group that are written in the script of lang_code are returned. |
+| `get_nearest_languages(lang_code, base_language=None)` | Get the nearest languages whose texts can stand in for a language. They come from the related languages of GLFM, which are in the order of the family tree and the map. Distant relatives are among them, so only languages of the same language group that are written in the script of lang_code are returned. |
 | `get_fallback_chain(lang_code, base_language=None, max_nearest=None)` | Get complete fallback chain for a language. Order: 1. Full normalized tag (e.g., 'zh-TW') 2. Base language (e.g., 'zh') 3. GLFM fallback (if defined) 4. Nearest languages (at most max_nearest) 5. ISO 639-5 family (if available) 6. User's base_language (from SHL) 7. English (absolute last resort) |
 | `get_best_available_fallback(lang_code, available_languages, base_language=None)` | Find the best available fallback language from a list of supported languages. |
 

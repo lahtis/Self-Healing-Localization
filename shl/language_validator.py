@@ -7,8 +7,8 @@ Description:
     Optional language validation using GLFM (Global Language Family Mapper).
     Provides language code validation, BCP-47 tags, and fallback chains.
 
-    The language data is GLFM Lite, which comes with SHL and has the 20
-    nearest languages of each language.
+    The language data is GLFM Lite, which comes with SHL and has the
+    related languages of each language.
 """
 
 import logging
@@ -26,9 +26,6 @@ from shl.utils.lang_utils import (
 )
 
 logger = logging.getLogger(__name__)
-
-# Nearest languages in a fallback chain. A custom database can have more.
-MAX_NEAREST = 20
 
 
 def _simplify(text: str) -> str:
@@ -190,11 +187,6 @@ class LanguageValidator:
     def is_loaded(self) -> bool:
         """Check if GLFM database is loaded and contains data."""
         return self._loaded and len(self.languages) > 0
-
-    @property
-    def max_nearest(self) -> int:
-        """Maximum number of nearest languages in fallback chain."""
-        return MAX_NEAREST
 
     def _find_language(self, lang_code: str) -> dict[str, Any] | None:
         """
@@ -524,11 +516,11 @@ class LanguageValidator:
         Return the ISO 639-5 group of a language, or its family.
 
         Macrolanguages such as Estonian (est) have neither in GLFM, so
-        they get the group of their nearest language that has one.
+        they get the group of their nearest relative that has one.
         """
         relatives = (
-            self.languages.get(nearest.get('lang')) or {}
-            for nearest in info.get('nearest_languages') or []
+            self.languages.get(related.get('lang')) or {}
+            for related in info.get('related_languages') or []
         )
 
         for record in (info, *relatives):
@@ -546,10 +538,10 @@ class LanguageValidator:
         """
         Get the nearest languages whose texts can stand in for a language.
 
-        GLFM distances compare grammar, so an unrelated language can rank
-        high: Macedonian is among the 20 nearest to Finnish. Only
-        languages of the same language group that are written in the
-        script of lang_code are returned.
+        They come from the related languages of GLFM, which are in the
+        order of the family tree and the map. Distant relatives are among
+        them, so only languages of the same language group that are
+        written in the script of lang_code are returned.
 
         Args:
             lang_code: Language to find neighbors for
@@ -576,8 +568,8 @@ class LanguageValidator:
         script = (tag_script or info.get('default_script') or '').title()
         languages: list[str] = []
 
-        for nearest in (info.get('nearest_languages') or [])[:MAX_NEAREST]:
-            lang = nearest.get('lang')
+        for related in info.get('related_languages') or []:
+            lang = related.get('lang')
 
             if base_id and lang == base_id:
                 break
@@ -616,7 +608,7 @@ class LanguageValidator:
             lang_code: Language to find fallback for
             base_language: SHL's base language (developer-defined)
             max_nearest: Number of nearest languages to include
-                        (None = MAX_NEAREST)
+                        (None = all that GLFM has)
 
         Returns:
             List of language codes from most specific to most general
@@ -649,12 +641,9 @@ class LanguageValidator:
                 seen.add(fallback)
 
         # 4. Nearest languages
-        limit = max_nearest if max_nearest is not None else MAX_NEAREST
-        if info and 'nearest_languages' in info:
-            nearest_langs = info['nearest_languages'][:limit]
-
-            for nearest in nearest_langs:
-                lang = nearest.get('lang')
+        if info:
+            for related in (info.get('related_languages') or [])[:max_nearest]:
+                lang = related.get('lang')
                 if lang and lang not in seen:
                     chain.append(lang)
                     seen.add(lang)

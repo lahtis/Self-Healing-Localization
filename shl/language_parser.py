@@ -742,23 +742,22 @@ class LanguageParser:
     ) -> bool:
         """
         Return True when GLFM tells that variety is the main written form
-        of language: directly below it in the Glottolog lineage, its
-        nearest language, with the same script and the same name.
+        of language: directly below it in the Glottolog lineage, the
+        main language of its region, with the same script and the same
+        name.
 
-        Every condition is needed. Nynorsk is not the nearest one to
-        Norwegian, South Ndebele has another name than Zulu, and Central
-        Kurdish has another script than Kurdish.
+        Nynorsk is not the main language of Norway, South Ndebele has
+        another name than Zulu, and Central Kurdish has another script
+        than Kurdish.
         """
         glottocode = language.get("glottocode")
         lineage = (variety.get("glottolog") or {}).get("lineage") or []
-        nearest = language.get("nearest_languages") or []
 
         return bool(
             glottocode
             and lineage
             and lineage[0] == glottocode
-            and nearest
-            and nearest[0].get("lang") == variety.get("iso639_3")
+            and language.get("region_language") == variety.get("iso639_3")
             and language.get("default_script") == variety.get("default_script")
             and str(language.get("name")) in str(variety.get("name"))
         )
