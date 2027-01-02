@@ -35,6 +35,7 @@ These are settled. Do not plan against them.
 | --- | --- | --- |
 | Language detection | Google, Microsoft, Papago and Yandex can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
 | Audit | It does not notice when a term has been translated with different words in different texts | See [Terms in the audit](#terms-in-the-audit) |
+| Dates and times | SHL cannot write the name of a month or a weekday, or AM and PM, because GLFM does not have them. `get_date_rule()` gives the [rule](../guides/usage.md#write-the-date-yourself), and the program adds the words | Use the words if GLFM gets them |
 | Plural forms | `shl-extract` finds the singular and the plural, but SHL has no function that chooses the form when the application runs. Languages with more than two forms, such as Russian, are not supported. GLFM has the rules since version 4.1.0 | Left for later. See [Plural forms](#plural-forms) |
 
 ## Plural forms
@@ -47,8 +48,8 @@ Studied on 2026-12-30 and left for later. Nothing has been decided or made.
   often writes it as a word
 - **The rule tells which numbers have the same form.** SHL could then translate one example for each
   form, change the number back to the placeholder, and do it before the program starts
-- **GLFM has the rules** since version 4.1.0 of the data, in `plural_rules`. They come from CLDR. SHL
-  does not read them yet
+- **GLFM has the rules** since version 4.1.0 of the data, in `plural_rules`. They come from CLDR. Programs
+  get them with `get_plural_rules()`, but SHL does not choose the form yet
 - **For a language without a rule** SHL could translate every number separately. It works for every
   language, but uses the limits of the services, and a new number needs a connection
 - The translations of other programs on the computer also have rules, but they do not agree with each

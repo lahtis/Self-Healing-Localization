@@ -466,11 +466,19 @@ languages.format_date(day, "en")      # "12/31/26"
 ```
 
 - The third argument is `"short"`, `"medium"`, `"long"` or `"full"`. The short date has only numbers in every
-  language, and the longer ones often need the name of a month.
+  language that has a rule (in Hawaiian the month is in Roman numerals, so SHL does not write it), and the longer ones often need the name of a month.
 - **A language without rules of its own gets those of the main language of its region**, because dates are
-  more a custom of the country. Southern Sami (`sma`) is written as in Sweden, 2026-12-31, and `sma-NO` as in
-  Norway, 31.12.2026. It is a guess, and `is_borrowed` of the [rule](#write-the-date-yourself) tells about it. Letters are never borrowed, and `shl audit` does not blame
-  a date by a borrowed form.
+  more a custom of the country. About 4,900 of the 5,800 languages have a short date in this way. It is a
+  guess, and `is_borrowed` of the [rule](#write-the-date-yourself) tells about it:
+
+  | Language | Date | The rule is from |
+  | --- | --- | --- |
+  | Skolt Sami, `sms` | 31.12.2026 | Finland |
+  | Southern Sami, `sma` | 2026-12-31 | Sweden |
+  | Southern Sami, `sma-NO` | 31.12.2026 | Norway |
+
+- A rule with words of another language, such as 年 in Japanese, is not borrowed. Letters are never borrowed,
+  because they are what makes near languages different. `shl audit` does not blame a date by a borrowed rule.
 - **The answer is `None` if SHL cannot write it.** GLFM does not know the rules of the region either, or the form
   needs a word that GLFM does not have: the name of a month or a weekday, or AM and PM of the 12-hour
   clock, as in English. Use then a form of your own, such as
@@ -505,6 +513,17 @@ The answer is `None` if no rule is known. These are the usual letters of a
 | `h`, `hh`, `a` | The hour from 1 to 12, and AM or PM |
 | `mm`, `ss` | The minutes and the seconds |
 | `'...'` | A text that is written as it is |
+
+Put your own word in the place of the letters, in single quotes, and let SHL write the numbers:
+
+```python
+from shl.date_format import format_pattern
+
+rule = languages.get_date_rule("fi", "long")            # "d. MMMM y"
+pattern = rule.pattern.replace("MMMM", "'joulukuuta'")
+
+format_pattern(pattern, day)                            # "31. joulukuuta 2026"
+```
 
 - `get_date_formats()` and `get_time_formats()` give all own patterns of the language at once, and never a
   borrowed one.

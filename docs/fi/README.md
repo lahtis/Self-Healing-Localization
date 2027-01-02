@@ -146,7 +146,18 @@ on `None`, jos sitäkään ei tiedetä tai jos siihen tarvitaan sana, kuten kuuk
 
 Ohjelma voi ottaa myös pelkän säännön ja rakentaa päivämäärän itse, esimerkiksi omilla kuukausien nimillä.
 `engine.get_date_rule("long")` antaa säännön (`pattern`, suomessa `d. MMMM y`) ja kertoo, onko se lainattu
-alueen pääkieleltä (`is_borrowed`).
+alueen pääkieleltä (`is_borrowed`). Oma sana laitetaan kirjainten paikalle puolilainausmerkkeihin:
+
+```python
+from shl.date_format import format_pattern
+
+rule = engine.get_date_rule("long")                     # "d. MMMM y"
+pattern = rule.pattern.replace("MMMM", "'joulukuuta'")
+
+format_pattern(pattern, date(2026, 12, 31))             # "31. joulukuuta 2026"
+```
+
+Kirjaimia ei lainata koskaan, koska juuri niistä lähikielet erottaa toisistaan.
 
 Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
 välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää

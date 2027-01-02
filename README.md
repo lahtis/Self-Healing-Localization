@@ -165,6 +165,7 @@ The guides in [docs/en](https://codeberg.org/lahtis/Self_Healing_Localization/sr
 | Localize AI prompts | [Prompt templates](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#prompt-templates) |
 | Use another script or region, such as `zh-Hant` | [Language codes](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#language-codes) |
 | Show a language that is written from right to left | [Writing direction](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#writing-direction) |
+| Write dates and times as in the language of the user, or get its letters and quotation marks | [Letters, dates and other language data](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/usage.md#letters-dates-and-other-language-data) |
 | Get newer language data, or the historical languages | [Language data](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md#language-data) |
 | Move from gettext | [Coming from gettext?](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/guide.md#coming-from-gettext) |
 | Set API keys and server addresses | [Configuration](https://codeberg.org/lahtis/Self_Healing_Localization/src/branch/main/docs/en/guides/configuration.md) |
