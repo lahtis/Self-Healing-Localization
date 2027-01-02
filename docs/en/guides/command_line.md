@@ -209,6 +209,15 @@ needed: `shl languages Northern Sami`.
   ready for the language. See
   [A language that no service supports](usage.md#a-language-that-no-service-supports).
 
+If you have installed [GLFM](https://github.com/lahtis/GLFM) itself, its own command tells more about a
+language, such as its own name, script, writing direction, plural forms and related languages:
+
+```bash
+glfm show sme
+```
+
+See `glfm --help` and `man glfm`. SHL does not need the command, because the data comes with SHL.
+
 ## shl audit
 
 A language model reads the finished translations and tells which ones look wrong:
