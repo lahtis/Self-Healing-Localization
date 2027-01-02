@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - SHL tells whether a language is written from left to right or from right to left, so that a program does
   not need a list of its own: `get_direction()` of `LocalizationEngine` and `LanguageValidator`. The
   direction comes from the script in GLFM, so `az` and `az-Arab` have a different one.
+- The guides tell that the program adds the names of the months and weekdays, and AM and PM, itself.
 - The README, the guides and the man pages tell about the letters, dates and remarks that come from GLFM.
 - The testing page tells that the question to the model did not get better with facts from GLFM, so the
   question did not change.

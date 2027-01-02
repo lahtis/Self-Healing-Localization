@@ -514,16 +514,32 @@ The answer is `None` if no rule is known. These are the usual letters of a
 | `mm`, `ss` | The minutes and the seconds |
 | `'...'` | A text that is written as it is |
 
+#### Names of the months and weekdays, AM and PM
+
+**GLFM does not have the names of the months and the weekdays, or AM and PM, so the program adds them itself.**
 Put your own word in the place of the letters, in single quotes, and let SHL write the numbers:
 
 ```python
+from datetime import time
+
 from shl.date_format import format_pattern
 
-rule = languages.get_date_rule("fi", "long")            # "d. MMMM y"
-pattern = rule.pattern.replace("MMMM", "'joulukuuta'")
+rule = languages.get_date_rule("fi", "full")            # "cccc d. MMMM y"
+pattern = rule.pattern.replace("cccc", "'torstai'").replace("MMMM", "'joulukuuta'")
+format_pattern(pattern, day)                            # "torstai 31. joulukuuta 2026"
 
-format_pattern(pattern, day)                            # "31. joulukuuta 2026"
+rule = languages.get_time_rule("en")                    # "h:mm a"
+pattern = rule.pattern.replace("a", "'PM'")
+format_pattern(pattern, time(14, 5))                    # "2:05 PM"
 ```
+
+- Without your words `format_date()` and `format_time()` return `None` for such a form.
+- The words can be texts of your program, so that `ui_text()` translates them. Give them a
+  [context](#context-of-a-text), because the name of a month can have another form in a date: in Finnish
+  December is "joulukuu", but "joulukuuta" in a date.
+- Write a quote inside a word twice: `'o''clock'`.
+
+#### More about the rules
 
 - `get_date_formats()` and `get_time_formats()` give all own patterns of the language at once, and never a
   borrowed one.

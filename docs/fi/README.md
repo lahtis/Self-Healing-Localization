@@ -146,16 +146,21 @@ on `None`, jos sitäkään ei tiedetä tai jos siihen tarvitaan sana, kuten kuuk
 
 Ohjelma voi ottaa myös pelkän säännön ja rakentaa päivämäärän itse, esimerkiksi omilla kuukausien nimillä.
 `engine.get_date_rule("long")` antaa säännön (`pattern`, suomessa `d. MMMM y`) ja kertoo, onko se lainattu
-alueen pääkieleltä (`is_borrowed`). Oma sana laitetaan kirjainten paikalle puolilainausmerkkeihin:
+alueen pääkieleltä (`is_borrowed`). 
+
+**Kuukausien ja viikonpäivien nimet sekä AM ja PM puuttuvat GLFM:stä, joten ohjelma lisää ne itse.** Oma sana
+laitetaan kirjainten paikalle puolilainausmerkkeihin, ja SHL kirjoittaa numerot:
 
 ```python
 from shl.date_format import format_pattern
 
-rule = engine.get_date_rule("long")                     # "d. MMMM y"
-pattern = rule.pattern.replace("MMMM", "'joulukuuta'")
+rule = engine.get_date_rule("full")                     # "cccc d. MMMM y"
+pattern = rule.pattern.replace("cccc", "'torstai'").replace("MMMM", "'joulukuuta'")
 
-format_pattern(pattern, date(2026, 12, 31))             # "31. joulukuuta 2026"
+format_pattern(pattern, date(2026, 12, 31))             # "torstai 31. joulukuuta 2026"
 ```
+
+Ilman omia sanoja `format_date()` ja `format_time()` palauttavat tällaisesta muodosta arvon `None`.
 
 Kirjaimia ei lainata koskaan, koska juuri niistä lähikielet erottaa toisistaan.
 
