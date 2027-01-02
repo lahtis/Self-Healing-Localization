@@ -336,6 +336,7 @@ first words in Inari Sami and Northern Sami. Its space UUID is `r96Z9qkUNa`:
 shl glossary fetch r96Z9qkUNa
 ```
 
+- This has been [tested](../development/testing.md#another-user-fetches-the-glossary) with the key of another user.
 - You need a key of your own from mymemory.dev. Put it in `~/.config/shl/.env` as
   `MYMEMORY_DEV_API_KEY`.
 - SHL shows the new words and asks before it adds them. The words are checked, and your own choices

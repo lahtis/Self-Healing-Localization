@@ -423,6 +423,36 @@ with the code of the editor and added with `shl glossary import` to an empty hom
 - The letters đ and â did not change on the way.
 - A translation belongs to its source language. The Northern Sami word was given for the Finnish
   text, so a program in English does not get it.
-- On 2027-01-02 another user fetched the same words with a key of their own. They got all four, and `ui_text()`
-  showed them without a network. The service tells that this user can read the space but not edit it.
-  See [Access of another user](mymemory_dev.md#access-of-another-user).
+
+### Another user fetches the glossary
+
+Tried on 2027-01-02 with the real mymemory.dev. The user was not the owner of the space: the service told
+`isOwner: false`, `canRead: true` and `canEdit: false`. They had a key of their own, an empty home folder and only
+the shared UUID. This is what SHL printed, and the answer was `y`:
+
+```text
+$ shl glossary fetch r96Z9qkUNa
+Not translated:
+  SHL  in all languages
+English (eng) -> Inari Sami (smn):
+  New -> Uđđâ
+Finnish (fin) -> Northern Sami (sme):
+  Uusi -> Ođđa
+Finnish (fin) -> Inari Sami (smn):
+  Uusi -> Uđđâ
+
+New words: 4. Add them? [y/n]:
+```
+
+The same command again added nothing twice:
+
+```text
+$ shl glossary fetch r96Z9qkUNa
+Already in your glossary: 4
+
+There is nothing to add.
+```
+
+After that `ui_text()` showed the three translations without a network. Nothing was written to the service, so it has
+not been tried whether it really prevents editing. See
+[Access of another user](mymemory_dev.md#access-of-another-user).
