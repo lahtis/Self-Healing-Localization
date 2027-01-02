@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- SHL writes a date and a time by the rules of the language in GLFM, such as 31.12.2026 in Finnish and
+  2026-12-31 in Swedish: `format_date()` and `format_time()` of `LocalizationEngine` and `LanguageValidator`.
 - `shl audit` tells about letters, quotation marks and dates that are not usual in the language, such as
   12/31/2026 in Finnish. They come from GLFM and not from the model, and the scores do not change. With
   `--json` they are in `remarks`.

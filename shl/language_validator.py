@@ -14,9 +14,11 @@ Description:
 import logging
 import threading
 import unicodedata
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
+from shl.date_format import LENGTHS, format_pattern
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import base_language as extract_base_language
 from shl.utils.lang_utils import (
@@ -592,6 +594,54 @@ class LanguageValidator:
         """Get the time patterns of a language, like get_date_formats()."""
         formats = self._get_locale_data(lang_code, 'region_formats', 'date_locale')
         return dict(formats.get('time_formats') or {})
+
+    def format_date(
+        self, value: date, lang_code: str, length: str = 'short'
+    ) -> str | None:
+        """
+        Write a date as it is written in a language, such as "31.12.2026".
+
+        A region in lang_code matters. The short form has only numbers in every
+        language. None means that GLFM does not know the form, or that it needs
+        a word, such as the name of a month, which GLFM does not have.
+
+        Args:
+            value: The date.
+            lang_code: The language, with or without a script and a region.
+            length: "full", "long", "medium" or "short".
+        """
+        return self._format(value, lang_code, length, 'date')
+
+    def format_time(
+        self, value: time | datetime, lang_code: str, length: str = 'short'
+    ) -> str | None:
+        """
+        Write a time as it is written in a language, such as "14.05".
+
+        None means that GLFM does not know the form, or that it needs a word
+        that GLFM does not have, such as AM and PM of the 12-hour clock.
+
+        Args:
+            value: The time.
+            lang_code: The language, with or without a script and a region.
+            length: "full", "long", "medium" or "short".
+        """
+        return self._format(value, lang_code, length, 'time')
+
+    def _format(
+        self, value: date | time, lang_code: str, length: str, kind: str
+    ) -> str | None:
+        if length not in LENGTHS:
+            raise ValueError(f"length must be one of {', '.join(LENGTHS)}")
+
+        formats = self._get_locale_data(lang_code, 'region_formats', 'date_locale')
+        pattern = (formats.get(f'{kind}_formats') or {}).get(length)
+
+        # The form has other numbers than 0 to 9, such as Roman ones.
+        if not pattern or (formats.get(f'{kind}_numbers') or {}).get(length):
+            return None
+
+        return format_pattern(pattern, value)
 
     def get_plural_rules(self, lang_code: str) -> dict[str, dict[str, str]]:
         """

@@ -289,7 +289,7 @@ Not usual in the language:
 | --- | --- |
 | Letters | Letters that are not in the alphabet of the language. They can tell that the text is in a near language |
 | Quotation marks | Marks that the language does not use. `"` is always accepted |
-| Dates | A date in numbers with a year of four digits, such as 12/31/2026 in Finnish. 2026-12-31 is always accepted |
+| Dates | A date in numbers with a year of four digits, such as 12/31/2026 in Finnish, where it is written 31.12.2026. 2026-12-31 is always accepted |
 
 - **A remark is not always an error.** A name can have any letters, and some languages have several right
   quotation marks. The remarks do not change the scores or the exit code.

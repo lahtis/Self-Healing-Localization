@@ -23,6 +23,7 @@ Description:
 
 import logging
 import threading
+from datetime import date, datetime, time
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -431,6 +432,26 @@ class LocalizationEngine:
         """Return the time patterns of CLDR for the active language."""
 
         return self.validator.get_time_formats(self.lang_code)
+
+    def format_date(self, value: date, length: str = "short") -> str | None:
+        """Write a date as it is written in the active language.
+
+        None means that GLFM does not know the form, or that it needs the name
+        of a month or a weekday, which GLFM does not have.
+        """
+
+        return self.validator.format_date(value, self.lang_code, length)
+
+    def format_time(
+        self, value: time | datetime, length: str = "short"
+    ) -> str | None:
+        """Write a time as it is written in the active language.
+
+        None means that GLFM does not know the form, or that it needs a word,
+        such as AM and PM of the 12-hour clock.
+        """
+
+        return self.validator.format_time(value, self.lang_code, length)
 
     # ------------------------------------------------------------------
     # Key validation

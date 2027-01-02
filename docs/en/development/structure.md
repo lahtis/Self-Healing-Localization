@@ -63,6 +63,7 @@ shl/
 ├── data/                        GLFM database, names of its datasets and default settings
 ├── json_output.py               The option --json of shl text, shl translate and shl sync
 ├── json_file.py                 Writes a JSON file at once, never a part of it
+├── date_format.py               Writes a date or a time by a pattern of CLDR
 ├── language_parser.py           Resolves a language code with GLFM
 ├── language_validator.py        Language information from GLFM
 ├── logging_config.py            Logging

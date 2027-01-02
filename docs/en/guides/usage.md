@@ -419,8 +419,8 @@ letters or to show a date in the right order. The engine gives the most usual on
 
 ```python
 engine.get_alphabet()["letters"]        # ["a", "b", "c", ... "å", "ä", "ö"]
-engine.get_date_formats()["short"]      # "d.M.y"
-engine.get_time_formats()["short"]      # "H.mm"
+engine.format_date(date(2026, 12, 31))  # "31.12.2026"
+engine.format_time(time(14, 5))         # "14.05"
 engine.get_quotation_marks()["start"]   # "”"
 ```
 
@@ -430,7 +430,8 @@ engine.get_quotation_marks()["start"]   # "”"
 | --- | --- |
 | `get_name()`, `get_native_name()` | The name in English, and in the language itself, such as "suomi" |
 | `get_alphabet()` | `letters`, `other_letters` of foreign words and names, and `index_letters`, the headings of an alphabetical list |
-| `get_date_formats()`, `get_time_formats()` | The patterns `full`, `long`, `medium` and `short` |
+| `format_date()`, `format_time()` | A [date or a time](#dates-and-times) as it is written in the language |
+| `get_date_formats()`, `get_time_formats()` | The rules for writing them: the patterns `full`, `long`, `medium` and `short` |
 | `get_quotation_marks()` | `start`, `end`, `inner_start` and `inner_end` |
 | `get_punctuation_marks()` | The usual punctuation marks |
 | `get_plural_rules()` | The rules of CLDR, `cardinal` for amounts and `ordinal` for the order. SHL itself does not use them yet |
@@ -441,11 +442,36 @@ engine.get_quotation_marks()["start"]   # "”"
 
 - **An empty answer or `None` means that GLFM does not know.** It knows the letters of about 340 languages and
   the dates of about 250. Your program must work without them.
-- The patterns are those of CLDR and not of `strftime()`: `d.M.y` is 31.12.2026. GLFM does not have the names
-  of the months and the weekdays.
 - A region matters in the dates, and a script in the letters: `en-GB` and `en` are different, and so are
   `sr-Latn` and `sr`.
 - The native name is in the default script of the language.
+
+### Dates and times
+
+GLFM has the rules for writing a date and a time, and SHL writes them by the rules:
+
+```python
+from datetime import date
+
+from shl import LanguageValidator
+
+languages = LanguageValidator()
+day = date(2026, 12, 31)
+
+languages.format_date(day, "fi")      # "31.12.2026"
+languages.format_date(day, "sv")      # "2026-12-31"
+languages.format_date(day, "en-GB")   # "31/12/2026"
+languages.format_date(day, "en")      # "12/31/26"
+```
+
+- The third argument is `"short"`, `"medium"`, `"long"` or `"full"`. The short date has only numbers in every
+  language, and the longer ones often need the name of a month.
+- **The answer is `None` if SHL cannot write it.** GLFM does not know the rules of the language, or the form
+  needs a word that GLFM does not have: the name of a month or a weekday, or AM and PM of the 12-hour
+  clock, as in English. Use then a form of your own, such as
+  `engine.format_time(now) or now.strftime("%H:%M")`.
+- The dates are in the Gregorian calendar, and the digits are 0 to 9 in every language.
+- The engine uses the region of its language: with `lang_code="en-GB"` the date is 31/12/2026.
 
 [`shl audit`](command_line.md#letters-quotation-marks-and-dates) uses the same data.
 

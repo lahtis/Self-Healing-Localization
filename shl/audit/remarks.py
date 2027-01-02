@@ -12,9 +12,12 @@ import re
 import threading
 import unicodedata
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 
+from shl.date_format import format_pattern
 from shl.language_parser import LanguageParser
 from shl.language_validator import LanguageValidator
 
@@ -100,12 +103,37 @@ def _clean_spaces(text: str) -> str:
     )
 
 
-def _has_form(date: str, pattern: str) -> bool:
+def _has_form(written: str, pattern: str) -> bool:
     form = "".join(
         _DATE_PARTS.get(part[0], re.escape(part))
         for part in re.findall(r"d+|M+|y+|[^dMy]", pattern)
     )
-    return re.fullmatch(form, date) is not None
+    return re.fullmatch(form, written) is not None
+
+
+def _correct(written: str, patterns: tuple[str, ...]) -> str:
+    """Return a date in the right form, or the pattern if the date is not clear.
+
+    12/31/2026 has only one meaning, but 02/03/2026 can be in two months.
+    """
+    pattern = next((item for item in patterns if "yy" not in item), patterns[0])
+    numbers = [int(number) for number in re.findall(r"\d+", written)]
+    is_year_first = numbers[0] > 31
+    year = numbers.pop(0 if is_year_first else 2)
+    meanings = {(numbers[0], numbers[1])}
+
+    if not is_year_first:
+        meanings.add((numbers[1], numbers[0]))
+
+    dates = []
+
+    for month, day in meanings:
+        # There is no such day in the other order.
+        with suppress(ValueError):
+            dates.append(date(year, month, day))
+
+    text = format_pattern(pattern, dates[0]) if len(dates) == 1 else None
+    return text or f"as {pattern}"
 
 
 @lru_cache(maxsize=64)
@@ -291,12 +319,12 @@ def _check_dates(text: AuditText, name: str) -> Iterator[str]:
     )
 
     for found in _DATE.finditer(translation):
-        date = found.group()
+        written = found.group()
 
-        if not _INTERNATIONAL_DATE.fullmatch(date) and not any(
-            _has_form(date, pattern) for pattern in patterns
+        if not _INTERNATIONAL_DATE.fullmatch(written) and not any(
+            _has_form(written, pattern) for pattern in patterns
         ):
-            yield f"A date in {name} has the form {patterns[0]}, and not {date}"
+            yield f"A date in {name} is written {_correct(written, patterns)}, not {written}"
 
 
 def find_remarks(text: AuditText) -> list[str]:

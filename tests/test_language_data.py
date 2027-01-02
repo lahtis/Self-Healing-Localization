@@ -1,10 +1,13 @@
 """The GLFM data of a language for programs, and the remarks of shl audit."""
 
+from datetime import date, datetime, time
+
 import pytest
 
 from shl import LanguageValidator
 from shl.audit.remarks import find_remarks
 from shl.audit.texts import AuditText
+from shl.date_format import format_pattern
 from shl.engine import LocalizationEngine
 
 
@@ -56,6 +59,64 @@ def test_dates_and_times(languages, language, date, time):
     assert languages.get_time_formats(language)["short"] == time
 
 
+@pytest.mark.parametrize(
+    "language, length, expected",
+    [
+        ("fi", "short", "1.2.2026"),
+        ("sv", "short", "2026-02-01"),
+        ("en-GB", "short", "01/02/2026"),
+        ("en", "short", "2/1/26"),
+        ("hu", "short", "2026. 02. 01."),
+        ("ja", "long", "2026年2月1日"),
+        # These need the name of a month, or Roman numbers.
+        ("fi", "long", None),
+        ("haw", "short", None),
+        # GLFM has no forms.
+        ("sma", "short", None),
+        ("qqq", "short", None),
+    ],
+)
+def test_date_is_written_by_the_rules(languages, language, length, expected):
+    assert languages.format_date(date(2026, 2, 1), language, length) == expected
+
+
+def test_short_date_can_be_written_in_every_language(languages):
+    for language, info in languages.languages.items():
+        if languages.get_date_formats(language).get("short") and language != "haw":
+            assert languages.format_date(date(2026, 2, 1), language), info["name"]
+
+
+def test_time_is_written_by_the_rules(languages):
+    assert languages.format_time(time(9, 5), "fi") == "9.05"
+    assert languages.format_time(datetime(2026, 2, 1, 9, 5, 7), "sv", "medium") == "09:05:07"
+    # AM and PM are not in GLFM.
+    assert languages.format_time(time(9, 5), "en") is None
+
+
+def test_unknown_length_is_an_error(languages):
+    with pytest.raises(ValueError, match="short"):
+        languages.format_date(date(2026, 2, 1), "fi", "tiny")
+
+
+@pytest.mark.parametrize(
+    "pattern, expected",
+    [
+        ("d 'de' M 'o''clock' ''", "1 de 2 o'clock '"),
+        ("yyyyyy yy", "002026 26"),
+        ("hh:mm K k", "12:05 0 24"),
+        ("MMM", None),
+        ("G y", None),
+    ],
+)
+def test_patterns(pattern, expected):
+    assert format_pattern(pattern, datetime(2026, 2, 1, 0, 5)) == expected
+
+
+def test_date_has_no_time():
+    assert format_pattern("H.mm", date(2026, 2, 1)) is None
+    assert format_pattern("d.M.", time(9, 5)) is None
+
+
 def test_other_data(languages):
     assert languages.get_native_name("fi") == "suomi"
     assert languages.get_quotation_marks("fr")["start"] == "«"
@@ -105,6 +166,8 @@ def test_engine_gives_the_data_of_the_active_language(tmp_path, monkeypatch):
     assert engine.get_date_formats()["short"] == "d.M.y"
     assert engine.get_time_formats()["short"] == "H.mm"
     assert engine.get_quotation_marks()["start"] == "”"
+    assert engine.format_date(date(2026, 12, 31)) == "31.12.2026"
+    assert engine.format_time(time(14, 5)) == "14.05"
 
     engine.set_language("fra")
     assert engine.get_quotation_marks()["start"] == "«"
@@ -120,8 +183,10 @@ def test_engine_gives_the_data_of_the_active_language(tmp_path, monkeypatch):
         ("sma", "Файл", "Southern Sami is not written with"),
         ("zho-Hant", "我们", "Chinese (Hant) is not written with 们"),
         ("swe", "«Öppna»", "The quotation marks of Swedish are"),
-        ("fin", "Päivä 12/31/2026", "has the form d.M.y, and not 12/31/2026"),
-        ("fra", "le 12/31/2026", "has the form dd/MM/y, and not 12/31/2026"),
+        ("fin", "Päivä 12/31/2026", "is written 31.12.2026, not 12/31/2026"),
+        # It can be in February or in March.
+        ("fin", "Päivä 02/03/2026", "is written as d.M.y, not 02/03/2026"),
+        ("fra", "le 12/31/2026", "is written 31/12/2026, not 12/31/2026"),
     ],
 )
 def test_unusual_writing_is_told(language, translation, expected):

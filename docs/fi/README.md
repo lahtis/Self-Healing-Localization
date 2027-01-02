@@ -135,10 +135,13 @@ Ohjelma saa SHL:ltä myös muut GLFM:n tiedot kielestä:
 
 ```python
 engine.get_alphabet()["letters"]        # ["a", "b", "c", ... "å", "ä", "ö"]
-engine.get_date_formats()["short"]      # "d.M.y"
-engine.get_time_formats()["short"]      # "H.mm"
+engine.format_date(date(2026, 12, 31))  # "31.12.2026"
+engine.format_time(time(14, 5))         # "14.05"
 engine.get_quotation_marks()["start"]   # "”"
 ```
+
+Päivämäärä ja kellonaika tulostetaan kielen omien sääntöjen mukaan. Vastaus on `None`, jos GLFM ei tiedä
+sääntöä tai jos siihen tarvitaan sana, kuten kuukauden nimi, jota GLFM:ssä ei ole.
 
 Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
 välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää
@@ -216,7 +219,7 @@ avain `GEMINI_API_KEY` on `.env`-tiedostossa, otetaan käyttöön näin tiedosto
 ```
 
 Komento huomauttaa myös kirjaimista, lainausmerkeistä ja päivämääristä, jotka eivät ole kielessä
-tavallisia, esimerkiksi päivämäärästä 12/31/2026 suomenkielisessä tekstissä. Huomautus ei ole aina virhe, eikä
+tavallisia, esimerkiksi jos suomenkielisessä tekstissä lukee 12/31/2026 eikä 31.12.2026. Huomautus ei ole aina virhe, eikä
 se muuta pisteitä.
 
 Palvelun mallit näet komennolla `shl audit --models Gemini`. Komennon ohje on

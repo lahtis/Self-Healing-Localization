@@ -442,7 +442,7 @@ def test_remarks_are_in_the_report(run, program, capsys):
     assert run("--language", "fi") == 0
     printed = capsys.readouterr().out
     assert "Not usual in the language:" in printed
-    assert "and not 12/31/2026" in printed
+    assert "is written 31.12.2026, not 12/31/2026" in printed
 
     run("--language", "fi", "--json")
     rows = json.loads(capsys.readouterr().out)["results"]
