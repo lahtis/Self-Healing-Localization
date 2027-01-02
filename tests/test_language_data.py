@@ -1,0 +1,154 @@
+"""The GLFM data of a language for programs, and the remarks of shl audit."""
+
+import pytest
+
+from shl import LanguageValidator
+from shl.audit.remarks import find_remarks
+from shl.audit.texts import AuditText
+from shl.engine import LocalizationEngine
+
+
+@pytest.fixture(scope="module")
+def languages():
+    return LanguageValidator()
+
+
+def remark(language, translation, text="Save"):
+    return find_remarks(AuditText("key", text, translation, "eng", language))
+
+
+def test_alphabet(languages):
+    alphabet = languages.get_alphabet("fi")
+
+    assert alphabet["letters"][-3:] == ["å", "ä", "ö"]
+    assert "õ" in alphabet["other_letters"]
+    assert alphabet["index_letters"][0] == "A"
+
+
+def test_script_chooses_the_alphabet(languages):
+    assert "ж" in languages.get_alphabet("sr")["letters"]
+    assert "ž" in languages.get_alphabet("sr-Latn")["letters"]
+
+
+def test_locale_without_a_script_can_have_another_script(languages):
+    """The data of Northern Uzbek is in uz-Cyrl, and uz is in Latin."""
+    info = languages.get_language_info("uzn")
+
+    assert (info["default_script"], info["alphabet_locale"]) == ("Cyrl", "uz-Cyrl")
+    assert "ж" in languages.get_alphabet("uzn")["letters"]
+    assert languages.find_locales("uzn", "alphabets", "alphabet_locale").keys() == {
+        "uz-Cyrl"
+    }
+
+
+@pytest.mark.parametrize(
+    "language, date, time",
+    [
+        ("fi", "d.M.y", "H.mm"),
+        ("fin", "d.M.y", "H.mm"),
+        ("en-GB", "dd/MM/y", "HH:mm"),
+        ("en", "M/d/yy", "h:mm\u202fa"),
+        ("zh-Hant-HK", "d/M/y", "ah:mm"),
+    ],
+)
+def test_dates_and_times(languages, language, date, time):
+    assert languages.get_date_formats(language)["short"] == date
+    assert languages.get_time_formats(language)["short"] == time
+
+
+def test_other_data(languages):
+    assert languages.get_native_name("fi") == "suomi"
+    assert languages.get_quotation_marks("fr")["start"] == "«"
+    assert "?" in languages.get_punctuation_marks("fi")
+    assert languages.get_plural_rules("pl")["cardinal"].keys() == {
+        "one", "few", "many", "other",
+    }
+    assert languages.get_scripts("az")[0] == "Latn"
+    assert languages.get_script_properties("az")["has_case"] is True
+    assert languages.get_script_properties("az-Arab")["direction"] == "rtl"
+    assert languages.get_region_language("se") == "nob"
+
+
+def test_plural_rules_are_the_same_in_another_script(languages):
+    assert languages.get_plural_rules("sr-Latn") == languages.get_plural_rules("sr")
+
+
+@pytest.mark.parametrize("language", ["qqq", "", "akk-Xsux"])
+def test_unknown_data_is_empty(languages, language):
+    assert languages.get_native_name(language) is None
+    assert languages.get_region_language("qqq") is None
+
+    for name in (
+        "alphabet", "quotation_marks", "punctuation_marks",
+        "date_formats", "time_formats", "plural_rules",
+    ):
+        assert not getattr(languages, f"get_{name}")(language)
+
+
+def test_program_cannot_change_the_data(languages):
+    languages.get_date_formats("fi").clear()
+    languages.get_quotation_marks("fi").clear()
+    languages.get_plural_rules("fi")["cardinal"].clear()
+    languages.get_scripts("fi").clear()
+
+    assert languages.get_date_formats("fi")
+    assert languages.get_quotation_marks("fi")
+    assert languages.get_plural_rules("fi")["cardinal"]
+    assert languages.get_scripts("fi")
+
+
+def test_engine_gives_the_data_of_the_active_language(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    engine = LocalizationEngine(base_lang="eng", lang_code="fin")
+
+    assert "ä" in engine.get_alphabet()["letters"]
+    assert engine.get_date_formats()["short"] == "d.M.y"
+    assert engine.get_time_formats()["short"] == "H.mm"
+    assert engine.get_quotation_marks()["start"] == "”"
+
+    engine.set_language("fra")
+    assert engine.get_quotation_marks()["start"] == "«"
+
+
+@pytest.mark.parametrize(
+    "language, translation, expected",
+    [
+        ("fin", "Kihti ei saa enam rohkem langetada õ", "foreign words and names. Stand"),
+        ("glg", "Opções", "ç, õ only in foreign words and names. Portuguese has them"),
+        ("smn", "Файл", "Inari Sami is not written with"),
+        # GLFM has no alphabet for these two.
+        ("sma", "Файл", "Southern Sami is not written with"),
+        ("zho-Hant", "我们", "Chinese (Hant) is not written with 们"),
+        ("swe", "«Öppna»", "The quotation marks of Swedish are"),
+        ("fin", "Päivä 12/31/2026", "has the form d.M.y, and not 12/31/2026"),
+        ("fra", "le 12/31/2026", "has the form dd/MM/y, and not 12/31/2026"),
+    ],
+)
+def test_unusual_writing_is_told(language, translation, expected):
+    found = remark(language, translation)
+
+    assert len(found) == 1
+    assert expected in found[0]
+
+
+@pytest.mark.parametrize(
+    "language, translation",
+    [
+        ("fin", 'Tallenna "työ" 31.12.2026'),
+        ("fin", "Versio 1.2.3 ja 1.2.2026.4, 2026-12-31"),
+        ("fra", "L’été « 31/12/2026 »"),
+        ("hun", "2026. 12. 31."),
+        ("ara", "٣١/١٢/٢٠٢٦"),
+        ("jpn", "保存する 2026/12/31"),
+        ("zho-Hant", "儲存檔案"),
+        ("srp-Latn", "Sačuvaj"),
+        ("tur", "İptal ışık"),
+        ("sma", "Vöörhkede"),
+    ],
+)
+def test_usual_writing_is_not_told(language, translation):
+    assert remark(language, translation) == []
+
+
+def test_letters_of_the_original_text_are_not_told():
+    assert remark("fin", "Avaa Ørsted", "Open Ørsted") == []

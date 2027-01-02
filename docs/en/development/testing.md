@@ -213,6 +213,12 @@ Polish, Galician and Portuguese, and Finnish and Estonian.
 - **The audit does not always notice a wrong language.** Gemini passed most of the Catalan texts as Occitan, and
   half of the Spanish ones as Asturian. Somebody who knows the language must read the texts.
 - Some of the flagged human translations really had an error, so not all of them were flagged in vain.
+- **The letters of GLFM work better, and without a model.** `shl audit` therefore
+  [tells about them](../guides/command_line.md#letters-quotation-marks-and-dates). In the same 80 texts they raised
+  what was found in a near language from 59 to 62 with Gemini, and from 7 to 23 with `gemma3:12b`. They cannot
+  help when the near language has the same letters, as Nynorsk and Bokmål do. In about 340,000 human
+  translations in 25 languages 0.35 % had a letter that is not in the alphabet, most often é in Danish.
+  The dates have not been measured.
 - Each question was asked once. The errors of the earlier measurement were not repeated, because the
   facts did not help here.
 

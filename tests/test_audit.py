@@ -435,6 +435,21 @@ def test_json_report(run, model, capsys):
     assert report["without_original"] == ["old"]
 
 
+def test_remarks_are_in_the_report(run, program, capsys):
+    path = program[0] / "fin.json"
+    path.write_text(path.read_text().replace("Avaa", "Avaa 12/31/2026"))
+
+    assert run("--language", "fi") == 0
+    printed = capsys.readouterr().out
+    assert "Not usual in the language:" in printed
+    assert "and not 12/31/2026" in printed
+
+    run("--language", "fi", "--json")
+    rows = json.loads(capsys.readouterr().out)["results"]
+    assert [len(row["remarks"]) for row in rows if "12/31" in row["translation"]] == [1]
+    assert all(row["remarks"] == [] for row in rows if "12/31" not in row["translation"])
+
+
 def test_same_translation_is_not_audited_again(run, model, program, capsys):
     assert run() == 0
     assert count_asked(model) == 5

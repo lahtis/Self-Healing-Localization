@@ -406,6 +406,32 @@ class LocalizationEngine:
 
         return self.validator.get_direction(self.lang_code)
 
+    def get_alphabet(self) -> dict[str, list[str]]:
+        """Return the letters, other_letters and index_letters of the active language.
+
+        It is empty if GLFM does not know them.
+        """
+
+        return self.validator.get_alphabet(self.lang_code)
+
+    def get_quotation_marks(self) -> dict[str, str]:
+        """Return start, end, inner_start and inner_end of the active language."""
+
+        return self.validator.get_quotation_marks(self.lang_code)
+
+    def get_date_formats(self) -> dict[str, str]:
+        """Return the date patterns of CLDR for the active language.
+
+        They are full, long, medium and short, such as "d.M.y".
+        """
+
+        return self.validator.get_date_formats(self.lang_code)
+
+    def get_time_formats(self) -> dict[str, str]:
+        """Return the time patterns of CLDR for the active language."""
+
+        return self.validator.get_time_formats(self.lang_code)
+
     # ------------------------------------------------------------------
     # Key validation
     # ------------------------------------------------------------------

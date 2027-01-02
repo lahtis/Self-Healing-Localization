@@ -10,6 +10,7 @@ from typing import Any
 from shl.audit import save_translation_service
 from shl.audit.auditor import AuditResult, audit, choose_model, suggest
 from shl.audit.corrections import CorrectionError, save_correction
+from shl.audit.remarks import find_remarks
 from shl.audit.scoring import AuditScore
 from shl.audit.settings import AuditSettings, read_settings
 from shl.audit.texts import AuditText, collect_texts
@@ -160,6 +161,7 @@ def _as_json(
         "reason": score.reason if score else None,
         "flagged": _is_flagged(result, settings),
         "suggestion": suggestions.get(text) or None,
+        "remarks": find_remarks(text),
         "problem": result.problem or None,
     }
 
@@ -186,6 +188,18 @@ def _print_report(
 
         if suggestions.get(text):
             print(f"       suggestion: {suggestions[text]}")
+
+    remarks = [(result.text, find_remarks(result.text)) for result in results]
+
+    if any(found for _, found in remarks):
+        print("\nNot usual in the language:")
+
+    for text, found in remarks:
+        if found:
+            print(f"\n  {text.text} -> {text.translation}  ({text.target_lang})")
+
+        for remark in found:
+            print(f"       {remark}")
 
     failed = [result for result in results if result.score is None]
 
@@ -260,6 +274,9 @@ def _choose(
         print(f"  now:        {text.translation}")
         print(f"  suggestion: {suggestion or 'none that can be used'}")
         print(f"  reason:     {score.reason}")
+
+        for remark in find_remarks(text):
+            print(f"  remark:     {remark}")
 
         while True:
             answer = input(f"Save the suggestion? {choices}: ").strip().lower()

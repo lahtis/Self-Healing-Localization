@@ -10,7 +10,7 @@ application, translates them and saves them to JSON files. The
 | --- | --- |
 | [Getting started](guides/getting_started.md) | The first translation, step by step |
 | [Full guide](guides/guide.md) | Everything in one place: use, services, gettext and troubleshooting |
-| [Usage](guides/usage.md) | Preloading, direct translation, scripts, the writing direction, the nearest language and the translation memory |
+| [Usage](guides/usage.md) | Preloading, direct translation, scripts, the writing direction, the letters and dates of a language, the nearest language and the translation memory |
 | [Configuration](guides/configuration.md) | All settings files, API keys, server addresses and the language data |
 | [Command line](guides/command_line.md) | All commands: `shl`, `shl-extract` and `shl-gui`. Also `man shl`, `man shl-extract` and `man shl-gui` |
 | [SHL Policy Editor](guides/policy_editor.md) | Choosing the translation services in a window |

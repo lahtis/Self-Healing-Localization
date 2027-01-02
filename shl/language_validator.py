@@ -530,6 +530,161 @@ class LanguageValidator:
 
         return None
 
+    def get_native_name(self, lang_code: str) -> str | None:
+        """Get the name of a language in the language itself, such as "suomi"."""
+        info = self.get_language_info(lang_code) or {}
+        return info.get('native_name') or None
+
+    def get_scripts(self, lang_code: str) -> list[str]:
+        """Get the scripts of a language as ISO 15924 codes, the default first."""
+        info = self.get_language_info(lang_code) or {}
+        return list(info.get('written_scripts') or [])
+
+    def get_script_properties(self, lang_code: str) -> dict[str, Any]:
+        """
+        Get the properties of the script of a language.
+
+        They are direction, has_case, needs_ime and breaks_between_letters.
+        The script is the default one, unless lang_code has another.
+        """
+        info = self.get_language_info(lang_code) or {}
+        _, tag_script, _ = parse_bcp47(lang_code)
+        script = tag_script.title() if tag_script else info.get('default_script')
+        return dict((info.get('script_properties') or {}).get(script) or {})
+
+    def get_alphabet(self, lang_code: str) -> dict[str, list[str]]:
+        """
+        Get the letters of a language.
+
+        "letters" are needed to write the language, "other_letters" are in
+        foreign words and names, and "index_letters" are the headings of an
+        alphabetical list. It is empty if GLFM does not know the letters.
+        """
+        alphabet = self._get_locale_data(lang_code, 'alphabets', 'alphabet_locale')
+        return {name: (text or '').split() for name, text in alphabet.items()}
+
+    def get_quotation_marks(self, lang_code: str) -> dict[str, str]:
+        """
+        Get the quotation marks: start, end, inner_start and inner_end.
+
+        The inner ones are for a quotation inside another one. It is empty if
+        GLFM does not know them.
+        """
+        marks = self._get_locale_data(lang_code, 'punctuation', 'punctuation_locale')
+        return dict(marks.get('quotation_marks') or {})
+
+    def get_punctuation_marks(self, lang_code: str) -> list[str]:
+        """Get the punctuation marks that are usual in a language."""
+        marks = self._get_locale_data(lang_code, 'punctuation', 'punctuation_locale')
+        return (marks.get('punctuation_marks') or '').split()
+
+    def get_date_formats(self, lang_code: str) -> dict[str, str]:
+        """
+        Get the date patterns of a language: full, long, medium and short.
+
+        They are patterns of CLDR, such as "d.M.y", and not of strftime(). A
+        region in lang_code matters: "en-GB" and "en" are different.
+        """
+        formats = self._get_locale_data(lang_code, 'region_formats', 'date_locale')
+        return dict(formats.get('date_formats') or {})
+
+    def get_time_formats(self, lang_code: str) -> dict[str, str]:
+        """Get the time patterns of a language, like get_date_formats()."""
+        formats = self._get_locale_data(lang_code, 'region_formats', 'date_locale')
+        return dict(formats.get('time_formats') or {})
+
+    def get_plural_rules(self, lang_code: str) -> dict[str, dict[str, str]]:
+        """
+        Get the plural rules of CLDR.
+
+        "cardinal" is for amounts and "ordinal" for the order. Each has the
+        rules by the form, such as "one" and "other".
+        """
+        rules = self._get_locale_data(lang_code, 'plural_rules', 'plural_locale')
+
+        if not rules:
+            # The rules are about the language, so another script has the same.
+            info = self.get_language_info(lang_code) or {}
+            locale = info.get('plural_locale') or ''
+            rules = (info.get('plural_rules') or {}).get(locale) or {}
+
+        return {name: dict(forms or {}) for name, forms in rules.items()}
+
+    def get_region_language(self, lang_code: str) -> str | None:
+        """Get the main language of the region, which is usually not a relative."""
+        info = self.get_language_info(lang_code) or {}
+        return info.get('region_language') or None
+
+    def _get_locale_data(
+        self, lang_code: str, field: str, locale_field: str
+    ) -> dict[str, Any]:
+        """
+        Return the data of the locale that is the nearest to a language code.
+
+        The order is that of the GLFM guide: script and region, region,
+        script, and then the default locale.
+
+        Args:
+            lang_code: The language, with or without a script and a region.
+            field: The field that has the data by the locale.
+            locale_field: The field that tells the default locale.
+        """
+        info = self.get_language_info(lang_code) or {}
+        values = info.get(field) or {}
+
+        if not values:
+            return {}
+
+        default = info.get(locale_field) or ''
+        language = next(iter(values)).split('-')[0]
+        _, tag_script, tag_region = parse_bcp47(lang_code)
+        region = (tag_region or '').upper()
+        script = (tag_script or info.get('default_script') or '').title()
+        # A locale without a script has the one that is the most usual in CLDR.
+        # It is the script of the language only if the default locale has none.
+        is_usual = script == info.get('default_script') and not split_tag(default)['script']
+        locales = [f'{language}-{script}-{region}'] if region else []
+
+        if region and is_usual:
+            locales.append(f'{language}-{region}')
+
+        locales.append(f'{language}-{script}')
+
+        if script == info.get('default_script'):
+            locales.append(default)
+
+        for locale in locales:
+            if locale in values:
+                return dict(values[locale] or {})
+
+        return {}
+
+    def find_locales(
+        self, lang_code: str, field: str, locale_field: str
+    ) -> dict[str, Any]:
+        """
+        Return the data of every region of a language, by the locale.
+
+        Only the locales in the script of lang_code are given.
+
+        Args:
+            lang_code: The language, with or without a script.
+            field: The field that has the data by the locale.
+            locale_field: The field that tells the default locale.
+        """
+        info = self.get_language_info(lang_code) or {}
+        default_script = info.get('default_script')
+        _, tag_script, _ = parse_bcp47(lang_code)
+        script = tag_script.title() if tag_script else default_script
+        has_script = split_tag(info.get(locale_field) or '')['script']
+        unmarked = None if has_script else default_script
+
+        return {
+            locale: value or {}
+            for locale, value in (info.get(field) or {}).items()
+            if ((split_tag(locale)['script'] or '').title() or unmarked) == script
+        }
+
     def get_family(self, lang_code: str) -> str | None:
         """Get language family."""
         if not lang_code or not isinstance(lang_code, str):

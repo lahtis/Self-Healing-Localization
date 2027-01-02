@@ -129,6 +129,21 @@ if engine.get_direction() == "rtl":
 Tulos on `"ltr"`, `"rtl"` tai `None`, jos GLFM ei tiedä suuntaa. Lisää
 [oppaassa](../en/guides/usage.md#writing-direction).
 
+## Kirjaimet, päivämäärät ja muut kielen tiedot
+
+Ohjelma saa SHL:ltä myös muut GLFM:n tiedot kielestä:
+
+```python
+engine.get_alphabet()["letters"]        # ["a", "b", "c", ... "å", "ä", "ö"]
+engine.get_date_formats()["short"]      # "d.M.y"
+engine.get_time_formats()["short"]      # "H.mm"
+engine.get_quotation_marks()["start"]   # "”"
+```
+
+Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
+välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää
+[oppaassa](../en/guides/usage.md#letters-dates-and-other-language-data).
+
 ## Käyttäjä kääntää ohjelman omalle kielelleen
 
 Jos ohjelma ei tue käyttäjän kieltä, käyttäjä voi kääntää sen itse:
@@ -199,6 +214,10 @@ avain `GEMINI_API_KEY` on `.env`-tiedostossa, otetaan käyttöön näin tiedosto
     "Gemini": { "enabled": true, "model": "gemini-flash-lite-latest" }
 }
 ```
+
+Komento huomauttaa myös kirjaimista, lainausmerkeistä ja päivämääristä, jotka eivät ole kielessä
+tavallisia, esimerkiksi päivämäärästä 12/31/2026 suomenkielisessä tekstissä. Huomautus ei ole aina virhe, eikä
+se muuta pisteitä.
 
 Palvelun mallit näet komennolla `shl audit --models Gemini`. Komennon ohje on
 [komentorivin oppaassa](../en/guides/command_line.md#shl-audit).

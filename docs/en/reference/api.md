@@ -54,6 +54,10 @@ A missing text is translated and saved, when machine translation is on.
 | `ensure_language(lang_code)` | Create the files of a language if they do not exist. |
 | `set_language(lang_code)` | Change the active language. |
 | `get_direction()` | Return the writing direction of the active language. It is "ltr" or "rtl", or None if GLFM does not know it. |
+| `get_alphabet()` | Return the letters, other_letters and index_letters of the active language. It is empty if GLFM does not know them. |
+| `get_quotation_marks()` | Return start, end, inner_start and inner_end of the active language. |
+| `get_date_formats()` | Return the date patterns of CLDR for the active language. They are full, long, medium and short, such as "d.M.y". |
+| `get_time_formats()` | Return the time patterns of CLDR for the active language. |
 | `ensure_ui_key(key, default='', *, context=None)` | Return the localized value of a key, creating it if missing. Follows the same rules as ui_text(): with machine translation enabled, a key that cannot be translated is not created. |
 | `ui_text(key, default_value='', *, context=None)` | Return localized UI text. A text in the active language always has priority. When it is missing and machine translation is enabled, the text is translated and saved. A failed translation is never saved: the text of the substitute or base language, or default_value, is returned instead, the key stays missing, and the next engine instance tries it again. When machine translation is disabled, or the active language is the base language, a missing key is created with default_value. It is not created while a substitute language is shown, because the active language would then no longer be empty. context is an optional sentence for the translation services, such as "A button that closes the window." It tells which meaning a short text has. It is not translated or shown. |
 | `template_localizer` | The TemplateLocalizer that handles the prompt templates. It is made when it is needed the first time, because it creates the folder of the templates, and many programs have no templates. |
@@ -581,6 +585,17 @@ A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 | `get_written_scripts(lang_code)` | Get scripts used to write this language. |
 | `get_default_script(lang_code)` | Get default script for a language. |
 | `get_direction(lang_code)` | Get the writing direction of a language, "ltr" or "rtl". The script decides it. It is the default script of the language, unless lang_code has another one, such as in "az-Arab". None means that GLFM does not know the direction. |
+| `get_native_name(lang_code)` | Get the name of a language in the language itself, such as "suomi". |
+| `get_scripts(lang_code)` | Get the scripts of a language as ISO 15924 codes, the default first. |
+| `get_script_properties(lang_code)` | Get the properties of the script of a language. They are direction, has_case, needs_ime and breaks_between_letters. The script is the default one, unless lang_code has another. |
+| `get_alphabet(lang_code)` | Get the letters of a language. "letters" are needed to write the language, "other_letters" are in foreign words and names, and "index_letters" are the headings of an alphabetical list. It is empty if GLFM does not know the letters. |
+| `get_quotation_marks(lang_code)` | Get the quotation marks: start, end, inner_start and inner_end. The inner ones are for a quotation inside another one. It is empty if GLFM does not know them. |
+| `get_punctuation_marks(lang_code)` | Get the punctuation marks that are usual in a language. |
+| `get_date_formats(lang_code)` | Get the date patterns of a language: full, long, medium and short. They are patterns of CLDR, such as "d.M.y", and not of strftime(). A region in lang_code matters: "en-GB" and "en" are different. |
+| `get_time_formats(lang_code)` | Get the time patterns of a language, like get_date_formats(). |
+| `get_plural_rules(lang_code)` | Get the plural rules of CLDR. "cardinal" is for amounts and "ordinal" for the order. Each has the rules by the form, such as "one" and "other". |
+| `get_region_language(lang_code)` | Get the main language of the region, which is usually not a relative. |
+| `find_locales(lang_code, field, locale_field)` | Return the data of every region of a language, by the locale. Only the locales in the script of lang_code are given. |
 | `get_family(lang_code)` | Get language family. |
 | `get_nearest_languages(lang_code, base_language=None)` | Get the nearest languages whose texts can stand in for a language. They come from the related languages of GLFM, which are in the order of the family tree and the map. Distant relatives are among them, so only languages of the same language group that are written in the script of lang_code are returned. |
 | `get_fallback_chain(lang_code, base_language=None, max_nearest=None)` | Get complete fallback chain for a language. Order: 1. Full normalized tag (e.g., 'zh-TW') 2. Base language (e.g., 'zh') 3. GLFM fallback (if defined) 4. Nearest languages (at most max_nearest) 5. ISO 639-5 family (if available) 6. User's base_language (from SHL) 7. English (absolute last resort) |

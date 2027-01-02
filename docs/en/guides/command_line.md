@@ -273,6 +273,31 @@ The audit is off until you turn it on. See [Audit](configuration.md#audit).
 | 1 | At least one flagged translation was not corrected |
 | 2 | The audit could not be done, or it stopped before the end |
 
+### Letters, quotation marks and dates
+
+The command also compares every translation with the [GLFM data](usage.md#letters-dates-and-other-language-data)
+of the language, without the model:
+
+```text
+Not usual in the language:
+
+  Options -> Opções  (glg)
+       Galician has ç, õ only in foreign words and names. Portuguese has them
+```
+
+| Remark | What it finds |
+| --- | --- |
+| Letters | Letters that are not in the alphabet of the language. They can tell that the text is in a near language |
+| Quotation marks | Marks that the language does not use. `"` is always accepted |
+| Dates | A date in numbers with a year of four digits, such as 12/31/2026 in Finnish. 2026-12-31 is always accepted |
+
+- **A remark is not always an error.** A name can have any letters, and some languages have several right
+  quotation marks. The remarks do not change the scores or the exit code.
+- Letters that are also in the original text are not told.
+- Nothing is told if GLFM does not know the letters, the marks or the dates of the language. Without the
+  letters, only the letters of another script are told.
+- With `--json` they are in `remarks`.
+
 ### Correct the flagged translations
 
 With `--accept` the model also suggests a correction for every flagged translation, and you

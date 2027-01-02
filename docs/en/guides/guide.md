@@ -287,7 +287,8 @@ data, or the one with the historical languages. See [Language data](configuratio
 `shl languages` [finds the code](command_line.md#shl-languages) of a language.
 
 `engine.get_direction()` tells whether the language is written from left to right or from right to left.
-See [Writing direction](usage.md#writing-direction).
+See [Writing direction](usage.md#writing-direction). The letters, dates and other data of a language are in
+[Letters, dates and other language data](usage.md#letters-dates-and-other-language-data).
 
 ## Which provider should I use?
 

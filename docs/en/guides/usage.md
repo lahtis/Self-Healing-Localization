@@ -412,6 +412,43 @@ if engine.get_direction() == "rtl":
 
 Without an engine, use `LanguageValidator().get_direction("ar")`.
 
+## Letters, dates and other language data
+
+Your program can use the GLFM data of a language, for example to sort an address book under the right
+letters or to show a date in the right order. The engine gives the most usual ones for the active language:
+
+```python
+engine.get_alphabet()["letters"]        # ["a", "b", "c", ... "å", "ä", "ö"]
+engine.get_date_formats()["short"]      # "d.M.y"
+engine.get_time_formats()["short"]      # "H.mm"
+engine.get_quotation_marks()["start"]   # "”"
+```
+
+`LanguageValidator` gives everything, for any language and without an engine:
+
+| Method | What it gives |
+| --- | --- |
+| `get_name()`, `get_native_name()` | The name in English, and in the language itself, such as "suomi" |
+| `get_alphabet()` | `letters`, `other_letters` of foreign words and names, and `index_letters`, the headings of an alphabetical list |
+| `get_date_formats()`, `get_time_formats()` | The patterns `full`, `long`, `medium` and `short` |
+| `get_quotation_marks()` | `start`, `end`, `inner_start` and `inner_end` |
+| `get_punctuation_marks()` | The usual punctuation marks |
+| `get_plural_rules()` | The rules of CLDR, `cardinal` for amounts and `ordinal` for the order. SHL itself does not use them yet |
+| `get_direction()` | The [writing direction](#writing-direction) |
+| `get_scripts()`, `get_script_properties()` | The scripts, and for example whether the script has capital letters |
+| `get_family()`, `get_nearest_languages()`, `get_region_language()` | The family, the relatives, and the main language of the region |
+| `get_language_info()` | All fields of GLFM as they are, also those that have no method of their own |
+
+- **An empty answer or `None` means that GLFM does not know.** It knows the letters of about 340 languages and
+  the dates of about 250. Your program must work without them.
+- The patterns are those of CLDR and not of `strftime()`: `d.M.y` is 31.12.2026. GLFM does not have the names
+  of the months and the weekdays.
+- A region matters in the dates, and a script in the letters: `en-GB` and `en` are different, and so are
+  `sr-Latn` and `sr`.
+- The native name is in the default script of the language.
+
+[`shl audit`](command_line.md#letters-quotation-marks-and-dates) uses the same data.
+
 ## A language that no service supports
 
 SHL supports every language in GLFM, also when no translation service does. Inari Sami (`smn`) is
@@ -471,8 +508,12 @@ print(languages.is_valid("fin"))
 print(languages.get_name("fin"))
 print(languages.get_bcp47("fin"))
 print(languages.get_direction("fin"))
+print(languages.get_native_name("fin"))
+print(languages.get_date_formats("fin"))
 print(languages.get_nearest_languages("fin"))
 ```
+
+All methods are in [Letters, dates and other language data](#letters-dates-and-other-language-data).
 
 ## Translation memory
 

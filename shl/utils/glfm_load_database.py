@@ -51,7 +51,10 @@ LITE_DB_PATH = DATA_DIR / DATASETS[CONSUMER]
 # older or a newer GLFM that SHL does not know.
 REQUIRED_FIELDS = frozenset(
     {
+        "alphabet_locale",
+        "alphabets",
         "bcp47",
+        "date_locale",
         "default_region",
         "default_script",
         "fallback",
@@ -62,6 +65,12 @@ REQUIRED_FIELDS = frozenset(
         "iso639_3",
         "iso639_5",
         "name",
+        "native_name",
+        "plural_locale",
+        "plural_rules",
+        "punctuation",
+        "punctuation_locale",
+        "region_formats",
         "region_language",
         "related_languages",
         "script_properties",

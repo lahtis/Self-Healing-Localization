@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `shl audit` tells about letters, quotation marks and dates that are not usual in the language, such as
+  12/31/2026 in Finnish. They come from GLFM and not from the model, and the scores do not change. With
+  `--json` they are in `remarks`.
+- Programs get the GLFM data of a language from `LanguageValidator`: `get_alphabet()`, `get_date_formats()`,
+  `get_time_formats()`, `get_quotation_marks()`, `get_punctuation_marks()`, `get_plural_rules()`,
+  `get_native_name()`, `get_scripts()`, `get_script_properties()` and `get_region_language()`. The engine has
+  the first four for the active language.
 - The user can choose the research dataset of GLFM, which also has the extinct and historical languages such
   as Latin. The setting is `dataset` in the `glfm` section of `shl-config.json`.
 - SHL uses the GLFM data of the user, if GLFM has downloaded or built it, so new data does not need a new
@@ -17,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - SHL tells whether a language is written from left to right or from right to left, so that a program does
   not need a list of its own: `get_direction()` of `LocalizationEngine` and `LanguageValidator`. The
   direction comes from the script in GLFM, so `az` and `az-Arab` have a different one.
-- The testing page tells that facts from GLFM did not make the audit better, so the audit did not change.
+- The testing page tells that the question to the model did not get better with facts from GLFM, so the
+  question did not change.
 - The guides, also the Finnish one, tell about the language data and the writing direction.
 - `AGENTS.md` tells coding agents to look up languages with `glfm` and not from memory, and the guide
   links to the instructions of GLFM for AI assistants.
