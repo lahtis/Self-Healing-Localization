@@ -1013,20 +1013,24 @@ The current regression tests have confirmed the following:
 
 ---
 
+# Access of Another User
+
+Tested on 2027-01-02 with the key of a second user, by reading only. The public space `r96Z9qkUNa` belongs to the
+first user.
+
+| What the second user does | Result |
+| --- | --- |
+| Lists the spaces with `/v1/spaces` | The public space of the other user is not in the list |
+| Gets the space by its UUID | Works. `permissions` has `canRead: true`, `canEdit: false`, `isOwner: false` and `isPublic: true` |
+| Lists the memories of the space | Works |
+| Searches in the space | No error, but no results, although the space has the word |
+| Gets a space that does not exist | "Space not found" |
+
+So the UUID must be told to the others, and a shared glossary is read by listing the memories, not by searching.
+
 # Not Yet Tested
 
-The current tests were performed using a single MyMemory.dev user/API key.
-
-Therefore, the following cross-user behavior has not yet been verified:
-
-* Whether another user can see a public space in `/v1/spaces`.
-* Whether another user can read memories from a public space.
-* Whether another user can modify a public space.
-* Whether another user can add memories to a public space.
-* Whether another user can perform space-restricted searches against a public space.
+* Whether the service really prevents another user from modifying a public space or adding memories to it. It only
+  tells `canEdit: false`.
 * Whether another user is completely prevented from accessing a private space.
-* How public-space permissions are represented for a non-owner.
-
-A second MyMemory.dev user or a second working API key is required to test these cases properly.
-
-Until that test is performed, SHL should not assume a specific cross-user permission model merely from the `isPublic` field.
+* Why a search in the public space of another user finds nothing.

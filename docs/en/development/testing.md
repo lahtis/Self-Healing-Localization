@@ -423,4 +423,6 @@ with the code of the editor and added with `shl glossary import` to an empty hom
 - The letters đ and â did not change on the way.
 - A translation belongs to its source language. The Northern Sami word was given for the Finnish
   text, so a program in English does not get it.
-- The space was read with the key of its owner. Another user with another key has not been tried.
+- On 2027-01-02 another user fetched the same words with a key of their own. They got all four, and `ui_text()`
+  showed them without a network. The service tells that this user can read the space but not edit it.
+  See [Access of another user](mymemory_dev.md#access-of-another-user).
