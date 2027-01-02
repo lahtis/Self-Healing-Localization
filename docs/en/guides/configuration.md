@@ -584,6 +584,30 @@ glfm download --install
   the engine with `glfm_path`.
 - SHL does not download or build the data itself.
 
+GLFM has two datasets:
+
+| `dataset` | Languages |
+| --- | --- |
+| `consumer` | The living and constructed languages that are written. This is the default, and enough for most programs |
+| `research` | All languages, also the extinct, historical and unwritten ones, such as Latin and Sanskrit |
+
+To use the research dataset, download it and choose it in `~/.config/shl/shl-config.json`:
+
+```bash
+glfm download --install --tier research
+```
+
+```json
+{
+    "glfm": {
+        "dataset": "research"
+    }
+}
+```
+
+The research dataset does not come with SHL. If it is missing or damaged, SHL uses the consumer dataset, and
+the log tells it. That GLFM has a language does not mean that a translation service supports it.
+
 ## Language lists
 
 SHL asks each service which languages it supports and saves the lists in `~/.cache/shl/`.

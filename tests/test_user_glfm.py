@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from shl.config import config
 from shl.engine.core import LocalizationEngine
 from shl.language_parser import LanguageParser
 from shl.language_validator import LanguageValidator
@@ -136,3 +137,53 @@ def test_data_that_is_downloaded_later_is_found_with_reload(languages):
     database.get_user_db_path().unlink()
     assert validator.reload()
     assert validator.get_name("fi") == "Finnish"
+
+
+# ---------------------------------------------------------------------------
+# The research dataset
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def research(monkeypatch):
+    """Choose the research dataset in the settings."""
+    monkeypatch.setitem(config._config_cache, "glfm", {"dataset": "research"})
+
+
+def test_research_dataset_is_used_only_when_it_is_chosen(languages, monkeypatch):
+    save(languages, database.get_user_db_path("research"))
+    assert LanguageValidator().get_name("fi") == "Finnish"
+
+    monkeypatch.setitem(config._config_cache, "glfm", {"dataset": "research"})
+    database.clear_glfm_cache()
+    assert LanguageValidator().get_name("fi") == "New Finnish"
+    assert LanguageParser().parse("fi").name == "New Finnish"
+
+
+def test_language_that_only_the_research_dataset_has(languages, research):
+    """Latin is not in the consumer dataset, because nobody speaks it natively."""
+    languages["lat"] = {**languages["fin"], "iso639_1": "la", "iso639_3": "lat", "name": "Latin"}
+    save(languages, database.get_user_db_path("research"))
+
+    assert LanguageParser().parse("la").iso639_3 == "lat"
+
+
+@pytest.mark.parametrize("own", [True, False], ids=["own data", "data of SHL"])
+def test_consumer_dataset_is_used_without_the_research_dataset(
+    languages, research, own, caplog
+):
+    if own:
+        save(languages)
+
+    assert LanguageValidator().get_name("fi") == ("New Finnish" if own else "Finnish")
+    assert "glfm download --install --tier research" in caplog.text
+
+
+def test_consumer_dataset_is_used_instead_of_a_damaged_research_dataset(
+    languages, research, caplog
+):
+    save(languages)
+    save(b"not json", database.get_user_db_path("research"))
+
+    assert LanguageValidator().get_name("fi") == "New Finnish"
+    assert "data of the user is not used" in caplog.text

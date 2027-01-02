@@ -13,6 +13,7 @@ Description:
     - GLFM Lite: languages_top20.json.gz. The user's own file is used if
       GLFM has downloaded or built one, and otherwise the one that comes
       with SHL.
+    - The research dataset of the user, if it is chosen in shl-config.json.
     - Custom databases: .json or .json.gz files
 """
 
@@ -34,9 +35,16 @@ DATA_DIR = (
     / "data"
 )
 
-LITE_DB_PATH = (
-    DATA_DIR / "languages_top20.json.gz"
+# The datasets of GLFM and their files. The research dataset also has the
+# languages that are extinct, historical or not written.
+DATASETS: dict[str, str] = json.loads(
+    (DATA_DIR / "glfm_datasets.json").read_text(encoding="utf-8")
 )
+
+# The dataset that comes with SHL
+CONSUMER = "consumer"
+
+LITE_DB_PATH = DATA_DIR / DATASETS[CONSUMER]
 
 
 # The fields of a language that SHL reads. Data without them was made by an
@@ -123,8 +131,8 @@ def _load_gzip_json_file(
     return data
 
 
-def get_user_db_path() -> Path:
-    """Return the file where GLFM saves the data of the user.
+def get_user_db_path(dataset: str = CONSUMER) -> Path:
+    """Return the file where GLFM saves a dataset of the user.
 
     The folder is chosen in the same way as in GLFM. The file does not have
     to exist.
@@ -132,12 +140,12 @@ def get_user_db_path() -> Path:
     folder = os.environ.get("GLFM_OUTPUT_DIR")
 
     if folder:
-        return Path(folder).expanduser() / LITE_DB_PATH.name
+        return Path(folder).expanduser() / DATASETS[dataset]
 
     data_home = os.environ.get("XDG_DATA_HOME")
     root = Path(data_home) if data_home else Path.home() / ".local" / "share"
 
-    return root / "glfm" / LITE_DB_PATH.name
+    return root / "glfm" / DATASETS[dataset]
 
 
 def _find_problem(data: dict[str, Any]) -> str | None:
@@ -157,28 +165,51 @@ def _find_problem(data: dict[str, Any]) -> str | None:
     return None
 
 
-def _choose_default() -> Path:
-    """Return the database of the user if SHL can use it, or the one of SHL."""
-    path = get_user_db_path()
-
+def _can_use(path: Path) -> bool:
+    """Return True if SHL can use the data of the user in a file."""
     try:
-        if not path.is_file():
-            return LITE_DB_PATH
-
         problem = _find_problem(load_language_data(path))
     except (OSError, EOFError, ValueError, zlib.error) as error:
         problem = str(error)
 
     if problem is None:
-        return path
+        return True
 
     _glfm_cache.pop(_cache_key(path), None)
     logger.warning(
-        "The GLFM data of the user is not used, but the one that comes with "
-        "SHL: %s: %s",
+        "The GLFM data of the user is not used: %s: %s",
         path,
         problem,
     )
+
+    return False
+
+
+def _choose_default() -> Path:
+    """Return the database of the user if SHL can use it, or the one of SHL.
+
+    The user chooses the dataset in shl-config.json. If it cannot be used,
+    the consumer dataset is used.
+    """
+    # The settings are not ready yet when this module is imported.
+    from shl.config.config import get_config_value
+
+    chosen = get_config_value("glfm.dataset") or CONSUMER
+
+    for dataset in dict.fromkeys((chosen, CONSUMER)):
+        path = get_user_db_path(dataset)
+
+        if path.is_file():
+            if _can_use(path):
+                return path
+        elif dataset != CONSUMER:
+            logger.warning(
+                "The GLFM dataset '%s' is chosen in the settings, but %s does "
+                "not exist. Get it with: glfm download --install --tier %s",
+                dataset,
+                path,
+                dataset,
+            )
 
     return LITE_DB_PATH
 

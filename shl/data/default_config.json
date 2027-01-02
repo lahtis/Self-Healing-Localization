@@ -1,4 +1,7 @@
 {
+    "glfm": {
+        "dataset": "consumer"
+    },
     "ttl": {
         "local": 86400,
         "mymemory": 86400,

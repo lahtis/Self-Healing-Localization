@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The user can choose the research dataset of GLFM, which also has the extinct and historical languages such
+  as Latin. The setting is `dataset` in the `glfm` section of `shl-config.json`.
 - SHL uses the GLFM data of the user, if GLFM has downloaded or built it, so new data does not need a new
   version of SHL. If the data is missing, damaged or does not have all that SHL needs, SHL uses the data
   that comes with it.

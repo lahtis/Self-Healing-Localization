@@ -21,6 +21,11 @@ SCHEMA_PATH = Path(__file__).resolve().parents[1] / "data" / "config_schema.json
 
 _schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
+# Names of the datasets of GLFM
+DATASETS: dict[str, str] = json.loads(
+    SCHEMA_PATH.with_name("glfm_datasets.json").read_text(encoding="utf-8")
+)
+
 SETTINGS: dict[str, str] = _schema["settings"]
 
 # SHL cannot work without these. If one is missing, the default is used.
@@ -69,6 +74,10 @@ _TYPES = {
     "switch": (_is_switch, "true or false"),
     "number": (_is_number, "a number that is 0 or greater"),
     "count": (_is_count, "a whole number that is 1 or greater"),
+    "dataset": (
+        lambda value: isinstance(value, str) and value in DATASETS,
+        " or ".join(DATASETS),
+    ),
     "address": (_is_address, "an address that starts with http:// or https://"),
 }
 

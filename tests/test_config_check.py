@@ -84,6 +84,8 @@ def test_unknown_name_is_reported_and_kept(config, message):
         ("providers.libretranslate.url", "http://"),
         ("providers.libretranslate.url", 5000),
         ("providers.local", "http://localhost:5000"),
+        ("glfm.dataset", "reserch"),
+        ("glfm.dataset", ["research"]),
         ("general", ["fin"]),
     ],
 )

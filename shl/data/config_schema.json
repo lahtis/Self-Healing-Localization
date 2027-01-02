@@ -7,6 +7,7 @@
         "general.m_translation_enabled": "switch",
         "general.fallback_to_base": "switch",
         "general.strict_mode": "switch",
+        "glfm.dataset": "dataset",
         "ttl.local": "number",
         "ttl.mymemory": "number",
         "ttl.libretranslate": "number",
