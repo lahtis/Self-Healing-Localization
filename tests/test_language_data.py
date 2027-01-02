@@ -179,8 +179,8 @@ def test_engine_gives_the_data_of_the_active_language(tmp_path, monkeypatch):
         ("fin", "Kihti ei saa enam rohkem langetada õ", "foreign words and names. Stand"),
         ("glg", "Opções", "ç, õ only in foreign words and names. Portuguese has them"),
         ("smn", "Файл", "Inari Sami is not written with"),
-        # GLFM has no alphabet for these two.
-        ("sma", "Файл", "Southern Sami is not written with"),
+        # GLFM has no alphabet for this one.
+        ("sje", "Файл", "Pite Sami is not written with"),
         ("zho-Hant", "我们", "Chinese (Hant) is not written with 们"),
         ("swe", "«Öppna»", "The quotation marks of Swedish are"),
         ("fin", "Päivä 12/31/2026", "is written 31.12.2026, not 12/31/2026"),
