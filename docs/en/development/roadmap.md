@@ -36,24 +36,17 @@ These are settled. Do not plan against them.
 | Language detection | Google, Microsoft, Papago and Yandex can detect a language, but SHL does not use it | See [Language detection](#language-detection) |
 | Audit | It does not notice when a term has been translated with different words in different texts | See [Terms in the audit](#terms-in-the-audit) |
 | Dates and times | SHL cannot write the name of a month or a weekday, or AM and PM, because GLFM does not have them. `get_date_rule()` gives the [rule](../guides/usage.md#write-the-date-yourself), and the program adds the words | Use the words if GLFM gets them |
-| Plural forms | `shl-extract` finds the singular and the plural, but and [`get_plural_form()`](../guides/usage.md#plural-forms) chooses the form of a number, but SHL does not translate the forms. Languages with more than two forms, such as Russian, need them from a person | Left for later. See [Plural forms](#plural-forms) |
+| Plural forms of `ngettext` | [`ui_plural()`](../guides/usage.md#plural-forms) translates all forms that a language needs. `shl-extract` finds also the two forms of `ngettext`, but they are translated without a number | See [Plural forms](#plural-forms) |
 
 ## Plural forms
 
-Studied on 2026-12-30. SHL chooses the form of a number with the rules of GLFM since 2027-01-02. How the
-forms are saved in the language files and translated has not been decided.
+`ui_plural()` translates each form with a real number since 2027-01-02. Not made:
 
-- **Translate with a real number.** With LibreTranslate "5 files" became the correct "5 tiedostoa", but
-  "{count} files" got a wrong form. Three texts were tried in seven languages, and the forms were nearly
-  always right. The number stayed as digits in 98 of 105 translations. The others were Arabic, which
-  often writes it as a word
-- **The rule tells which numbers have the same form.** SHL could then translate one example for each
-  form, change the number back to the placeholder, and do it before the program starts
-- **GLFM has the rules** since version 4.1.0 of the data, in `plural_rules`. They come from CLDR
-- **For a language without a rule** SHL could translate every number separately. It works for every
-  language, but uses the limits of the services, and a new number needs a connection
-- The translations of other programs on the computer also have rules, but they do not agree with each
-  other. Polish has 3 or 4 forms in them, and Northern Sami 2 or 3
+- **The forms of `ngettext`.** The number is `%d` or something else in them, and the program chooses the form with
+  gettext
+- **The order**, such as "2nd". `get_plural_form()` chooses the form, but the texts are not translated by it
+- **A language without rules** gets only the form `other`. SHL could translate every number separately, but that
+  uses the limits of the services, and a new number needs a connection
 
 ## Terms in the audit
 

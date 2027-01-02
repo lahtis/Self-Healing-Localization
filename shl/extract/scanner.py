@@ -21,6 +21,8 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from shl.plural_rules import FORMS, OTHER
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,6 +35,7 @@ DEFAULT_FUNCTION_NAMES: frozenset[str] = frozenset({
     "pgettext",
     "npgettext",
     "ui_text",
+    "ui_plural",
     "L",
     "template",
     "ensure_ui_key",
@@ -49,6 +52,9 @@ _GETTEXT_ARGUMENTS: dict[str, tuple[str, ...]] = {
     "pgettext": (_CONTEXT, "message"),
     "npgettext": (_CONTEXT, "msgid1", "msgid2"),
 }
+
+# The function whose text has the plural forms as arguments of their own.
+_PLURAL_FUNCTION = "ui_plural"
 
 # Between the context and the text in a key, such as "menu|Open".
 CONTEXT_SEPARATOR = "|"
@@ -91,6 +97,8 @@ class ExtractedKey:
     function: str
     # Sentence that tells the meaning of the text to the services.
     context: str | None = None
+    # The key of a plural text without the form, and the form.
+    plural: tuple[str, str] | None = None
 
 
 @dataclass
@@ -167,8 +175,37 @@ class _CallVisitor(ast.NodeVisitor):
             self._add_dynamic(name, node, key_expr)
             return
 
+        if name == _PLURAL_FUNCTION:
+            self._handle_plural_call(name, node, key)
+            return
+
         default = self._string_constant(self._extract_default_expr(node))
         self._add_key(name, node, key, default, self._find_context(node))
+
+    def _handle_plural_call(self, name: str, node: ast.Call, key: str) -> None:
+        """Record each form of a plural text as a key, such as "files.one"."""
+        arguments = {keyword.arg: keyword.value for keyword in node.keywords}
+        texts = {
+            form: self._string_constant(arguments[form])
+            for form in FORMS
+            if form in arguments
+        }
+
+        if None in texts.values() or OTHER not in texts:
+            self._add_dynamic(
+                name,
+                node,
+                next(
+                    (arguments[form] for form, text in texts.items() if text is None),
+                    None,
+                ),
+            )
+            return
+
+        context = self._find_context(node)
+
+        for form, text in texts.items():
+            self._add_key(name, node, f"{key}.{form}", text, context, (key, form))
 
     def _find_context(self, node: ast.Call) -> str | None:
         """Return the context argument of ui_text(), if it is a plain string."""
@@ -242,6 +279,7 @@ class _CallVisitor(ast.NodeVisitor):
         key: str,
         default: str | None,
         context: str | None = None,
+        plural: tuple[str, str] | None = None,
     ) -> None:
         self.result.keys.append(
             ExtractedKey(
@@ -252,6 +290,7 @@ class _CallVisitor(ast.NodeVisitor):
                 column=node.col_offset,
                 function=name,
                 context=context,
+                plural=plural,
             )
         )
 
@@ -456,3 +495,16 @@ def merge_contexts(results: Sequence[ScanResult]) -> dict[str, str]:
                 contexts.setdefault(entry.key, entry.context)
 
     return contexts
+
+
+def merge_plurals(results: Sequence[ScanResult]) -> dict[str, dict[str, str]]:
+    """Return the forms of the plural texts by their keys. The first one wins."""
+    plurals: dict[str, dict[str, str]] = {}
+
+    for result in results:
+        for entry in result.keys:
+            if entry.plural and entry.default:
+                key, form = entry.plural
+                plurals.setdefault(key, {}).setdefault(form, entry.default)
+
+    return {key: forms for key, forms in plurals.items() if OTHER in forms}

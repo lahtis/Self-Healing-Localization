@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from shl.language_parser import LanguageParser
+from shl.language_validator import LanguageValidator
+from shl.plurals import get_rules, plan_texts
 from shl.utils.defaults import DEFAULT_LANGUAGE
 
 logger = logging.getLogger(__name__)
@@ -118,10 +120,31 @@ def _find_base(locale_files: list[Path], base_id: str) -> str | None:
     return None
 
 
+def _find_needed_keys(
+    source_keys: Mapping[str, str],
+    plurals: Mapping[str, Mapping[str, str]],
+    base_id: str,
+    language: str,
+) -> Mapping[str, str]:
+    """Return the keys with the plural forms that a language needs."""
+    validator = LanguageValidator()
+
+    if not validator.is_valid(language):
+        return source_keys
+
+    return plan_texts(
+        source_keys,
+        plurals,
+        get_rules(validator, base_id),
+        get_rules(validator, language),
+    )[0]
+
+
 def check_locales(
     source_keys: Mapping[str, str],
     locales_dir: Path,
     base_language: str | None = None,
+    plurals: Mapping[str, Mapping[str, str]] | None = None,
 ) -> CheckReport:
     """
     Compare source-extracted keys against locale files.
@@ -132,6 +155,9 @@ def check_locales(
         base_language: which locale is treated as the base, such as
                        "en" or "eng"; by default the base language
                        of the library
+        plurals:      forms of the plural texts in the source. A
+                      language needs its own forms, not those of the
+                      source
 
     Returns:
         CheckReport with missing, stale, conflicting keys and
@@ -173,9 +199,14 @@ def check_locales(
         locale = _load_locale(locale_path, report)
 
         coverage = LanguageCoverage(language=language)
-        coverage.total_keys = len(source_keys)
+        needed = source_keys
 
-        for key, source_default in source_keys.items():
+        if plurals and language != base_name:
+            needed = _find_needed_keys(source_keys, plurals, base_id, language)
+
+        coverage.total_keys = len(needed)
+
+        for key, source_default in needed.items():
             if key not in locale:
                 coverage.missing += 1
                 continue
@@ -196,7 +227,7 @@ def check_locales(
         # extra keys from a previous version that have not been
         # cleaned up yet. We still record them per language.
         for key in locale:
-            if key not in source_keys:
+            if key not in needed:
                 coverage.stale += 1
 
         report.language_coverage[language] = coverage

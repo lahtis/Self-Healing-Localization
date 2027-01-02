@@ -551,40 +551,54 @@ format_pattern(pattern, time(14, 5))                    # "2:05 PM"
 
 ### Plural forms
 
-English has two forms, "1 file" and "2 files", but Polish has four and Japanese one. SHL tells which form
-goes with a number:
+English has two forms, "1 file" and "2 files", but Polish has four and Japanese one. Give `ui_plural()` the
+number and the forms that the language of your code has:
 
 ```python
-languages.get_plural_form(1, "fi")    # "one"
-languages.get_plural_form(5, "fi")    # "other"
-languages.get_plural_form(3, "pl")    # "few"
-languages.get_plural_form(21, "ru")   # "one"
+text = engine.ui_plural("files", count, one="{count} file", other="{count} files")
+print(text.format(count=count))
 ```
 
-Give every form a key of its own, and choose the text by the form:
+SHL chooses the form, and translates the forms that the user's language needs. Each one is a text of its own in
+the language file, here `locales/pol.json`:
 
-```python
-def count_files(count):
-    texts = {
-        "one": engine.ui_text("files.one", "{count} file"),
-        "few": engine.ui_text("files.few", "{count} files"),
-        "many": engine.ui_text("files.many", "{count} files"),
-        "other": engine.ui_text("files.other", "{count} files"),
-    }
-    form = engine.get_plural_form(count)
-    return texts.get(form, texts["other"]).format(count=count)
+```json
+{
+    "files.one": "{count} plik",
+    "files.few": "{count} pliki",
+    "files.many": "{count} plików",
+    "files.other": "{count} pliku"
+}
 ```
 
-- The form is `zero`, `one`, `two`, `few`, `many` or `other`. Every language has `other`. Use it also when the
-  program does not have a text for the form, and when the answer is `None`: GLFM does not know the rules.
-- The names do not tell the exact number. In Russian 21 is `one`, and in Finnish 0 is `other`.
+- **The services get a real number**, such as "22 files" for `few`, because they give a wrong form for "{count} files".
+  SHL changes the number back to `{count}`. If the number is lost in the translation, SHL tries up to two other
+  numbers, and a translation without the number is not saved.
+- **Always write the number as `{count}`**, without a format such as `{count:,}`. The program fills it in, and can
+  write the number as it wants. The text can also have other placeholders and a `context`, as in `ui_text()`.
+- `other` is required. The others are `zero`, `one`, `two`, `few` and `many`. Give only those that the language of the
+  code has.
+- `one` can also be without the number, such as "One file". SHL uses it only for languages where the form means
+  exactly one. In Russian the same form is used also for 21.
 - Give a number with decimals as text, as it is shown: `"1.5"`. A `float` is an error, because 1 and 1.0
   can have different forms.
-- With `kind="ordinal"` the form is for the order: in English 1st is `one`, 2nd `two`, 3rd `few` and 4th `other`.
-- The rules are not borrowed from another language.
-- **SHL chooses the form, but does not translate the forms of a word.** A service gets "{count} files" without
-  the number, so it can give the wrong form, and `few` and `many` get the same translation. Read them in the language
-  file and correct them.
+- If a form cannot be translated, SHL shows `other` of the same language, and then the text of the code.
+- If GLFM does not know the rules of a language, SHL uses only `other`.
+- `preload()`, `shl translate` and `shl sync` translate all forms beforehand. Each form is a text of its own for the
+  services: Polish takes four, and Arabic six.
+- **Read the forms.** A service can still be wrong. In a test with LibreTranslate the forms were mostly right in
+  Finnish, Polish and Russian, but some were not. A corrected text is kept.
+
+`get_plural_form()` tells only the name of the form, for a program that has its own texts:
+
+```python
+languages.get_plural_form(5, "fi")              # "other"
+languages.get_plural_form(3, "pl")              # "few"
+languages.get_plural_form(21, "ru")             # "one"
+languages.get_plural_form(2, "en", "ordinal")   # "two": 2nd
+```
+
+With `ordinal` the form is for the order. The answer is `None` if GLFM does not know the rules.
 
 ## A language that no service supports
 

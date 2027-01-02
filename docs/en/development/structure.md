@@ -64,6 +64,7 @@ shl/
 ├── json_output.py               The option --json of shl text, shl translate and shl sync
 ├── json_file.py                 Writes a JSON file at once, never a part of it
 ├── date_format.py               Writes a date or a time by a pattern of CLDR
+├── plurals.py                   Translates the plural forms with a real number
 ├── plural_rules.py              Chooses the plural form of a number by the rules of CLDR
 ├── language_parser.py           Resolves a language code with GLFM
 ├── language_validator.py        Language information from GLFM

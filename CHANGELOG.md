@@ -9,9 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `ui_plural()` of `LocalizationEngine` shows a text in the plural form that a number needs, and translates all
+  forms of the language, such as four in Polish when the code has two. The services get a real number, such as
+  "22 files", because they give a wrong form for "{count} files". `preload()`, `shl translate`, `shl sync`,
+  `shl-extract` and `shl audit` know the forms.
 - SHL chooses the plural form that goes with a number by the rules of the language in GLFM, such as "few" for 3
-  in Polish: `get_plural_form()` of `LocalizationEngine` and `LanguageValidator`. The language files and the
-  translating did not change.
+  in Polish: `get_plural_form()` of `LocalizationEngine` and `LanguageValidator`.
 - SHL writes a date and a time by the rules of the language in GLFM, such as 31.12.2026 in Finnish and
   2026-12-31 in Swedish: `format_date()` and `format_time()` of `LocalizationEngine` and `LanguageValidator`.
   A language without rules of its own gets the form of the main language of its region.

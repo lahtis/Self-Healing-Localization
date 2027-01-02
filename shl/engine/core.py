@@ -48,10 +48,25 @@ from shl.engine.preload import (
 from shl.engine.template_localizer import TemplateLocalizer
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.engine.translation.groups import GroupTranslator
+from shl.engine.translation.groups import GroupTranslator, translate_in_group
 from shl.engine.translation.metadata import TranslationRequest, context_request
-from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
+from shl.extract.scanner import (
+    merge_contexts,
+    merge_keys,
+    merge_plurals,
+    scan_tree,
+)
 from shl.language_validator import LanguageValidator
+from shl.plural_rules import OTHER, choose_form
+from shl.plurals import (
+    PluralText,
+    add_contexts,
+    find_plurals,
+    get_rules,
+    make_key,
+    make_plural_text,
+    plan_texts,
+)
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.env_loader import get_env_value, load_shl_env
 from shl.utils.lang_utils import base_language, normalize_full_tag
@@ -716,6 +731,131 @@ class LocalizationEngine:
 
         return default_value
 
+    def ui_plural(
+        self,
+        key: str,
+        count: int | str | Decimal,
+        *,
+        other: str,
+        zero: str | None = None,
+        one: str | None = None,
+        two: str | None = None,
+        few: str | None = None,
+        many: str | None = None,
+        context: str | None = None,
+    ) -> str:
+        """Return the localized UI text in the plural form that count needs.
+
+        Give the forms that the language of the code has, with {count} in the
+        place of the number. English has two: one="{count} file" and
+        other="{count} files".
+
+        Each form of the active language is a text of its own in the language
+        file, such as "files.few". A missing form is translated with a number
+        that has the form. If it cannot be translated, the form "other" of the
+        active language is used, and then the other languages as in ui_text().
+
+        Give a number with decimals as text, such as "1.5". {count} is not
+        filled in here, so that the program can write the number as it wants.
+        """
+
+        validated_key = self._validate_key(key)
+        # Raises an error if it is not a number, also without any rules.
+        choose_form({}, count)
+
+        forms = {
+            "zero": zero,
+            "one": one,
+            "two": two,
+            "few": few,
+            "many": many,
+            OTHER: other,
+        }
+        texts = {form: text for form, text in forms.items() if text}
+
+        if OTHER not in texts:
+            raise ValueError("The text of the form 'other' cannot be empty")
+
+        def find_text(language: str) -> tuple[str, str]:
+            form = self.validator.get_plural_form(count, language) or OTHER
+            return form, make_key(validated_key, form)
+
+        base_form = find_text(self.base_lang)[0]
+        base_form = base_form if base_form in texts else OTHER
+        base_text = texts[base_form]
+
+        with self._lock:
+            localizer = self.ui_localizer
+            language = self.lang_code
+            can_translate = self._can_translate()
+            is_base = self._is_base_language()
+
+        if is_base:
+            return self.ui_text(
+                make_key(validated_key, base_form), base_text, context=context
+            )
+
+        form, name = find_text(language)
+        value = localizer.get_text(name, fallback=False)
+
+        if value is not None and value not in texts.values():
+            return value
+
+        plural = make_plural_text(
+            texts,
+            form,
+            get_rules(self.validator, self.base_lang),
+            get_rules(self.validator, language),
+        )
+
+        if value is None:
+            # Another program or the user may have added the text.
+            localizer.read_changes()
+            value = localizer.get_text(name, fallback=False)
+
+        if value is None and can_translate:
+            value = self._translate_ui_key(
+                name, plural.original, language, context, plural
+            )
+
+            if value:
+                self._save_ui_text(localizer, name, value)
+                return localizer.get_text(name, fallback=False) or value
+
+        if value is not None:
+            # A text in the language of the code has the forms of that language.
+            return base_text if value == plural.original else value
+
+        value = localizer.get_text(make_key(validated_key, OTHER), fallback=False)
+
+        if value and value not in texts.values():
+            return value
+
+        with self._lock:
+            substitute = self._substitute_language()
+
+            if self.fallback_to_base:
+                for fallback in filter(None, (substitute, self.base_lang)):
+                    for fallback_key in (
+                        find_text(fallback)[1],
+                        make_key(validated_key, OTHER),
+                    ):
+                        value = localizer.get_text(
+                            fallback_key, lang_code=fallback, fallback=False
+                        )
+
+                        if value:
+                            return value
+
+            if (
+                not can_translate
+                and not self._source_language_missing()
+                and not substitute
+            ):
+                self._save_ui_text(localizer, name, plural.original)
+
+        return base_text
+
     def _save_ui_text(
         self,
         localizer: Localizer,
@@ -750,8 +890,11 @@ class LocalizationEngine:
         default_value: str,
         language: str,
         context: str | None = None,
+        plural: PluralText | None = None,
     ) -> str | None:
         """Translate the source text of a key to language, or return None.
+
+        A plural form is translated with a number instead of {count}.
 
         Each failing key is tried once per engine instance, and an
         unsupported language pair only once in total.
@@ -766,7 +909,11 @@ class LocalizationEngine:
             return None
 
         # The glossary works also for a language that no service has.
-        translated = get_own_translation(source_text, language, self.base_lang)
+        translated = (
+            get_own_translation(source_text, language, self.base_lang)
+            if plural is None or plural.is_exact
+            else None
+        )
 
         if translated is not None:
             return translated
@@ -780,16 +927,20 @@ class LocalizationEngine:
         ):
             return None
 
-        try:
-            translated = translate_text(
-                text=source_text,
+        def translate(text: str) -> str | None:
+            return translate_text(
+                text=text,
                 target_lang=language,
                 source_lang=self.base_lang,
-                request=context_request(
-                    source_text, self.base_lang, language, context
-                ),
+                request=context_request(text, self.base_lang, language, context),
                 raise_on_language_not_supported=True,
             )
+
+        try:
+            if plural is None:
+                translated = translate(source_text)
+            else:
+                translated = plural.translate(translate, self.base_lang, language)
 
         except LanguageNotSupportedError as error:
             self._unavailable_translation_pairs.add(language_pair)
@@ -889,6 +1040,21 @@ class LocalizationEngine:
     # Synchronization
     # ------------------------------------------------------------------
 
+    def _plan_texts(
+        self,
+        texts: dict[str, str],
+        plurals: dict[str, dict[str, str]],
+        language: str,
+    ) -> tuple[dict[str, str], dict[str, PluralText]]:
+        """Return the texts with the plural forms that a language needs."""
+
+        return plan_texts(
+            texts,
+            plurals,
+            get_rules(self.validator, self.base_lang),
+            get_rules(self.validator, language),
+        )
+
     def _sync_from_lang(
         self,
         source_lang: str,
@@ -916,12 +1082,22 @@ class LocalizationEngine:
             return
 
         if not can_translate or source_lang == self.base_lang:
-            for key, value in source_ui.texts.items():
+            source_texts = dict(source_ui.texts)
+            plural_texts: dict[str, PluralText] = {}
+
+            if can_translate:
+                source_texts, plural_texts = self._plan_texts(
+                    source_texts, find_plurals(source_texts), language
+                )
+
+            for key, value in source_texts.items():
                 if key in localizer:
                     continue
 
                 if can_translate:
-                    value = self._translate_ui_key(key, value, language)
+                    value = self._translate_ui_key(
+                        key, value, language, plural=plural_texts.get(key)
+                    )
 
                     if not value:
                         continue
@@ -1047,12 +1223,14 @@ class LocalizationEngine:
 
         keys: dict[str, str] = {}
         contexts: dict[str, str] = {}
+        plurals: dict[str, dict[str, str]] = {}
 
         if source_path is not None:
             try:
                 results = list(scan_tree(source_path))
                 keys = merge_keys(results)
                 contexts = merge_contexts(results)
+                plurals = merge_plurals(results)
             except Exception as error:
                 logger.warning("Scan failed: %s", error)
 
@@ -1112,9 +1290,13 @@ class LocalizationEngine:
         source_missing = self._source_language_missing()
 
         if include_base_file:
-            for key, text in base_localizer.items():
-                if text and key not in keys:
-                    keys[key] = text
+            only_in_file = {
+                key: text
+                for key, text in base_localizer.items()
+                if text and key not in keys
+            }
+            keys.update(only_in_file)
+            plurals = {**find_plurals(only_in_file), **plurals}
 
         if keys and not source_missing:
             for key, default in keys.items():
@@ -1124,6 +1306,12 @@ class LocalizationEngine:
             base_localizer.save()
             # Drop the base texts cached before this save.
             localizer._invalidate_cache()
+
+        plural_texts: dict[str, PluralText] = {}
+
+        if not is_base:
+            keys, plural_texts = self._plan_texts(keys, plurals, language)
+            add_contexts(contexts, plurals, plural_texts)
 
         existing = set(localizer.keys())
         missing = [key for key in keys if key not in existing]
@@ -1176,17 +1364,25 @@ class LocalizationEngine:
                 key: keys.get(key, "") or base_localizer.get_text(key) or ""
                 for key in missing
             }
+            own_texts = {
+                key: get_own_translation(text, language, self.base_lang)
+                for key, text in texts.items()
+                if text and (key not in plural_texts or plural_texts[key].is_exact)
+            }
             groups = GroupTranslator(
                 {
                     key: TranslationRequest(
-                        text=text,
+                        text=(
+                            plural_texts[key].source
+                            if key in plural_texts
+                            else text
+                        ),
                         source_lang=self.base_lang,
                         target_lang=language,
                         context=contexts.get(key),
                     )
                     for key, text in texts.items()
-                    if text
-                    and get_own_translation(text, language, self.base_lang) is None
+                    if text and own_texts.get(key) is None
                 }
             )
 
@@ -1206,29 +1402,28 @@ class LocalizationEngine:
                 if not default:
                     continue
 
-                translated = get_own_translation(default, language, self.base_lang)
+                translated = own_texts.get(key)
 
                 if translated is None and unsupported:
                     continue
 
                 try:
                     if translated is None and not services.stopped:
-                        translate_one = partial(
+                        translate = partial(
+                            translate_in_group,
+                            services,
+                            groups,
+                            key,
                             translate_text,
-                            text=default,
-                            target_lang=language,
-                            source_lang=self.base_lang,
-                            request=context_request(
-                                default,
-                                self.base_lang,
-                                language,
-                                contexts.get(key),
-                            ),
-                            raise_on_language_not_supported=True,
-                            raise_on_no_answer=True,
+                            self.base_lang,
+                            language,
+                            contexts.get(key),
                         )
-                        translated = services.translate(
-                            partial(groups.translate, key, translate_one)
+                        plural = plural_texts.get(key)
+                        translated = (
+                            plural.translate(translate, self.base_lang, language)
+                            if plural
+                            else translate(default)
                         )
                 except LanguageNotSupportedError as error:
                     logger.warning(

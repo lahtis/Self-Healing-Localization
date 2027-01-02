@@ -17,6 +17,9 @@ KINDS = ("cardinal", "ordinal")
 # The form that is used when no rule fits. It has no rule.
 OTHER = "other"
 
+# The names of the forms in CLDR.
+FORMS = ("zero", "one", "two", "few", "many", OTHER)
+
 _NUMBER = re.compile(r"-?(\d+)(?:\.(\d+))?", re.ASCII)
 
 # For example "i % 100 != 12..14,20"

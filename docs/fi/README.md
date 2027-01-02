@@ -164,15 +164,16 @@ Ilman omia sanoja `format_date()` ja `format_time()` palauttavat tällaisesta mu
 
 Kirjaimia ei lainata koskaan, koska juuri niistä lähikielet erottaa toisistaan.
 
-Ohjelma voi myös kysyä, mikä monikkomuoto sopii lukuun. Suomessa muotoja on kaksi, puolassa neljä:
+Monikoille on oma funktio. Anna sille luku ja koodin kielen muodot:
 
 ```python
-engine.get_plural_form(1)   # "one":   1 tiedosto
-engine.get_plural_form(5)   # "other": 5 tiedostoa
+text = engine.ui_plural("files", count, one="{count} file", other="{count} files")
+print(text.format(count=count))   # 1 tiedosto, 5 tiedostoa
 ```
 
-SHL valitsee muodon, mutta ei käännä sanan eri muotoja. Anna joka muodolle oma avain ja tarkista käännökset
-kielitiedostosta. Esimerkki on [oppaassa](../en/guides/usage.md#plural-forms).
+SHL kääntää kaikki muodot, jotka käyttäjän kieli tarvitsee: suomeen kaksi, puolaan neljä. Palvelu saa oikean
+luvun, esimerkiksi "5 files", koska merkinnästä `{count}` se ei tiedä oikeaa muotoa. Tarkista silti muodot
+kielitiedostosta. Lisää [oppaassa](../en/guides/usage.md#plural-forms).
 
 Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
 välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää

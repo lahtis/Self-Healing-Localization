@@ -10,13 +10,18 @@ Description:
 
 import logging
 from collections.abc import Callable
+from functools import partial
+from typing import TYPE_CHECKING
 
 from shl.audit import get_translation_service
 
 from .exceptions import TranslationError
 from .language_models.services import SERVICES
-from .metadata import TranslationRequest
+from .metadata import TranslationRequest, context_request
 from .router import translate_next_group
+
+if TYPE_CHECKING:
+    from shl.engine.preload import ServiceWatch
 
 logger = logging.getLogger(__name__)
 
@@ -82,3 +87,35 @@ class GroupTranslator:
 
             if answer:
                 self._ready[name] = answer
+
+
+def translate_in_group(
+    services: "ServiceWatch",
+    groups: GroupTranslator,
+    key: str,
+    translate_text: Callable[..., str | None],
+    source_lang: str,
+    target_lang: str,
+    context: str | None,
+    text: str,
+) -> str | None:
+    """Translate a text when a program is preloaded, in a group if it is there.
+
+    Raises:
+        LanguageNotSupportedError: No service has the languages.
+    """
+    return services.translate(
+        partial(
+            groups.translate,
+            key,
+            partial(
+                translate_text,
+                text=text,
+                target_lang=target_lang,
+                source_lang=source_lang,
+                request=context_request(text, source_lang, target_lang, context),
+                raise_on_language_not_supported=True,
+                raise_on_no_answer=True,
+            ),
+        )
+    )

@@ -9,8 +9,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
+from shl.extract.scanner import (
+    merge_contexts,
+    merge_keys,
+    merge_plurals,
+    scan_tree,
+)
 from shl.language_parser import LanguageParser
+from shl.language_validator import LanguageValidator
+from shl.plurals import add_contexts, find_plurals, get_rules, plan_texts
 from shl.utils.language_file import find_language_files
 
 from .database import make_id
@@ -87,6 +94,7 @@ def collect_texts(
     files = find_language_files(folder)
     originals: dict[str, str] = {}
     contexts: dict[str, str] = {}
+    plurals: dict[str, dict[str, str]] = {}
 
     if source_path is not None:
         if not source_path.is_dir():
@@ -94,12 +102,18 @@ def collect_texts(
 
         results = list(scan_tree(source_path))
         contexts = merge_contexts(results)
+        plurals = merge_plurals(results)
         originals = {
             key: default or key for key, default in merge_keys(results).items()
         }
 
     if base in files:
-        originals.update(_read_file(files[base]))
+        base_texts = _read_file(files[base])
+        only_in_file = {
+            key: text for key, text in base_texts.items() if key not in originals
+        }
+        plurals = {**find_plurals(only_in_file), **plurals}
+        originals.update(base_texts)
 
     if not originals:
         raise ValueError(
@@ -119,9 +133,20 @@ def collect_texts(
         raise ValueError(f"{folder} has no file of {language or 'another language'}")
 
     texts = ProgramTexts()
+    validator = LanguageValidator()
+    code_originals, code_contexts = originals, contexts
 
     for target in chosen:
         texts.languages[target] = []
+        needed, plural_texts = plan_texts(
+            code_originals,
+            plurals,
+            get_rules(validator, base),
+            get_rules(validator, target),
+        )
+        originals = {**code_originals, **needed}
+        contexts = dict(code_contexts)
+        add_contexts(contexts, plurals, plural_texts)
 
         for key, translation in _read_file(files[target]).items():
             if key not in originals:

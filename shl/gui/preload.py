@@ -27,12 +27,19 @@ from shl.engine.preload import (
 )
 from shl.engine.translation import get_own_translation, translate_text
 from shl.engine.translation.exceptions import LanguageNotSupportedError
-from shl.engine.translation.groups import GroupTranslator
-from shl.engine.translation.metadata import TranslationRequest, context_request
-from shl.extract.scanner import merge_contexts, merge_keys, scan_tree
+from shl.engine.translation.groups import GroupTranslator, translate_in_group
+from shl.engine.translation.metadata import TranslationRequest
+from shl.extract.scanner import (
+    merge_contexts,
+    merge_keys,
+    merge_plurals,
+    scan_tree,
+)
 from shl.gui.paths import Paths
 from shl.json_file import write_json
 from shl.language_parser import LanguageParser
+from shl.language_validator import LanguageValidator
+from shl.plurals import PluralText, add_contexts, get_rules, plan_texts
 from shl.utils.language_file import locked_folder
 
 logger = logging.getLogger(__name__)
@@ -129,6 +136,21 @@ def preload(
     # The library knows the older names, and keeps a copy of a broken file.
     Localizer(lang_code, base_lang, str(lang_file.parent)).close()
     existing = _load_json(lang_file)
+    parser = LanguageParser()
+    is_base_lang = parser.get_text_id(lang_code) == parser.get_text_id(base_lang)
+    plural_texts: dict[str, PluralText] = {}
+
+    if not is_base_lang:
+        validator = LanguageValidator()
+        plurals = merge_plurals(scan_results)
+        keys, plural_texts = plan_texts(
+            keys,
+            plurals,
+            get_rules(validator, base_lang),
+            get_rules(validator, lang_code),
+        )
+        add_contexts(contexts, plurals, plural_texts)
+
     missing = {k: v for k, v in keys.items() if k not in existing}
 
     yield PreloadEvent(
@@ -147,19 +169,25 @@ def preload(
     unsaved = False
     unsupported = False
     services = ServiceWatch()
-    parser = LanguageParser()
-    is_base_lang = parser.get_text_id(lang_code) == parser.get_text_id(base_lang)
+    # The glossary works also for a language that no service has.
+    own_texts = {
+        key: get_own_translation(default or key, lang_code, base_lang)
+        for key, default in missing.items()
+        if key not in plural_texts or plural_texts[key].is_exact
+    }
 
     groups = GroupTranslator(
         {
             key: TranslationRequest(
-                text=default or key,
+                text=(
+                    plural_texts[key].source if key in plural_texts else default or key
+                ),
                 source_lang=base_lang,
                 target_lang=lang_code,
                 context=contexts.get(key),
             )
             for key, default in missing.items()
-            if get_own_translation(default or key, lang_code, base_lang) is None
+            if own_texts.get(key) is None
         }
     )
 
@@ -168,8 +196,7 @@ def preload(
         value = source_text if is_base_lang else None
 
         if use_translation and not is_base_lang:
-            # The glossary works also for a language that no service has.
-            value = get_own_translation(source_text, lang_code, base_lang)
+            value = own_texts.get(key)
 
         if (
             use_translation
@@ -179,19 +206,21 @@ def preload(
             and not services.stopped
         ):
             try:
-                translate_one = partial(
+                translate = partial(
+                    translate_in_group,
+                    services,
+                    groups,
+                    key,
                     translate_text,
-                    text=source_text,
-                    target_lang=lang_code,
-                    source_lang=base_lang,
-                    request=context_request(
-                        source_text, base_lang, lang_code, contexts.get(key)
-                    ),
-                    raise_on_language_not_supported=True,
-                    raise_on_no_answer=True,
+                    base_lang,
+                    lang_code,
+                    contexts.get(key),
                 )
-                value = services.translate(
-                    partial(groups.translate, key, translate_one)
+                plural = plural_texts.get(key)
+                value = (
+                    plural.translate(translate, base_lang, lang_code)
+                    if plural
+                    else translate(source_text)
                 )
             except LanguageNotSupportedError as exc:
                 # Every remaining key would fail the same way.

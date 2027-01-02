@@ -30,7 +30,7 @@ from .reporter import (
     write_paths,
     write_report,
 )
-from .scanner import DEFAULT_FUNCTION_NAMES, scan_tree
+from .scanner import DEFAULT_FUNCTION_NAMES, merge_plurals, scan_tree
 
 
 def _parse_function_names(value: str) -> frozenset[str]:
@@ -227,6 +227,7 @@ def _run_check(args: argparse.Namespace) -> int:
             collected.keys,
             args.locales,
             base_language=args.base,
+            plurals=merge_plurals(results),
         )
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)

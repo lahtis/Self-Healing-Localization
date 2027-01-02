@@ -369,7 +369,7 @@ and texts are only told, and the command reminds you of `--strict`.
 ### What it finds
 
 By default it reads calls of these functions: `ui_text`, `L`, `template`,
-`ensure_ui_key`, `ensure_template_key`, `_`, `gettext`, `ngettext`, `pgettext` and
+`ui_plural`, `ensure_ui_key`, `ensure_template_key`, `_`, `gettext`, `ngettext`, `pgettext` and
 `npgettext`. Methods such as `engine.ui_text()` are included. Choose others with `--functions`.
 
 The key must be written out in the call. These are only reported as dynamic calls:
@@ -384,6 +384,7 @@ ui_text("a" + "b")
 
 | Call | Keys | Text to translate |
 | --- | --- | --- |
+| `ui_plural("files", n, one="{count} file", other="{count} files")` | `files.one` and `files.other` | The form |
 | `ngettext("%d file", "%d files", n)` | `%d file` and `%d files` | The same as the key |
 | `pgettext("menu", "Open")` | `menu\|Open` | `Open` |
 | `npgettext("mail", "%d new", "%d new ones", n)` | `mail\|%d new` and `mail\|%d new ones` | The part after the context |
@@ -397,9 +398,9 @@ ui_text("menu.open", "Open")
 ui_text("state.open", "Open")
 ```
 
-`shl-extract` only finds the texts. When the application runs, `get_plural_form()` tells which form goes with
-a number, and your own code chooses the key by it. See [Plural forms](usage.md#plural-forms). The source code
-has two forms, but some languages need more, such as Russian and Arabic. SHL does not make those texts.
+Some languages need more forms than the source code has, such as Russian and Arabic. SHL makes them only for
+`ui_plural()`. See [Plural forms](usage.md#plural-forms). `shl-extract check` knows which forms each language
+needs. The texts of `ngettext` are translated as they are, two for every language.
 
 ## shl clean
 
