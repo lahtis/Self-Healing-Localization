@@ -184,7 +184,9 @@ The editor reads these from SHL. If one of them changes, the editor must be chan
 ## MyMemory.dev
 
 Another user can [read a shared glossary](mymemory_dev.md#access-of-another-user). The service does not
-let them add to it or delete it. Reading a private space has not been tried. The open questions are in the [MyMemory.dev notes](mymemory_dev.md#not-yet-tested).
+let them add to it or delete it. The access to a private space has been tested too. What was
+[reported to the developer](mymemory_dev.md#reported-to-the-developer) of the service is waiting for an answer. SHL
+has nothing to do.
 
 ## Ideas for later
 

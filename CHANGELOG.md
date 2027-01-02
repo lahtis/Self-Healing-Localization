@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Documentation: another user can fetch a glossary that is shared in mymemory.dev with a key of their own, but
   cannot add to it or delete it. Tested with a second user.
+  The findings have been reported to the developer of the service.
 - `ui_plural()` of `LocalizationEngine` shows a text in the plural form that a number needs, and translates all
   forms of the language, such as four in Polish when the code has two. The services get a real number, such as
   "22 files", because they give a wrong form for "{count} files". `preload()`, `shl translate`, `shl sync`,

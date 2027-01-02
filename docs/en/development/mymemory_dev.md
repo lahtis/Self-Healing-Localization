@@ -1031,7 +1031,18 @@ first user.
 
 So the UUID must be told to the others, and a shared glossary is read by listing the memories, not by searching.
 
-# Not Yet Tested
+The author of SHL has also tested these, and sent a report of all the tests to the developer of MyMemory.dev on
+2027-01-02:
 
-* Whether another user is completely prevented from accessing a private space.
-* Why a search in the public space of another user finds nothing.
+* The access of another user to a private space.
+* Short queries such as `SHL`. They work.
+* The search in the public space of another user. It gives no error and no results, also for words that are in the
+  space.
+
+# Reported to the Developer
+
+* The search in a public space finds nothing for another user. The reason is not known. The search may look at the
+  owner of the memories before `isPublic`. SHL does not need the search for a shared glossary.
+* A space is created with `spaceName`, but the answers have `name`. A memory is added with the list `spaces`, but the
+  memories are listed with `spaceId`.
+* `POST /v1/add` answers 200 although the memory is processed later. 202, or a note about the delay, would be clearer.
