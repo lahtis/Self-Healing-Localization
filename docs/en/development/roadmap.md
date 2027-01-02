@@ -181,13 +181,6 @@ The editor reads these from SHL. If one of them changes, the editor must be chan
 - The tables of `~/.config/shl/usages.sql`
 - The names of the files and settings in `~/.config/shl/`
 
-## MyMemory.dev
-
-Another user can [read a shared glossary](mymemory_dev.md#access-of-another-user). The service does not
-let them add to it or delete it. The access to a private space has been tested too. What was
-[reported to the developer](mymemory_dev.md#reported-to-the-developer) of the service is waiting for an answer. SHL
-has nothing to do.
-
 ## Ideas for later
 
 Nothing here has been started or scheduled.
