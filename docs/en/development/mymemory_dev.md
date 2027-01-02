@@ -1015,7 +1015,7 @@ The current regression tests have confirmed the following:
 
 # Access of Another User
 
-Tested on 2027-01-02 with the key of a second user, by reading only. The public space `r96Z9qkUNa` belongs to the
+Tested on 2027-01-02 with the key of a second user. The public space `r96Z9qkUNa` belongs to the
 first user.
 
 | What the second user does | Result |
@@ -1024,13 +1024,14 @@ first user.
 | Gets the space by its UUID | Works. `permissions` has `canRead: true`, `canEdit: false`, `isOwner: false` and `isPublic: true` |
 | Lists the memories of the space | Works |
 | Searches in the space | No error, but no results, although the space has the word |
+| Adds a memory to the space | Refused: "Only space owner can add to public spaces". The memories of the space did not change |
 | Gets a space that does not exist | "Space not found" |
 
 So the UUID must be told to the others, and a shared glossary is read by listing the memories, not by searching.
 
 # Not Yet Tested
 
-* Whether the service really prevents another user from modifying a public space or adding memories to it. It only
-  tells `canEdit: false`.
+* Whether another user is prevented from deleting a memory of a public space. It was not tried with the real
+  glossary, because it would be lost if the service allowed it.
 * Whether another user is completely prevented from accessing a private space.
 * Why a search in the public space of another user finds nothing.

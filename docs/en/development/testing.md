@@ -453,6 +453,13 @@ Already in your glossary: 4
 There is nothing to add.
 ```
 
-After that `ui_text()` showed the three translations without a network. Nothing was written to the service, so it has
-not been tried whether it really prevents editing. See
+After that `ui_text()` showed the three translations without a network.
+
+The same user also tried to add a note to the space. The service refused, and the glossary stayed the same:
+
+```text
+Only space owner can add to public spaces
+```
+
+Deleting was not tried, because the real glossary would be lost if the service allowed it. See
 [Access of another user](mymemory_dev.md#access-of-another-user).
