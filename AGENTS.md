@@ -40,6 +40,25 @@
   `default_region`. Another script is given in the language code, such as
   `zh-Hant`.
 
+### Look up languages with `glfm`
+
+These rules are for your own work. The code of SHL must not run `glfm`. They come
+from the [GLFM guide for AI assistants](https://codeberg.org/lahtis/GLFM/src/branch/main/docs/en/ai.md).
+
+- Do not answer from memory what the code, script, region, family, relatives, plural
+  rules, alphabet or writing direction of a language is. Look it up:
+  `glfm show "LANGUAGE" --json --neighbors 5`
+- LANGUAGE is an ISO 639 code (`fi`, `fin`), a tag (`fi-Latn-FI`), a Glottocode
+  (`finn1318`) or an English name (`Finnish`). Always put it in quotes.
+- `"error": "not_found"` or `"ambiguous"`: choose the right language from `matches`
+  and look it up again by its `code`. If none of them is clearly right, ask the user.
+- `"error": "dataset"`, or the command is missing: tell the user. Do not download or
+  install anything without asking.
+- An empty value means that the fact is unknown. Say so, and do not guess it.
+- `default_script` and `default_region` are the most likely ones, not the only ones.
+- `glfm show` uses the research dataset if it is installed, so it can know a language
+  that SHL does not. Add `--tier consumer` to see what SHL has by default.
+
 ## Language
 
 - Write all code in English: names, comments, docstrings, log and error

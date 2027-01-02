@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   not need a list of its own: `get_direction()` of `LocalizationEngine` and `LanguageValidator`. The
   direction comes from the script in GLFM, so `az` and `az-Arab` have a different one.
 - The guides, also the Finnish one, tell about the language data and the writing direction.
+- `AGENTS.md` tells coding agents to look up languages with `glfm` and not from memory, and the guide
+  links to the instructions of GLFM for AI assistants.
 - The guide and the man pages tell about the `glfm` command, which shows more about a language than
   `shl languages` if GLFM is installed.
 

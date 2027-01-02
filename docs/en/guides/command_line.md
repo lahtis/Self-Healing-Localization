@@ -216,6 +216,10 @@ language, such as its own name, script, writing direction, plural forms and rela
 glfm show sme
 ```
 
+With `--json` the output is for an AI assistant or another program. GLFM has
+[instructions for AI assistants](https://codeberg.org/lahtis/GLFM/src/branch/main/docs/en/ai.md) that you can
+copy to your own project.
+
 See `glfm --help` and `man glfm`. SHL does not need the command, because the data comes with SHL, but it
 uses the newer data that `glfm download --install` saves. See
 [Language data](configuration.md#language-data).
