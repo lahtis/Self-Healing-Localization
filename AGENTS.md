@@ -1,5 +1,15 @@
 # Instructions for coding agents
 
+## Read the documentation first
+
+- **Read the documentation of a feature before you answer, claim, propose or change anything about it.** Do this
+  every time, also when you think that you remember it. Start from `docs/en/guides/usage.md`, and search all of
+  `docs/` and `README.md`.
+- Before you propose new work, check in the guides and in the code that it has not been done. The roadmap alone is
+  not enough.
+- Before you say that something has not been tested, or ask the user about it, read `docs/en/development/`.
+- If the documentation and the code do not agree, tell the user. Do not guess.
+
 ## Git
 
 - Do not create branches. Work directly on `main`.

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `AGENTS.md`: the first rule for coding agents is to read the documentation before anything else.
 - Documentation: another user can fetch a glossary that is shared in mymemory.dev with a key of their own, but
   cannot add to it or delete it. Tested with a second user.
   The findings have been reported to the developer of the service.
