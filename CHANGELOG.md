@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- SHL tells whether a language is written from left to right or from right to left, so that a program does
+  not need a list of its own: `get_direction()` of `LocalizationEngine` and `LanguageValidator`. The
+  direction comes from the script in GLFM, so `az` and `az-Arab` have a different one.
+
 ### Changed
 
 - The language data is GLFM 4.1.0. It has 5,816 languages. The languages that were left out have no

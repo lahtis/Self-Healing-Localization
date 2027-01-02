@@ -501,6 +501,34 @@ class LanguageValidator:
             return script
         return None
 
+    def get_direction(self, lang_code: str) -> str | None:
+        """
+        Get the writing direction of a language, "ltr" or "rtl".
+
+        The script decides it. It is the default script of the language,
+        unless lang_code has another one, such as in "az-Arab". None
+        means that GLFM does not know the direction.
+        """
+        info = self.get_language_info(lang_code)
+        if not info:
+            return None
+
+        _, tag_script, _ = parse_bcp47(lang_code)
+        if not tag_script:
+            return info.get('text_direction') or None
+
+        script = tag_script.title()
+
+        # The direction of a script is the same in every language, so
+        # another language can tell it if this one does not have the script.
+        for language in (info, *self.languages.values()):
+            properties = language.get('script_properties') or {}
+            direction: str = (properties.get(script) or {}).get('direction', '')
+            if direction:
+                return direction
+
+        return None
+
     def get_family(self, lang_code: str) -> str | None:
         """Get language family."""
         if not lang_code or not isinstance(lang_code, str):

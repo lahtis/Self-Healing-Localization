@@ -398,6 +398,14 @@ class LocalizationEngine:
                 self.lang_code,
             )
 
+    def get_direction(self) -> str | None:
+        """Return the writing direction of the active language.
+
+        It is "ltr" or "rtl", or None if GLFM does not know it.
+        """
+
+        return self.validator.get_direction(self.lang_code)
+
     # ------------------------------------------------------------------
     # Key validation
     # ------------------------------------------------------------------

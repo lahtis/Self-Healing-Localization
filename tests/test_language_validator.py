@@ -501,6 +501,37 @@ def test_nearest_languages_empty_for_base_and_unknown(nearest_validator):
     assert nearest_validator.get_nearest_languages("xxx") == []
 
 
+@pytest.mark.parametrize(
+    "language, direction",
+    [
+        ("ar", "rtl"),
+        ("heb", "rtl"),
+        ("fa-IR", "rtl"),
+        ("ur", "rtl"),
+        ("fi", "ltr"),
+        ("zh-Hant-TW", "ltr"),
+        # The script of the tag decides.
+        ("az", "ltr"),
+        ("az-Arab", "rtl"),
+        ("az_arab_IR", "rtl"),
+        ("ar-Latn", "ltr"),
+        # GLFM does not have this script for Finnish.
+        ("fi-Hebr", "rtl"),
+        # Unknown script and unknown languages.
+        ("fi-Qaaa", None),
+        ("xxx", None),
+        ("", None),
+    ],
+)
+def test_direction_comes_from_the_script(language, direction):
+    assert LanguageValidator().get_direction(language) == direction
+
+
+def test_direction_is_unknown_without_the_fields_of_glfm(nearest_validator):
+    assert nearest_validator.get_direction("fin") is None
+    assert nearest_validator.get_direction("fin-Arab") is None
+
+
 if __name__ == "__main__":
     pytest.main(["-v", __file__])
 

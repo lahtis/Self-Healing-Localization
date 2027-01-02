@@ -323,6 +323,17 @@ def test_nearest_languages_follow_the_active_language(make_engine):
     assert "nob" in engine.glfm_fallback
 
 
+def test_direction_follows_the_active_language(make_engine):
+    engine = make_engine(lang="ar")
+    assert engine.get_direction() == "rtl"
+
+    engine.set_language("fi")
+    assert engine.get_direction() == "ltr"
+
+    engine.set_language("az-Arab")
+    assert engine.get_direction() == "rtl"
+
+
 def test_sync_does_not_copy_nearest_languages_without_translation(
     make_engine, translator, tmp_path
 ):

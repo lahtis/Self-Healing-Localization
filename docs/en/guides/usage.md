@@ -11,6 +11,7 @@ used SHL before.
 - [Which service made a translation](#which-service-made-a-translation)
 - [Prompt templates](#prompt-templates)
 - [Scripts and regions](#scripts-and-regions)
+- [Writing direction](#writing-direction)
 - [A language that no service supports](#a-language-that-no-service-supports)
 - [Nearest language as a substitute](#nearest-language-as-a-substitute)
 - [Language information](#language-information)
@@ -393,6 +394,24 @@ does not.
 
 Give the script for traditional Chinese: `zh-Hant`, not `zh-TW`.
 
+## Writing direction
+
+Some languages are written from right to left, such as Arabic and Hebrew. The engine tells the
+direction of the active language, and your program turns its window by it:
+
+```python
+if engine.get_direction() == "rtl":
+    Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
+```
+
+- The result is `"ltr"`, `"rtl"`, or `None` if GLFM does not know the direction.
+- The script decides: `az` is written from left to right, and `az-Arab` from right to left.
+- Ask again after `set_language()`, because the direction can change.
+- It is the direction of the language, also when a text is missing and is shown in the base language.
+- In a web page, the value can be used as such in the `dir` attribute.
+
+Without an engine, use `LanguageValidator().get_direction("ar")`.
+
 ## A language that no service supports
 
 SHL supports every language in GLFM, also when no translation service does. Inari Sami (`smn`) is
@@ -448,6 +467,7 @@ languages = LanguageValidator()
 print(languages.is_valid("fin"))
 print(languages.get_name("fin"))
 print(languages.get_bcp47("fin"))
+print(languages.get_direction("fin"))
 print(languages.get_nearest_languages("fin"))
 ```
 
