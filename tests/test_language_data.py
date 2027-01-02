@@ -71,8 +71,14 @@ def test_dates_and_times(languages, language, date, time):
         # These need the name of a month, or Roman numbers.
         ("fi", "long", None),
         ("haw", "short", None),
-        # GLFM has no forms.
-        ("sma", "short", None),
+        # GLFM has no forms for these, so they are written as in the region.
+        ("sma", "short", "2026-02-01"),
+        ("sma-SE", "short", "2026-02-01"),
+        ("sma-NO", "short", "01.02.2026"),
+        ("sms", "short", "1.2.2026"),
+        # The words of another language are not borrowed.
+        ("ain", "long", None),
+        ("sma-QQ", "short", None),
         ("qqq", "short", None),
     ],
 )
@@ -91,6 +97,25 @@ def test_time_is_written_by_the_rules(languages):
     assert languages.format_time(datetime(2026, 2, 1, 9, 5, 7), "sv", "medium") == "09:05:07"
     # AM and PM are not in GLFM.
     assert languages.format_time(time(9, 5), "en") is None
+
+
+def test_borrowed_form_is_not_a_rule_of_the_language(languages):
+    assert languages.format_time(time(9, 5), "sms") == "9.05"
+    assert languages.get_date_formats("sms") == {}
+    # The audit does not know the right form.
+    assert remark("sms", "12/31/2026") == []
+
+
+def test_own_form_that_needs_a_word_is_not_replaced(languages):
+    assert languages.get_date_formats("smn")["long"]
+    assert languages.format_date(date(2026, 2, 1), "smn", "long") is None
+
+
+def test_own_form_of_another_region_is_not_used(languages):
+    """GLFM has the form of Northern Sami only in Finland."""
+    assert languages.format_date(date(2026, 2, 1), "se-FI") == "01.02.2026"
+    assert languages.format_date(date(2026, 2, 1), "se-SE") == "2026-02-01"
+    assert languages.get_date_formats("se") == {}
 
 
 def test_unknown_length_is_an_error(languages):

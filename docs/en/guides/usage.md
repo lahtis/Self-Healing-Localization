@@ -441,7 +441,7 @@ engine.get_quotation_marks()["start"]   # "”"
 | `get_language_info()` | All fields of GLFM as they are, also those that have no method of their own |
 
 - **An empty answer or `None` means that GLFM does not know.** It knows the letters of about 340 languages and
-  the dates of about 250. Your program must work without them.
+  the date rules of about 250. Your program must work without them.
 - A region matters in the dates, and a script in the letters: `en-GB` and `en` are different, and so are
   `sr-Latn` and `sr`.
 - The native name is in the default script of the language.
@@ -466,7 +466,12 @@ languages.format_date(day, "en")      # "12/31/26"
 
 - The third argument is `"short"`, `"medium"`, `"long"` or `"full"`. The short date has only numbers in every
   language, and the longer ones often need the name of a month.
-- **The answer is `None` if SHL cannot write it.** GLFM does not know the rules of the language, or the form
+- **A language without rules of its own gets those of the main language of its region**, because dates are
+  more a custom of the country. Southern Sami (`sma`) is written as in Sweden, 2026-12-31, and `sma-NO` as in
+  Norway, 31.12.2026. It is a guess. `get_date_formats()` gives only the own rules of the language, so an
+  empty answer tells that the form is borrowed. Letters are never borrowed, and `shl audit` does not blame
+  a date by a borrowed form.
+- **The answer is `None` if SHL cannot write it.** GLFM does not know the rules of the region either, or the form
   needs a word that GLFM does not have: the name of a month or a weekday, or AM and PM of the 12-hour
   clock, as in English. Use then a form of your own, such as
   `engine.format_time(now) or now.strftime("%H:%M")`.

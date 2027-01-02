@@ -436,7 +436,8 @@ class LocalizationEngine:
     def format_date(self, value: date, length: str = "short") -> str | None:
         """Write a date as it is written in the active language.
 
-        None means that GLFM does not know the form, or that it needs the name
+        If GLFM does not know the form, it is that of the main language of the
+        region. None means that it is not known either, or that it needs the name
         of a month or a weekday, which GLFM does not have.
         """
 
@@ -447,7 +448,8 @@ class LocalizationEngine:
     ) -> str | None:
         """Write a time as it is written in the active language.
 
-        None means that GLFM does not know the form, or that it needs a word,
+        If GLFM does not know the form, it is that of the main language of the
+        region. None means that it is not known either, or that it needs a word,
         such as AM and PM of the 12-hour clock.
         """
 

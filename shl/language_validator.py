@@ -602,8 +602,9 @@ class LanguageValidator:
         Write a date as it is written in a language, such as "31.12.2026".
 
         A region in lang_code matters. The short form has only numbers in every
-        language. None means that GLFM does not know the form, or that it needs
-        a word, such as the name of a month, which GLFM does not have.
+        language. If GLFM does not know the form, it is that of the main language
+        of the region. None means that it is not known either, or that the form
+        needs a word, such as the name of a month, which GLFM does not have.
 
         Args:
             value: The date.
@@ -618,8 +619,9 @@ class LanguageValidator:
         """
         Write a time as it is written in a language, such as "14.05".
 
-        None means that GLFM does not know the form, or that it needs a word
-        that GLFM does not have, such as AM and PM of the 12-hour clock.
+        If GLFM does not know the form, it is that of the main language of the
+        region. None means that it is not known either, or that the form needs a
+        word that GLFM does not have, such as AM and PM of the 12-hour clock.
 
         Args:
             value: The time.
@@ -637,11 +639,55 @@ class LanguageValidator:
         formats = self._get_locale_data(lang_code, 'region_formats', 'date_locale')
         pattern = (formats.get(f'{kind}_formats') or {}).get(length)
 
+        if not pattern:
+            return self._format_as_region(value, lang_code, length, kind)
+
         # The form has other numbers than 0 to 9, such as Roman ones.
-        if not pattern or (formats.get(f'{kind}_numbers') or {}).get(length):
+        if (formats.get(f'{kind}_numbers') or {}).get(length):
             return None
 
         return format_pattern(pattern, value)
+
+    def _format_as_region(
+        self, value: date | time, lang_code: str, length: str, kind: str
+    ) -> str | None:
+        """
+        Write a date or a time as in the main language of the region.
+
+        The text has only numbers and marks, because the words of another
+        language do not belong to it.
+        """
+        info = self.get_language_info(lang_code) or {}
+        default_region = info.get('default_region') or ''
+        _, _, tag_region = parse_bcp47(lang_code)
+        region = (tag_region or default_region).upper()
+
+        if region == default_region:
+            language = info.get('region_language')
+        else:
+            # Every region has one main language in GLFM.
+            language = next(
+                (
+                    other.get('region_language')
+                    for other in self.languages.values()
+                    if region and other.get('default_region') == region
+                ),
+                None,
+            )
+
+        if not info or not language or language == info.get('id'):
+            return None
+
+        formats = self._get_locale_data(
+            f'{language}-{region}', 'region_formats', 'date_locale'
+        )
+        pattern = (formats.get(f'{kind}_formats') or {}).get(length)
+
+        if not pattern or (formats.get(f'{kind}_numbers') or {}).get(length):
+            return None
+
+        text = format_pattern(pattern, value)
+        return None if text and any(map(str.isalpha, text)) else text
 
     def get_plural_rules(self, lang_code: str) -> dict[str, dict[str, str]]:
         """

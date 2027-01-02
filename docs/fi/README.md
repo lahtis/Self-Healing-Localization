@@ -140,8 +140,9 @@ engine.format_time(time(14, 5))         # "14.05"
 engine.get_quotation_marks()["start"]   # "”"
 ```
 
-Päivämäärä ja kellonaika tulostetaan kielen omien sääntöjen mukaan. Vastaus on `None`, jos GLFM ei tiedä
-sääntöä tai jos siihen tarvitaan sana, kuten kuukauden nimi, jota GLFM:ssä ei ole.
+Päivämäärä ja kellonaika tulostetaan kielen omien sääntöjen mukaan. Jos GLFM ei tiedä
+kielen sääntöä, SHL käyttää kielen alueen pääkielen muotoa: eteläsaame saa Ruotsin muodon 2026-12-31. Vastaus
+on `None`, jos sitäkään ei tiedetä tai jos siihen tarvitaan sana, kuten kuukauden nimi, jota GLFM:ssä ei ole.
 
 Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
 välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää
