@@ -144,6 +144,10 @@ Päivämäärä ja kellonaika tulostetaan kielen omien sääntöjen mukaan. Jos 
 kielen sääntöä, SHL käyttää kielen alueen pääkielen muotoa: eteläsaame saa Ruotsin muodon 2026-12-31. Vastaus
 on `None`, jos sitäkään ei tiedetä tai jos siihen tarvitaan sana, kuten kuukauden nimi, jota GLFM:ssä ei ole.
 
+Ohjelma voi ottaa myös pelkän säännön ja rakentaa päivämäärän itse, esimerkiksi omilla kuukausien nimillä.
+`engine.get_date_rule("long")` antaa säännön (`pattern`, suomessa `d. MMMM y`) ja kertoo, onko se lainattu
+alueen pääkieleltä (`is_borrowed`).
+
 Luokka `LanguageValidator` antaa kaikki tiedot mistä tahansa kielestä, myös kielen oman nimen,
 välimerkit, monikkosäännöt ja sukukielet. Tyhjä vastaus tarkoittaa, ettei GLFM tiedä asiaa. Lisää
 [oppaassa](../en/guides/usage.md#letters-dates-and-other-language-data).

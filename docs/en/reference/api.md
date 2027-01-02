@@ -58,6 +58,8 @@ A missing text is translated and saved, when machine translation is on.
 | `get_quotation_marks()` | Return start, end, inner_start and inner_end of the active language. |
 | `get_date_formats()` | Return the date patterns of CLDR for the active language. They are full, long, medium and short, such as "d.M.y". |
 | `get_time_formats()` | Return the time patterns of CLDR for the active language. |
+| `get_date_rule(length='short')` | Return the rule for writing a date in the active language. It is for a program that writes the date itself. It has the pattern of CLDR, and is_borrowed tells if it is the one of the main language of the region. None means that no rule is known. |
+| `get_time_rule(length='short')` | Return the rule for writing a time, like get_date_rule(). |
 | `format_date(value, length='short')` | Write a date as it is written in the active language. If GLFM does not know the form, it is that of the main language of the region. None means that it is not known either, or that it needs the name of a month or a weekday, which GLFM does not have. |
 | `format_time(value, length='short')` | Write a time as it is written in the active language. If GLFM does not know the form, it is that of the main language of the region. None means that it is not known either, or that it needs a word, such as AM and PM of the 12-hour clock. |
 | `ensure_ui_key(key, default='', *, context=None)` | Return the localized value of a key, creating it if missing. Follows the same rules as ui_text(): with machine translation enabled, a key that cannot be translated is not created. |
@@ -597,6 +599,8 @@ A language can be given as an ISO 639-1, ISO 639-3 or BCP 47 code.
 | `get_time_formats(lang_code)` | Get the time patterns of a language, like get_date_formats(). |
 | `format_date(value, lang_code, length='short')` | Write a date as it is written in a language, such as "31.12.2026". A region in lang_code matters. The short form has only numbers in every language. If GLFM does not know the form, it is that of the main language of the region. None means that it is not known either, or that the form needs a word, such as the name of a month, which GLFM does not have. |
 | `format_time(value, lang_code, length='short')` | Write a time as it is written in a language, such as "14.05". If GLFM does not know the form, it is that of the main language of the region. None means that it is not known either, or that the form needs a word that GLFM does not have, such as AM and PM of the 12-hour clock. |
+| `get_date_rule(lang_code, length='short')` | Get the rule for writing a date, for a program that writes it itself. It is the rule that format_date() uses. Its is_borrowed tells that it is the one of the main language of the region. It can have the place of a word, such as MMMM for the name of the month. None means that no rule is known. |
+| `get_time_rule(lang_code, length='short')` | Get the rule for writing a time, like get_date_rule(). |
 | `get_plural_rules(lang_code)` | Get the plural rules of CLDR. "cardinal" is for amounts and "ordinal" for the order. Each has the rules by the form, such as "one" and "other". |
 | `get_region_language(lang_code)` | Get the main language of the region, which is usually not a relative. |
 | `find_locales(lang_code, field, locale_field)` | Return the data of every region of a language, by the locale. Only the locales in the script of lang_code are given. |

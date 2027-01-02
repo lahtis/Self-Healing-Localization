@@ -431,7 +431,8 @@ engine.get_quotation_marks()["start"]   # "”"
 | `get_name()`, `get_native_name()` | The name in English, and in the language itself, such as "suomi" |
 | `get_alphabet()` | `letters`, `other_letters` of foreign words and names, and `index_letters`, the headings of an alphabetical list |
 | `format_date()`, `format_time()` | A [date or a time](#dates-and-times) as it is written in the language |
-| `get_date_formats()`, `get_time_formats()` | The rules for writing them: the patterns `full`, `long`, `medium` and `short` |
+| `get_date_rule()`, `get_time_rule()` | The [rule](#write-the-date-yourself), if the program writes them itself |
+| `get_date_formats()`, `get_time_formats()` | All own patterns of the language: `full`, `long`, `medium` and `short` |
 | `get_quotation_marks()` | `start`, `end`, `inner_start` and `inner_end` |
 | `get_punctuation_marks()` | The usual punctuation marks |
 | `get_plural_rules()` | The rules of CLDR, `cardinal` for amounts and `ordinal` for the order. SHL itself does not use them yet |
@@ -468,8 +469,7 @@ languages.format_date(day, "en")      # "12/31/26"
   language, and the longer ones often need the name of a month.
 - **A language without rules of its own gets those of the main language of its region**, because dates are
   more a custom of the country. Southern Sami (`sma`) is written as in Sweden, 2026-12-31, and `sma-NO` as in
-  Norway, 31.12.2026. It is a guess. `get_date_formats()` gives only the own rules of the language, so an
-  empty answer tells that the form is borrowed. Letters are never borrowed, and `shl audit` does not blame
+  Norway, 31.12.2026. It is a guess, and `is_borrowed` of the [rule](#write-the-date-yourself) tells about it. Letters are never borrowed, and `shl audit` does not blame
   a date by a borrowed form.
 - **The answer is `None` if SHL cannot write it.** GLFM does not know the rules of the region either, or the form
   needs a word that GLFM does not have: the name of a month or a weekday, or AM and PM of the 12-hour
@@ -477,6 +477,39 @@ languages.format_date(day, "en")      # "12/31/26"
   `engine.format_time(now) or now.strftime("%H:%M")`.
 - The dates are in the Gregorian calendar, and the digits are 0 to 9 in every language.
 - The engine uses the region of its language: with `lang_code="en-GB"` the date is 31/12/2026.
+
+#### Write the date yourself
+
+A program can also take only the rule and write the date itself, for example with names of months of its own:
+
+```python
+rule = languages.get_date_rule("sms", "long")
+
+rule.pattern       # "d. MMMM y"
+rule.language      # "fin"
+rule.is_borrowed   # True: Skolt Sami has no rule of its own, so this is that of Finnish
+```
+
+`get_time_rule()` gives the rule of a time in the same way, and the engine has both for the active language.
+The answer is `None` if no rule is known. These are the usual letters of a
+[pattern](https://unicode.org/reports/tr35/tr35-dates.html#Date_Format_Patterns):
+
+| Letter | Meaning |
+| --- | --- |
+| `d`, `dd` | The day: 1 or 01 |
+| `M`, `MM` | The month: 2 or 02 |
+| `MMM`, `MMMM` | The name of the month, short or whole |
+| `y`, `yy` | The year: 2026 or 26 |
+| `EEEE`, `cccc` | The name of the weekday |
+| `H`, `HH` | The hour from 0 to 23 |
+| `h`, `hh`, `a` | The hour from 1 to 12, and AM or PM |
+| `mm`, `ss` | The minutes and the seconds |
+| `'...'` | A text that is written as it is |
+
+- `get_date_formats()` and `get_time_formats()` give all own patterns of the language at once, and never a
+  borrowed one.
+- `rule.numbers` is empty in nearly every language. In Hawaiian it is `M=romanlow`: the month is written in
+  Roman numerals.
 
 [`shl audit`](command_line.md#letters-quotation-marks-and-dates) uses the same data.
 

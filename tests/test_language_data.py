@@ -106,6 +106,25 @@ def test_borrowed_form_is_not_a_rule_of_the_language(languages):
     assert remark("sms", "12/31/2026") == []
 
 
+def test_rule_tells_whose_it_is(languages):
+    own = languages.get_date_rule("fi")
+    borrowed = languages.get_date_rule("sms", "long")
+
+    assert (own.pattern, own.language, own.is_borrowed) == ("d.M.y", "fin", False)
+    assert borrowed.pattern == "d. MMMM y"
+    assert (borrowed.language, borrowed.is_borrowed) == ("fin", True)
+    assert languages.get_time_rule("sms").pattern == "H.mm"
+    assert languages.get_date_rule("haw").numbers == "M=romanlow"
+
+
+@pytest.mark.parametrize(
+    "language, length", [("qqq", "short"), ("sma-QQ", "short"), ("ain", "long")]
+)
+def test_rule_can_be_unknown(languages, language, length):
+    """The long form of Japanese has words, so Ainu does not get it."""
+    assert languages.get_date_rule(language, length) is None
+
+
 def test_own_form_that_needs_a_word_is_not_replaced(languages):
     assert languages.get_date_formats("smn")["long"]
     assert languages.format_date(date(2026, 2, 1), "smn", "long") is None
@@ -193,6 +212,8 @@ def test_engine_gives_the_data_of_the_active_language(tmp_path, monkeypatch):
     assert engine.get_quotation_marks()["start"] == "”"
     assert engine.format_date(date(2026, 12, 31)) == "31.12.2026"
     assert engine.format_time(time(14, 5)) == "14.05"
+    assert engine.get_date_rule("long").pattern == "d. MMMM y"
+    assert engine.get_time_rule().pattern == "H.mm"
 
     engine.set_language("fra")
     assert engine.get_quotation_marks()["start"] == "«"

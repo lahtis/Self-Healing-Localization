@@ -14,11 +14,12 @@ Description:
 import logging
 import threading
 import unicodedata
+from dataclasses import replace
 from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
-from shl.date_format import LENGTHS, format_pattern
+from shl.date_format import LENGTHS, FormatRule, format_pattern, has_words
 from shl.utils.defaults import DEFAULT_LANGUAGE
 from shl.utils.lang_utils import base_language as extract_base_language
 from shl.utils.lang_utils import (
@@ -630,64 +631,97 @@ class LanguageValidator:
         """
         return self._format(value, lang_code, length, 'time')
 
+    def get_date_rule(
+        self, lang_code: str, length: str = 'short'
+    ) -> FormatRule | None:
+        """
+        Get the rule for writing a date, for a program that writes it itself.
+
+        It is the rule that format_date() uses. Its is_borrowed tells that it is
+        the one of the main language of the region. It can have the place of a
+        word, such as MMMM for the name of the month. None means that no rule
+        is known.
+
+        Args:
+            lang_code: The language, with or without a script and a region.
+            length: "full", "long", "medium" or "short".
+        """
+        return self._find_rule(lang_code, length, 'date')
+
+    def get_time_rule(
+        self, lang_code: str, length: str = 'short'
+    ) -> FormatRule | None:
+        """Get the rule for writing a time, like get_date_rule()."""
+        return self._find_rule(lang_code, length, 'time')
+
     def _format(
         self, value: date | time, lang_code: str, length: str, kind: str
     ) -> str | None:
+        rule = self._find_rule(lang_code, length, kind)
+
+        # The form can have other numbers than 0 to 9, such as Roman ones.
+        if rule is None or rule.numbers:
+            return None
+
+        return format_pattern(rule.pattern, value)
+
+    def _find_rule(self, lang_code: str, length: str, kind: str) -> FormatRule | None:
+        """Return the rule of the language, or of the main language of its region."""
         if length not in LENGTHS:
             raise ValueError(f"length must be one of {', '.join(LENGTHS)}")
 
+        info = self.get_language_info(lang_code)
+
+        if info is None:
+            return None
+
+        own = self._read_rule(lang_code, info['id'], length, kind)
+
+        if own:
+            return own
+
+        region, language = self._find_region(lang_code, info)
+
+        if not language or language == info['id']:
+            return None
+
+        rule = self._read_rule(f'{language}-{region}', language, length, kind)
+
+        # The words of another language do not belong to the text.
+        if rule is None or has_words(rule.pattern):
+            return None
+
+        return replace(rule, is_borrowed=True)
+
+    def _read_rule(
+        self, lang_code: str, language: str, length: str, kind: str
+    ) -> FormatRule | None:
         formats = self._get_locale_data(lang_code, 'region_formats', 'date_locale')
         pattern = (formats.get(f'{kind}_formats') or {}).get(length)
 
         if not pattern:
-            return self._format_as_region(value, lang_code, length, kind)
-
-        # The form has other numbers than 0 to 9, such as Roman ones.
-        if (formats.get(f'{kind}_numbers') or {}).get(length):
             return None
 
-        return format_pattern(pattern, value)
+        numbers = (formats.get(f'{kind}_numbers') or {}).get(length) or ''
+        return FormatRule(pattern, language, numbers=numbers)
 
-    def _format_as_region(
-        self, value: date | time, lang_code: str, length: str, kind: str
-    ) -> str | None:
-        """
-        Write a date or a time as in the main language of the region.
-
-        The text has only numbers and marks, because the words of another
-        language do not belong to it.
-        """
-        info = self.get_language_info(lang_code) or {}
+    def _find_region(
+        self, lang_code: str, info: dict[str, Any]
+    ) -> tuple[str, str | None]:
+        """Return the region of a language code, and the main language of it."""
         default_region = info.get('default_region') or ''
         _, _, tag_region = parse_bcp47(lang_code)
         region = (tag_region or default_region).upper()
 
         if region == default_region:
-            language = info.get('region_language')
-        else:
-            # Every region has one main language in GLFM.
-            language = next(
-                (
-                    other.get('region_language')
-                    for other in self.languages.values()
-                    if region and other.get('default_region') == region
-                ),
-                None,
-            )
+            return region, info.get('region_language')
 
-        if not info or not language or language == info.get('id'):
-            return None
+        # Every region has one main language in GLFM.
+        for other in self.languages.values():
+            if region and other.get('default_region') == region:
+                return region, other.get('region_language')
 
-        formats = self._get_locale_data(
-            f'{language}-{region}', 'region_formats', 'date_locale'
-        )
-        pattern = (formats.get(f'{kind}_formats') or {}).get(length)
-
-        if not pattern or (formats.get(f'{kind}_numbers') or {}).get(length):
-            return None
-
-        text = format_pattern(pattern, value)
-        return None if text and any(map(str.isalpha, text)) else text
+        return region, None
 
     def get_plural_rules(self, lang_code: str) -> dict[str, dict[str, str]]:
         """

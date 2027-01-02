@@ -8,12 +8,41 @@ Description:
 """
 
 import re
+from dataclasses import dataclass
 from datetime import date, datetime, time
 
 LENGTHS = ("full", "long", "medium", "short")
 
 # A text in quotes, the same letter one or more times, or another character.
 _PARTS = re.compile(r"'((?:[^']|'')*)'|(([A-Za-z])\3*)|(.)", re.DOTALL)
+
+
+@dataclass(frozen=True)
+class FormatRule:
+    """The rule for writing a date or a time in a language.
+
+    Attributes:
+        pattern: The pattern of CLDR, such as "d.M.y".
+        language: The language in GLFM whose rule it is.
+        is_borrowed: True if the language has no rule of its own, and this is
+            the one of the main language of the region.
+        numbers: The number system if it is not the usual one, such as
+            "M=romanlow" for the months in Roman numerals.
+    """
+
+    pattern: str
+    language: str
+    is_borrowed: bool = False
+    numbers: str = ""
+
+
+def has_words(pattern: str) -> bool:
+    """Return True if a pattern itself has words, and not only their places."""
+    return any(
+        character.isalpha()
+        for quoted, _, _, other in _PARTS.findall(pattern)
+        for character in quoted + other
+    )
 
 
 def _get_numbers(value: date | time) -> dict[str, int]:

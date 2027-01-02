@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from shl.config.settings import get_project_base_lang, load_settings, to_bool
+from shl.date_format import FormatRule
 from shl.engine.localizer import Localizer
 from shl.engine.preload import (
     BASE_LANG_MISSING,
@@ -432,6 +433,21 @@ class LocalizationEngine:
         """Return the time patterns of CLDR for the active language."""
 
         return self.validator.get_time_formats(self.lang_code)
+
+    def get_date_rule(self, length: str = "short") -> FormatRule | None:
+        """Return the rule for writing a date in the active language.
+
+        It is for a program that writes the date itself. It has the pattern of
+        CLDR, and is_borrowed tells if it is the one of the main language of the
+        region. None means that no rule is known.
+        """
+
+        return self.validator.get_date_rule(self.lang_code, length)
+
+    def get_time_rule(self, length: str = "short") -> FormatRule | None:
+        """Return the rule for writing a time, like get_date_rule()."""
+
+        return self.validator.get_time_rule(self.lang_code, length)
 
     def format_date(self, value: date, length: str = "short") -> str | None:
         """Write a date as it is written in the active language.
